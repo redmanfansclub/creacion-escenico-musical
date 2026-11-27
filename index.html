@@ -67,7 +67,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .fb.on{background:var(--ink);color:var(--bg)}.fb.on.j{background:#9a8aa6}
 .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip);color:var(--mut)}
 .chip.y{background:#f2bb43;color:#2b2006}.chip.r{background:#ef6f6f;color:#2e0d0d}.chip.g{background:#63d08f;color:#10261a}
-.nota{font-family:Fraunces,serif;font-weight:700;font-size:20px}
+.nota{font-family:Fraunces,serif;font-weight:700;font-size:20px}.nota.grande{font-size:26px}.nota.trans,.trans{opacity:.45}.peq{font-size:11px;font-weight:500;color:var(--mut);opacity:.75;line-height:1.3}.pend{font-size:13px;color:var(--mut);opacity:.5;font-style:italic}table.comp td,table.comp th{vertical-align:top}
 .weeks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .weeks div{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--chip);font-size:12px;font-weight:700}
 .big{font-family:Fraunces,serif;font-size:44px;font-weight:700;line-height:1}
@@ -105,7 +105,7 @@ button.dia b{display:block;font-size:13px}button.dia span{display:block}button.d
 .strip{position:relative}
 .daynav{display:flex;align-items:center;gap:8px;margin:6px 0 8px}
 .daynav .btn{width:44px;min-height:60px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
-.strip.win{flex:1;margin:0;padding-bottom:4px;justify-content:center}
+.strip.win{margin:6px 0 8px;padding:2px 0 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}.strip.win .dia{scroll-snap-align:center}.hoybtn{margin:0 0 8px}
 .strip.all{flex-wrap:wrap;overflow:visible;margin-top:8px}
 .drawer{margin-bottom:10px}.drawer summary{cursor:pointer;color:var(--gold);font-weight:600;padding:6px 0}
 .tj{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px}
@@ -170,7 +170,7 @@ const REGLAS_DEF={
   aviso_amarillo:3, aviso_rojo:5,
   vico_peso:30, vico_w:[1,2], vico_tope:4, vico_tope_activo:true,
   motivos:MOTIVOS_DEF, hoja:HOJA_DEF, texto_calculo:'',
-  peso_diaria:70, peso_actuacion:20
+  peso_diaria:68.75, peso_actuacion:20
 };
 let DB={proyectos:[],alumnos:[],roles:[],asignaciones:[],sesiones:[],marcas:[],eventos:[],vico:[],notas:[],valoraciones:[],resultados:[],cierres:[],profesores:[],grupos:[],cierresDia:[],evGrupo:[],apMarcas:[],apValoraciones:[],enlaces:[]};
 function reglas(p){const r=(p&&p.reglas)||{};return {...REGLAS_DEF,...r,rubrica:{...REGLAS_DEF.rubrica,...(r.rubrica||{})},bonus:{...REGLAS_DEF.bonus,...(r.bonus||{})},hoja:{...HOJA_DEF,...(r.hoja||{})}}}
@@ -224,10 +224,12 @@ function calcEval(p,a,ev){
   const bruto=roles.reduce((t,x)=>{const d=n?Dr[x.rolId]/n:x.valor;return t+(x.val?pd*d+pr*x.valor*Number(r.rubrica[x.val])/10:d)},0);
   const pen=fsjW*r.falta_sj_resta+penalJust(fj,r);
   const real=Math.max(0,bruto-pen);
+  const dSum=roles.reduce((t,x)=>t+(n?Dr[x.rolId]/n:x.valor),0),rSum=roles.reduce((t,x)=>t+(x.val?x.valor*Number(r.rubrica[x.val])/10:0),0),pendV=roles.filter(x=>!x.val).length;
+  const diaScore=ses.length?Math.min(10,Math.max(0,(pendV?bruto:dSum)-pen)):null,rolScore=roles.length&&!pendV?Math.min(10,rSum):null;
   const clase=ses.length?Math.min(10,real):null;
   const ac=calcActuacion(p,a,ev),cerrada=evCerrada(p,ev,a.grupo_id),wA=Math.max(0,Math.min(100,Number(r.peso_actuacion)))/100;
   let nota=clase;if(clase!==null&&cerrada&&ac.nota!==null)nota=Math.min(10,(1-wA)*clase+wA*ac.nota);
-  return {ses:ses.length,media,base,bruto,pen,real,clase,act:ac.nota,actItems:ac.items,wA,cerrada,pendVal:roles.filter(x=>!x.val).length,nota,fsj,fj,roles};
+  return {diaScore,rolScore,ses:ses.length,media,base,bruto,pen,real,clase,act:ac.nota,actItems:ac.items,wA,cerrada,pendVal:roles.filter(x=>!x.val).length,nota,fsj,fj,roles};
 }
 function calcVico(p,a){
   const r=reglas(p),W=r.vico_w||[1,2],fs=p.curso==='1BACH'?[2]:[1,2];let vals=[],ws=[],pend=false,sinJust=false,bon=[0,0];
@@ -395,7 +397,8 @@ function render(){
   if(view.buscar){const q=$('#qalumno');if(q){q.focus();pintaBuscar(q.value)}}
   if(view.go){const e=document.getElementById(view.go);if(e)e.scrollIntoView({block:'start'});view.go=null}
   if(view.rolSel){const e=document.getElementById('rol-'+view.rolSel);if(e)e.scrollIntoView({block:'center'})}
- const sl=document.querySelector('.dia.sel');if(sl&&sl.parentElement){const c=sl.parentElement;c.scrollLeft=sl.offsetLeft-c.clientWidth/2+sl.clientWidth/2;if(c.scrollHeight>c.clientHeight+4)c.scrollTop=sl.offsetTop-c.clientHeight/2+sl.clientHeight/2}
+ const sw=document.getElementById('stripwin');if(sw){const sl2=sw.querySelector('.dia.sel');if(sl2){const goal=Math.max(0,sl2.offsetLeft-sw.clientWidth/2+sl2.clientWidth/2);if(stripLeft!==null&&stripN===sw.children.length){sw.style.scrollSnapType='none';sw.scrollLeft=stripLeft;sw.style.scrollSnapType='';if(Math.abs(goal-stripLeft)>2)sw.scrollTo({left:goal,behavior:'smooth'})}else sw.scrollLeft=goal}else if(stripLeft!==null&&stripN===sw.children.length)sw.scrollLeft=stripLeft;stripN=sw.children.length}
+ const sl=document.querySelector('.strip.all .dia.sel');if(sl&&sl.parentElement){const c=sl.parentElement;c.scrollLeft=sl.offsetLeft-c.clientWidth/2+sl.clientWidth/2;if(c.scrollHeight>c.clientHeight+4)c.scrollTop=sl.offsetTop-c.clientHeight/2+sl.clientHeight/2}
 }
 function head(p,extra=''){return `<div style="margin-bottom:18px" class="noprint"><div class="row" style="justify-content:space-between;align-items:center"><div class="muted">${p.curso==='4ESO'?'4º ESO':'1º Bachillerato'} · ${esc(p.optativa||'')}${p.estado==='archivado'?' · archivado':''}</div>${YO?'':`<button class="ib" data-act="copiaseg" title="Copia de seguridad de este musical" aria-label="Copia de seguridad de este musical">${IC.dl}</button>`}</div><div class="titulo"><h1 style="font-size:32px">${esc(p.nombre)}</h1></div>${extra}</div>`}
 function vHome(){
@@ -480,8 +483,7 @@ function colorBtns(cur,act,extra,off,motivo,sinFalta){
   const r=reglas(P()).rubrica;
   return `<div class="mk${sinFalta?' sf':''}">${motivo||COLORES.map(c=>`<button class="cb c-${c} ${cur===c?'on':''}" style="--p:${pct(P(),c)}%" data-act="${act}" data-c="${c}" ${extra||''} ${off?'disabled':''} aria-label="${c}"><i class="sh"></i>${verVal?`<small>${r[c]}</small>`:''}</button>`).join('')}${sinFalta?'':`<button class="fb ${cur==='falta'?'f':''} ${cur==='falta_j'?'j':''}" data-act="${act}" data-c="falta" ${extra||''} ${off?'disabled':''}><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${cur==='falta_j'?'M2.5 7.5l3 3 6-7':'M3 3l8 8M11 3l-8 8'}"/></svg>${cur==='falta_j'?'Justificada':'Falta'}</button>`}</div>`;
 }
-const ventanaN=()=>Math.max(3,Math.min(10,Math.floor((Math.min(window.innerWidth,1080)-140)/92)));
-let ventanaPrev=0;
+let stripLeft=null,stripN=0;
 function vHoy(p){
   const als=alumnosDe(p,GID()),ag=agenda(p);
   const extra=YO?'':`<details class="card noprint" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;color:var(--gold)">Añadir un día extra (ensayo, Vico, función…)</summary><form data-form="extra" style="margin-top:12px"><div class="fg"><label>Qué es<input name="nombre" list="extras" required placeholder="Ensayo extra"><datalist id="extras"><option value="Ensayo extra"><option value="Ensayo en el Teatro Vico"><option value="Función"></datalist></label><label>Fecha<input type="date" name="fecha" value="${hoy()}" required></label><label>Cuánto cuenta<select name="peso"><option value="0.5">La mitad (×0,5)</option><option value="1" selected>Como un día normal (×1)</option><option value="2">El doble (×2)</option></select></label><label>Otro valor (opcional)<input type="number" step="0.1" min="0.1" name="peso_otro" placeholder="por ejemplo 3"></label></div><div><button class="btn gold">Añadir</button></div></form></details>`;
@@ -492,10 +494,8 @@ function vHoy(p){
   const evOf=d=>d.ses?d.ses.evaluacion:evDeSeguro(p,d.fecha);
   const tab=view.evTab||evOf(sel),lst=listaEval(p,ag,tab),idx=lst.findIndex(d=>d.fecha===sel.fecha&&d.clave===sel.clave);
   const btnDia=d=>{const e=estadoDe(p,d),on=d.fecha===sel.fecha&&d.clave===sel.clave;return `<button class="dia ${on?'sel':''}" style="--k:${stCol[e]}" data-act="dia" data-f="${d.fecha}" data-k="${d.clave}"><b>${DOW[new Date(d.fecha+'T12:00:00').getDay()]} ${d.fecha.slice(8)}/${d.fecha.slice(5,7)}</b><span style="color:var(--k)">${stIc[e]}</span><span class="muted">${d.tipo==='extra'?'Extra ×'+fmt(d.peso):stTxt[e]}</span></button>`};
-  const prev=idx>0?lst[idx-1]:null,next=idx>=0&&idx<lst.length-1?lst[idx+1]:null,N=ventanaN(),ini=idx<0?0:Math.max(0,Math.min(idx-Math.floor((N-1)/2),lst.length-N)),vent=lst.slice(ini,ini+N);ventanaPrev=N;
-  const flecha=(d,dir)=>`<button class="btn" ${d?`data-act="dia" data-f="${d.fecha}" data-k="${d.clave}"`:'disabled'} aria-label="${dir<0?'Día anterior':'Día siguiente'}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${dir<0?'M11 3L5 9l6 6':'M7 3l6 6-6 6'}"/></svg></button>`;
-  const evBtns=`<div class="seg">${[1,2,3].map(e=>`<button class="${tab===e?'on':''}" data-act="evtab" data-v="${e}">${e}ª evaluación</button>`).join('')}</div>`;
-  const nav=lst.length?`<div class="daynav">${flecha(prev,-1)}<div class="strip win">${vent.map(btnDia).join('')}</div>${flecha(next,1)}</div><details class="drawer"><summary>Ver todos los días de la ${tab}ª evaluación (${lst.length})</summary><div class="strip all">${lst.map(btnDia).join('')}</div></details>`:`<div class="card muted">No hay días de clase en la ${tab}ª evaluación. Revisa el horario y las fechas en Configuración.</div>`;
+    const evBtns=`<div class="seg">${[1,2,3].map(e=>`<button class="${tab===e?'on':''}" data-act="evtab" data-v="${e}">${e}ª evaluación</button>`).join('')}</div>`;
+  const nav=lst.length?`<div class="strip win" id="stripwin">${lst.map(btnDia).join('')}</div>${idx<0||lst[idx].fecha!==hoy()?(()=>{const h=lst.find(d=>d.fecha===hoy());return h?`<button class="btn hoybtn" data-act="dia" data-f="${h.fecha}" data-k="${h.clave}">Ir a hoy</button>`:''})():''}<details class="drawer"><summary>Ver todos los días de la ${tab}ª evaluación (${lst.length})</summary><div class="strip all">${lst.map(btnDia).join('')}</div></details>`:`<div class="card muted">No hay días de clase en la ${tab}ª evaluación. Revisa el horario y las fechas en Configuración.</div>`;
   const horaTxt=sel.ini?` · ${sel.hora} hora (${sel.ini}–${sel.fin})`:'';
   const cab=`${evBtns}${nav}<div class="muted" style="margin:8px 0">${DOWL[new Date(sel.fecha+'T12:00:00').getDay()]} ${fd(sel.fecha)}${horaTxt}${sel.tipo==='extra'?' · '+esc(sel.nombre)+' ×'+fmt(sel.peso):''}</div>`;
   if(est==='festivo')return `<div class="phone">${cab}<div class="card"><b>Festivo${festivoDe(p,sel.fecha)?': '+esc(festivoDe(p,sel.fecha).nombre||''):''}</b><p class="muted">Este día no cuenta para la nota. Para cambiarlo, edita los festivos en Configuración → Horario y calendario.</p></div>${extra}</div>`;
@@ -577,6 +577,17 @@ function vVico(p){
   <div class="cards">${als.map(a=>{const c=calcVico(p,a);return `<div class="al"><div class="t"><b><a href="#" class="lnk" data-act="ficha" data-id="${a.id}">${nAl(a)}</a></b><span>${b4?'bonificación '+fmt(c.bonus):'nota Vico '+fmt(c.nota)}${c.sinJust?' · <span class="chip r">sin justificar</span>':''}${c.pend?' · <span class="chip y">falta valor manual</span>':''}</span></div>
   ${(b4?[1,2]:[2]).map(f=>{const x=DB.vico.find(v=>v.alumno_id===a.id&&v.funcion===f);return `<div style="margin-bottom:8px"><div class="muted" style="font-size:12px;margin-bottom:4px">${['Ensayo en el Vico','Función'][f-1]}</div>${colorBtns(x?x.color:null,'vmark',`data-a="${a.id}" data-f="${f}"`)}${x&&x.color==='falta_j'&&!b4?`<label style="margin-top:6px">Valor manual (0-10) por falta justificada<input type="number" min="0" max="10" step="0.1" value="${x.valor_manual??''}" data-chg="vman" data-id="${x.id}"></label>`:''}</div>`}).join('')}</div>`}).join('')||'<div class="card muted">Sin alumnos.</div>'}</div>`;
 }
+function evComp(p,als,e){
+  const r=reglas(p),wA=Math.max(0,Math.min(100,Number(r.peso_actuacion)))/100,pdd=Math.max(0,Math.min(100,Number(r.peso_diaria)))/100;
+  const WD=(1-wA)*pdd*10,WR=(1-wA)*(1-pdd)*10,WA=wA*10;
+  const seg=`<div class="seg noprint" style="max-width:520px;margin-bottom:10px">${[1,2,3].map(x=>`<button class="${e===x?'on':''}" data-act="eveval" data-v="${x}">${x}ª evaluación</button>`).join('')}</div>`;
+  const cel=(v,aporta,max)=>v===null||v===undefined?`<span class="pend">pendiente</span><div class="peq">0 de ${fmt(max)} pts</div>`:`<span class="nota">${fmt(v)}</span><div class="peq">+${fmt(aporta)} de ${fmt(max)} pts</div>`;
+  const filas=als.map(a=>{const x=calcEval(p,a,e),dS=x.diaScore,rS=x.rolScore,aS=x.act;
+    const pd_=dS===null?0:dS*WD/10,pr_=rS===null?0:rS*WR/10,pa_=aS===null?0:aS*WA/10,prov=pd_+pr_+pa_,falta=(dS===null?WD:0)+(rS===null?WR:0)+(aS===null?WA:0),completa=falta===0&&x.nota!==null;
+    const total=x.nota===null?`<span class="pend">—</span>`:completa?`<span class="nota grande" style="color:${x.nota>=8?'var(--ok)':x.nota>=5?'var(--mid)':'var(--bad)'}">${fmt(x.nota)}</span>`:`<span class="nota grande trans">${fmt(prov)}</span><div class="peq">provisional · faltan ${fmt(falta)} pts</div>`;
+    return `<tr><td>${puedeFicha(a)?`<a href="#" data-act="ficha" data-id="${a.id}" style="color:var(--gold);font-weight:600">${nAl(a)}</a>`:`<span style="font-weight:600">${nAl(a)}</span>`}${esAdaptado(a)?' <span class="chip y">Adaptada</span>':''}</td><td>${cel(dS,pd_,WD)}</td><td>${cel(rS,pr_,WR)}</td><td>${cel(aS,pa_,WA)}</td><td>${total}</td></tr>`}).join('');
+  return `${seg}<div class="card scroll"><table class="comp"><tr><th>Alumno/a</th><th>Días de clase<div class="peq">vale ${fmt(WD)} pts</div></th><th>Rol (valoración final)<div class="peq">vale ${fmt(WR)} pts</div></th><th>Concierto / actuación<div class="peq">vale ${fmt(WA)} pts</div></th><th>Nota de la ${e}ª<div class="peq">suma de lo evaluado</div></th></tr>${filas||'<tr><td colspan="5" class="muted">Sin alumnos.</td></tr>'}</table></div><p class="muted" style="font-size:12px">Lo que está en grande es la nota real de cada parte; en pequeño, lo que aporta a la evaluación. Lo translúcido es provisional: todavía faltan partes por evaluar.</p>`;
+}
 function vEval(p){
   const als=alumnosDe(p),b=p.curso==='1BACH',r=reglas(p);
   const rows=als.map(a=>{const f=calcFinal(p,a);const man=a.nota_manual;
@@ -585,7 +596,7 @@ function vEval(p){
     return `<tr><td>${puedeFicha(a)?`<a href="#" data-act="ficha" data-id="${a.id}" style="color:var(--gold);font-weight:600">${nAl(a)}</a>`:`<span style="font-weight:600">${nAl(a)}</span>`}${esAdaptado(a)?' <span class="chip y">Adaptada</span>':''}${DB.grupos.filter(g=>g.proyecto_id===p.id).length>1?` <span class="muted" style="font-size:11px">${esc((grupoDe(a)||{}).nombre||'')}</span>`:''}</td>${f.ev.map(x=>`<td>${chip(x)}</td>`).join('')}${b?`<td>${fmt(f.vico.nota)}${f.vico.sinJust?' <span class="chip r lnk" data-act="irvico">sin just.</span>':''}${f.vicoPend?' <span class="chip y lnk" data-act="irvico">manual</span>':''}</td>`:''}
     <td>${(()=>{const l=`data-act="ficha" data-id="${a.id}" data-go="faltas" style="cursor:pointer"`;return (fsj?`<span class="chip r" ${l}>${fsj} sin just.</span> `:'')+(maxJ>=r.aviso_rojo?`<span class="chip r" ${l}>${maxJ} just.</span>`:maxJ>=r.aviso_amarillo?`<span class="chip y" ${l}>${maxJ} just.</span>`:maxJ?`<span class="chip" ${l}>${maxJ} just.</span>`:'')})()}</td>
     <td><span class="nota">${fmt(f.final)}</span>${f.tope?` <span class="chip r" data-act="ficha" data-id="${a.id}" style="cursor:pointer">tope</span>`:''}</td><td>${f.final===null?'—':Math.round(f.final)+' / '+Math.floor(f.final)}</td><td>${man!==null&&man!==undefined?`<b style="color:var(--gold)">${fmt(man)}</b>`:'—'}</td></tr>`}).join('');
-  return head(p)+`<div class="row noprint" style="margin-bottom:12px"><button class="btn gold" data-act="pdfgrupo">PDF de la evaluación</button><button class="btn" data-act="xlsnotas" title="Descargar las notas en un archivo que abre Excel">${IC.dl} Exportar a Excel</button>${[1,2,3].map(e=>{const gs=gruposDe(p),n=gs.filter(g=>evCerrada(p,e,g.id)).length,t=n===gs.length&&gs.length?'cerrada':n?'parcial':'abierta';return `<span class="chip ${t==='cerrada'?'g':'y'}" style="cursor:pointer" data-act="irfin" data-e="${e}" title="Ir a Fin de evaluación">${e}ª ${t}</span>`}).join('')}</div><div class="card scroll"><table><tr><th>Alumno/a</th><th>1ª</th><th>2ª</th><th>3ª</th>${b?'<th>Vico</th>':''}<th>Faltas</th><th>Final calculada</th><th>Redond. / trunc.</th><th>Nota manual</th></tr>${rows||'<tr><td colspan="9" class="muted">Sin alumnos.</td></tr>'}</table></div>
+  return head(p)+`<div class="row noprint" style="margin-bottom:12px"><button class="btn gold" data-act="pdfgrupo">PDF de la evaluación</button><button class="btn" data-act="xlsnotas" title="Descargar las notas en un archivo que abre Excel">${IC.dl} Exportar a Excel</button>${[1,2,3].map(e=>{const gs=gruposDe(p),n=gs.filter(g=>evCerrada(p,e,g.id)).length,t=n===gs.length&&gs.length?'cerrada':n?'parcial':'abierta';return `<span class="chip ${t==='cerrada'?'g':'y'}" style="cursor:pointer" data-act="irfin" data-e="${e}" title="Ir a Fin de evaluación">${e}ª ${t}</span>`}).join('')}</div>${evComp(p,als,view.evq||evR(p))}<h3 style="margin:18px 0 8px">Resumen del curso</h3><div class="card scroll"><table><tr><th>Alumno/a</th><th>1ª</th><th>2ª</th><th>3ª</th>${b?'<th>Vico</th>':''}<th>Faltas</th><th>Final calculada</th><th>Redond. / trunc.</th><th>Nota manual</th></tr>${rows||'<tr><td colspan="9" class="muted">Sin alumnos.</td></tr>'}</table></div>
   <p class="muted">La nota por evaluación se corta en 10; el trabajo real aparece aparte cuando lo supera. La 3ª evaluación no se publica: se pone la nota final. Solo cuentan los días cerrados.</p>`;
 }
 function vFicha(p){
@@ -861,7 +872,7 @@ function cReglas(p){
   const n=(name,l,v,st='0.1')=>`<label>${l}<input type="number" step="${st}" name="${name}" value="${v}"></label>`;
   return `<form data-form="reglas" class="card"><h3 style="margin-bottom:10px">Rúbrica de colores (solo la ves tú)</h3><div class="fg">${COLORES.map(c=>`<label><span class="row"><i class="sh c-${c}" style="--p:${pct(p,c)}%"></i> ${c}</span><input type="number" step="0.5" name="rub_${c}" value="${r.rubrica[c]}"></label>`).join('')}</div>
   <h3 style="margin:16px 0 10px">Peso de cada evaluación (%)</h3><div class="fg">${n('pe0','1ª',r.pesos_eval[0],'1')}${n('pe1','2ª',r.pesos_eval[1],'1')}${n('pe2','3ª (final)',r.pesos_eval[2],'1')}</div>
-  <h3 style="margin:16px 0 10px">Cómo se compone la nota de una evaluación</h3><div class="fg">${n('pd','Parte de clase: % de la media diaria (el resto es la valoración del rol)',r.peso_diaria,'1')}${n('pa','Peso de la actuación en la evaluación (%)',r.peso_actuacion,'1')}</div>
+  <h3 style="margin:16px 0 10px">Cómo se compone la nota de una evaluación</h3><div class="fg">${n('pd','Media de los días de clase (% de la evaluación)',Math.round((100-r.peso_actuacion)*r.peso_diaria)/100,'0.01')}${n('pr','Valoración final del rol (% de la evaluación)',Math.round((100-r.peso_actuacion)*(100-r.peso_diaria))/100,'0.01')}${n('pa','Actuación / concierto (% de la evaluación)',r.peso_actuacion,'1')}</div>
   <h3 style="margin:16px 0 10px">Faltas</h3><div class="fg">${n('sj_resta','Resta por falta sin justificar',r.falta_sj_resta)}<label style="flex-direction:row;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" name="sj_cero" ${r.falta_sj_cuenta_cero?'checked':''} style="width:auto;min-height:0"> La falta sin justificar cuenta como 0 en la media</label>${[3,4,5,6,7].map(i=>n('j'+i,'Resta con '+i+' justificadas',e[i])).join('')}${n('mas_j','Cada justificada más',r.mas_just_resta)}${n('av_a','Aviso amarillo desde',r.aviso_amarillo,'1')}${n('av_r','Aviso rojo desde',r.aviso_rojo,'1')}</div>
   <h3 style="margin:16px 0 10px">Teatro Vico</h3><div class="fg">${n('v_peso','Peso en la nota final de Bachillerato (%)',r.vico_peso,'1')}${n('vw1','Peso del ensayo del Vico',r.vico_w[0],'0.5')}${n('vw2','Peso de la función del Vico',r.vico_w[1],'0.5')}${n('v_tope','Tope si no va sin justificar',r.vico_tope)}<label style="flex-direction:row;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" name="v_tope_on" ${r.vico_tope_activo?'checked':''} style="width:auto;min-height:0"> Tope activo</label></div>
   <div class="muted" style="margin:10px 0 6px">Bonificación en 4º ESO por función</div><div class="fg">${COLORES.map(c=>`<label><span class="row"><i class="sh c-${c}"></i> ${c}</span><input type="number" step="0.5" name="bon_${c}" value="${r.bonus[c]}"></label>`).join('')}</div>
@@ -881,7 +892,7 @@ function cHorario(p){
 }
 function textoCalculoAuto(p){
   const r=reglas(p),b=p.curso==='1BACH',bmax=Math.max(...Object.values(r.bonus)),pd=r.peso_diaria,pr=100-pd,pa=r.peso_actuacion;
-  let t=`Cada día valoro tu trabajo en clase con un color: cuanto más lleno está el círculo, mejor ha sido tu trabajo. Al final de cada evaluación valoro también cómo has desempeñado cada uno de tus roles en el musical.\nTu nota de cada evaluación se compone de:\n· Un ${100-pa} % de la parte de clase: un ${pd} % de tu trabajo diario y un ${pr} % de la valoración de tus roles. Cada rol aporta puntos según su importancia y, si tienes varios, se suman, hasta un máximo de 10.\n· Un ${pa} % de la actuación de la evaluación (si hay dos, se reparte a partes iguales). La nota de la actuación es la misma para todo el grupo, sea cual sea tu rol. Si faltas sin justificar, es un 0; si lo justificas, tu nota se calcula solo con la parte de clase, salvo que acordemos un trabajo para recuperarla.\nLas faltas de asistencia sin justificar restan ${fmt(r.falta_sj_resta)} puntos cada una. Las justificadas no restan hasta la tercera de una evaluación y, a partir de ahí, restan de forma progresiva.\nLa nota final del curso es la media de las tres evaluaciones (${r.pesos_eval.join(' %, ')} %).`;
+  let t=`Cada día valoro tu trabajo en clase con un color: cuanto más lleno está el círculo, mejor ha sido tu trabajo. Al final de cada evaluación valoro también cómo has desempeñado cada uno de tus roles en el musical.\nTu nota de cada evaluación se compone de:\n· Un ${fmt((100-pa)*pd/100)} % de tu trabajo diario en clase y un ${fmt((100-pa)*pr/100)} % de la valoración final de tus roles. Cada rol aporta puntos según su importancia y, si tienes varios, se suman, hasta un máximo de 10.\n· Un ${pa} % de la actuación de la evaluación (si hay dos, se reparte a partes iguales). La nota de la actuación es la misma para todo el grupo, sea cual sea tu rol. Si faltas sin justificar, es un 0; si lo justificas, tu nota se calcula solo con la parte de clase, salvo que acordemos un trabajo para recuperarla.\nLas faltas de asistencia sin justificar restan ${fmt(r.falta_sj_resta)} puntos cada una. Las justificadas no restan hasta la tercera de una evaluación y, a partir de ahí, restan de forma progresiva.\nLa nota final del curso es la media de las tres evaluaciones (${r.pesos_eval.join(' %, ')} %).`;
   t+=b?`\nEl ensayo en el Teatro Vico cuenta dentro de la 3ª evaluación. Además, la función del Teatro Vico supone un ${r.vico_peso} % de tu nota final: la media de las tres evaluaciones es el ${100-r.vico_peso} % restante. Participar es obligatorio: si faltas a la función sin justificar, tu nota final no puede superar ${r.vico_tope}.`:`\nSi participas en el montaje y desmontaje del Teatro Vico, tu nota de la 3ª evaluación puede subir hasta ${fmt(bmax)} punto(s), según tu trabajo ese día.`;
   return t;
 }
@@ -1011,6 +1022,7 @@ const A={
   irvico:()=>{view.aid=null;view.from=null;view.tab='dia';view.sub='vico';render()},
   verrol:el=>{view.aid=null;view.from=null;view.tab='dia';view.sub='roles';view.rolSel=el.dataset.id;view.panel=null;render()},
   evroles:el=>{view.evRoles=+el.dataset.v;render()},
+  eveval:el=>{view.evq=+el.dataset.v;render()},
   rolespanel:el=>{if(!PUEDE_ROLES())return;view.panel={aid:el.dataset.id};render()},
   cerrarpanel:()=>{view.panel=null;render()},
   nota:el=>{const p=P(),d=selActual(p,agenda(p));view.nota={aid:el.dataset.id,fecha:d?d.fecha:hoy()};render()},
@@ -1111,7 +1123,7 @@ const F={
   manual:async d=>{if(await upd('alumnos',view.aid,{nota_manual:d.nota_manual===''?null:num(d.nota_manual),comentario_manual:d.comentario_manual,notas_privadas:d.notas_privadas})){toast('Guardado');render()}},
   reglas:async d=>{const p=P(),r=reglas(p);const rub={},bon={};COLORES.forEach(c=>{rub[c]=num(d['rub_'+c]);bon[c]=num(d['bon_'+c])});
     const esc2=[...r.escala_just];[3,4,5,6,7].forEach(i=>esc2[i]=num(d['j'+i]));
-    const nr={rubrica:rub,bonus:bon,pesos_eval:[num(d.pe0),num(d.pe1),num(d.pe2)],peso_diaria:d.pd===''||d.pd===undefined?70:Math.max(0,Math.min(100,num(d.pd))),peso_actuacion:d.pa===''||d.pa===undefined?20:Math.max(0,Math.min(100,num(d.pa))),falta_sj_resta:num(d.sj_resta),falta_sj_cuenta_cero:!!d.sj_cero,escala_just:esc2,mas_just_resta:num(d.mas_j),aviso_amarillo:num(d.av_a),aviso_rojo:num(d.av_r),vico_peso:num(d.v_peso),vico_w:[num(d.vw1)||1,num(d.vw2)||2],vico_tope:num(d.v_tope),vico_tope_activo:!!d.v_tope_on};
+    const nr={rubrica:rub,bonus:bon,pesos_eval:[num(d.pe0),num(d.pe1),num(d.pe2)],peso_diaria:(()=>{const w1=num(d.pd),w2=num(d.pr);return w1+w2>0?Math.max(0,Math.min(100,w1/(w1+w2)*100)):68.75})(),peso_actuacion:d.pa===''||d.pa===undefined?20:Math.max(0,Math.min(100,num(d.pa))),falta_sj_resta:num(d.sj_resta),falta_sj_cuenta_cero:!!d.sj_cero,escala_just:esc2,mas_just_resta:num(d.mas_j),aviso_amarillo:num(d.av_a),aviso_rojo:num(d.av_r),vico_peso:num(d.v_peso),vico_w:[num(d.vw1)||1,num(d.vw2)||2],vico_tope:num(d.v_tope),vico_tope_activo:!!d.v_tope_on};
     verVal=!!d.ver;localStorage.setItem('pe_ver',verVal?'1':'0');
     if(await upd('proyectos',p.id,{reglas:{...(p.reglas||{}),...nr}})){toast('Reglas guardadas');render()}},
   sim:(d,f)=>{const p=P(),r=reglas(p),ev=+d.ev,ids=[...f.querySelectorAll('input[name=rol]:checked')].map(x=>x.value);
@@ -1156,7 +1168,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target&&e.target.id==='qalumno'){e.preventDefault();const b=document.querySelector('#bres button');if(b)b.click()}
 });
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='qalumno')pintaBuscar(e.target.value)});
-addEventListener('resize',()=>{if(auth.user&&view.tab==='dia'&&view.sub==='hoy'&&ventanaN()!==ventanaPrev)render()});
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.id==='stripwin'){stripLeft=t.scrollLeft;stripN=t.children.length}},true);
 init();
 </script>
 </body>
