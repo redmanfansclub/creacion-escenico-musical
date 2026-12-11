@@ -1,0 +1,39 @@
+/* =====================================================================
+   CEM · app.js — punto de entrada. Junta los módulos y arranca la app.
+   Cada archivo de js/ declara lo que ofrece (export) y lo que necesita (import).
+   ===================================================================== */
+import * as m_arranque from './arranque.js';
+import * as m_calculo from './calculo.js';
+import * as m_red from './red.js';
+import * as m_datos from './datos.js';
+import * as m_sesion from './sesion.js';
+import * as m_marco from './marco.js';
+import * as m_hoy from './hoy.js';
+import * as m_evaluar from './evaluar.js';
+import * as m_pdf from './pdf.js';
+import * as m_fichas from './fichas.js';
+import * as m_produccion from './produccion.js';
+import * as m_config from './config.js';
+import * as m_acciones from './acciones.js';
+import * as m_cambios from './cambios.js';
+import * as m_formularios from './formularios.js';
+import * as m_utiles from './utiles.js';
+import * as m_eventos from './eventos.js';
+import { RED } from './red.js';
+import { toast } from './datos.js';
+import { pintaSync } from './marco.js';
+import { escuchaSesion, init } from './sesion.js';
+
+const MODULOS=[m_arranque, m_calculo, m_red, m_datos, m_sesion, m_marco, m_hoy, m_evaluar, m_pdf, m_fichas, m_produccion, m_config, m_acciones, m_cambios, m_formularios, m_utiles, m_eventos];
+
+// Ayuda para revisar y probar desde la consola del navegador: CEM.DB, CEM.view, CEM.render()…
+const duenoDe=k=>typeof k==='string'?MODULOS.find(m=>k in m):undefined;
+window.CEM=new Proxy({},{
+  has:(_,k)=>!!duenoDe(k),
+  get:(_,k)=>{const m=duenoDe(k);return m?m[k]:undefined},
+  set:(_,k,v)=>{const m=MODULOS.find(m=>('set_'+k) in m);if(!m)return false;m['set_'+k](v);return true},
+});
+
+RED.ganchos({ toast, pinta: pintaSync });   // red.js no importa nada: se le pasan estas dos funciones
+escuchaSesion();
+init();
