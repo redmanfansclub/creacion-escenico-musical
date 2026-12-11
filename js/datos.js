@@ -14,7 +14,7 @@ export const sb=RED.envuelve(TOKEN?(()=>{
     return {error:null}};
   return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},from:t=>({insert:r=>w(t,'insert',r),upsert:r=>w(t,'upsert',r),update:pt=>({eq:(c,v)=>w(t,'update',pt,v)}),delete:()=>({eq:(c,v)=>c==='id'?w(t,'delete',{},v):Promise.resolve({error:{message:'No permitido'}})}),select:async()=>({data:[],error:null})})}
 })():sb0);
-export const TBL={proyectos:'pe_proyectos',alumnos:'pe_alumnos',roles:'pe_roles',asignaciones:'pe_asignaciones',sesiones:'pe_sesiones',marcas:'pe_marcas',eventos:'pe_eventos',vico:'pe_vico',notas:'pe_notas',valoraciones:'pe_valoraciones',resultados:'pe_resultados',cierres:'pe_cierres',profesores:'pe_profesores',grupos:'pe_grupos',cierresDia:'pe_cierres_dia',evGrupo:'pe_ev_grupo',apMarcas:'pe_ap_marcas',apValoraciones:'pe_ap_valoraciones',enlaces:'pe_enlaces',cuentas:'pe_cuentas',tramites:'pe_tramites',escenas:'pe_escenas',personajes:'pe_personajes',tecnicos:'pe_tecnicos',elenco:'pe_escena_elenco',items:'pe_escena_items',archivo:'pe_cursos_archivo'};
+export const TBL={proyectos:'pe_proyectos',alumnos:'pe_alumnos',roles:'pe_roles',asignaciones:'pe_asignaciones',sesiones:'pe_sesiones',marcas:'pe_marcas',eventos:'pe_eventos',vico:'pe_vico',notas:'pe_notas',valoraciones:'pe_valoraciones',resultados:'pe_resultados',cierres:'pe_cierres',profesores:'pe_profesores',grupos:'pe_grupos',cierresDia:'pe_cierres_dia',evGrupo:'pe_ev_grupo',apMarcas:'pe_ap_marcas',apValoraciones:'pe_ap_valoraciones',enlaces:'pe_enlaces',cuentas:'pe_cuentas',tramites:'pe_tramites',escenas:'pe_escenas',personajes:'pe_personajes',tecnicos:'pe_tecnicos',elenco:'pe_escena_elenco',items:'pe_escena_items',archivo:'pe_cursos_archivo',guiones:'pe_guiones',diario:'pe_diario'};
 export const $=s=>document.querySelector(s),uid=()=>crypto.randomUUID(),hoy=()=>new Date().toISOString().slice(0,10);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 export const num=v=>{const n=Number(String(v).replace(',','.'));return isNaN(n)?0:n};
@@ -65,12 +65,12 @@ export async function traeDatos(){
   const keys=Object.keys(TBL);
   const res=await Promise.all(keys.map(k=>sb.from(TBL[k]).select('*').then(r=>r,e=>({error:e}))));
   if(res.some(r=>r.error&&RED.esRed(r.error)))return {sinRed:true};
-  const OPC=['apMarcas','apValoraciones','enlaces','cuentas','tramites','escenas','personajes','tecnicos','elenco','items','archivo'];let faltaE=false;
-  res.forEach((r,i)=>{if(r.error&&OPC.includes(keys[i])){r.data=[];r.error=null;faltaE=true}});
+  const OPC=['apMarcas','apValoraciones','enlaces','cuentas','tramites','escenas','personajes','tecnicos','elenco','items','archivo','guiones','diario'];let faltaE=false;const falt=[];
+  res.forEach((r,i)=>{if(r.error&&OPC.includes(keys[i])){r.data=[];r.error=null;faltaE=true;falt.push(TBL[keys[i]])}});
   const bad=res.find(r=>r.error);
   if(bad)return {error:bad.error};
   const datos={};keys.forEach((k,i)=>datos[k]=res[i].data||[]);
-  return {datos,faltaE};
+  return {datos,faltaE,falt};
 }
 export async function loadData(){
   $('#app').innerHTML='<div class="card muted" style="text-align:center">Cargando…</div>';
@@ -84,7 +84,7 @@ export async function loadData(){
   if(r.error){$('#app').innerHTML=`<div class="card"><b>No se pudieron cargar los datos.</b><p class="muted">${esc(r.error.message)}</p><p class="muted">¿Has ejecutado en Supabase todos los archivos SQL, hasta la última actualización?</p></div>`;return}
   aplicaDatos(r.datos);RED.guarda(snapObj());
   render();await autoNormaliza();render();
-  if(r.faltaE)toast('Falta ejecutar el SQL actualizado (supabase_optativas.sql) en Supabase.',9000);
+  if(r.faltaE)toast('Falta ejecutar el SQL (supabase_optativas.sql) en Supabase. Tablas que faltan: '+(r.falt||[]).join(', ')+'.',9000);
 }
 // Al volver la red y vaciar la cola: se leen de nuevo los datos del servidor, sin molestar si estás escribiendo
 export async function refresca(){

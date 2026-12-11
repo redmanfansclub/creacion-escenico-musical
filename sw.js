@@ -5,13 +5,13 @@
 //  · Letras y librería de Supabase: se guardan la primera vez que se usan.
 //  · Los datos (Supabase) NUNCA se guardan aquí: van siempre a la red.
 // =====================================================================
-const VERSION = 'cem-7.4.0';
+const VERSION = 'cem-7.6.1';
 const APP = [
   './', './index.html', './manifest.json', './icono.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon.ico', './favicon-32.png',
   './css/cem.css', './css/forma.css',
   './js/app.js',
-  ...['arranque','calculo','red','datos','sesion','marco','hoy','evaluar','pdf','fichas','produccion','config','acciones','cambios','formularios','utiles','escaleta','musical','eventos'].map(n => `./js/${n}.js`),
+  ...['arranque','calculo','red','datos','sesion','marco','hoy','evaluar','pdf','fichas','produccion','config','acciones','cambios','formularios','utiles','escaleta','musical','guion','diario','eventos'].map(n => `./js/${n}.js`),
 ];
 const LIBS = 'cem-librerias';   // letras y Supabase: no se borran al actualizar la app
 const esLibreria = u => /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(u.hostname);

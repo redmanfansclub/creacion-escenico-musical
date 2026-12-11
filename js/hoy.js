@@ -3,9 +3,11 @@ import { GID, P, PUEDE_ROLES, YO, alumnosDe, cerrDia, esc, evDeFecha, fmt, hoy, 
 import { grupoSel, head, subtabs } from './marco.js';
 import { pendientesVal, vHoyAp } from './evaluar.js';
 import { vRecs } from './musical.js';
+import { vDiario, vTrabajo } from './diario.js';
 export function vDia(p){
   const ap=YO&&YO.tipo==='apoyo';
-  return head(p)+vRecs(p)+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
+  if(!ap&&!YO&&view.sub==='diario')return head(p)+subtabs([['hoy','Hoy'],['diario','Diario']],'diario','sub')+vDiario(p);
+  return head(p)+(ap||YO?'':subtabs([['hoy','Hoy'],['diario','Diario']],'hoy','sub'))+vRecs(p)+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
 }
 /* ---------- calendario ---------- */
 export const DOW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],DOWL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -80,7 +82,7 @@ export function vHoy(p){
     const evBtns=`<div class="seg">${[1,2,3].map(e=>`<button class="${tab===e?'on':''}" data-act="evtab" data-v="${e}">${e}ª evaluación</button>`).join('')}</div>`;
   const nav=lst.length?`<div class="strip win" id="stripwin">${lst.map(btnDia).join('')}</div>${idx<0||lst[idx].fecha!==hoy()?(()=>{const h=lst.find(d=>d.fecha===hoy());return h?`<button class="btn hoybtn" data-act="dia" data-f="${h.fecha}" data-k="${h.clave}">Ir a hoy</button>`:''})():''}<details class="drawer"><summary>Ver todos los días de la ${tab}ª evaluación (${lst.length})</summary><div class="strip all">${lst.map(btnDia).join('')}</div></details>`:`<div class="card muted">No hay días de clase en la ${tab}ª evaluación. Revisa el horario y las fechas en Configuración.</div>`;
   const horaTxt=sel.ini?` · ${sel.hora} hora (${sel.ini}–${sel.fin})`:'';
-  const cab=`${evBtns}${nav}<div class="muted" style="margin:8px 0">${DOWL[new Date(sel.fecha+'T12:00:00').getDay()]} ${fd(sel.fecha)}${horaTxt}${sel.tipo==='extra'?' · '+esc(sel.nombre)+' ×'+fmt(sel.peso):''}</div>`;
+  const cab=`${evBtns}${nav}<div class="muted" style="margin:8px 0">${DOWL[new Date(sel.fecha+'T12:00:00').getDay()]} ${fd(sel.fecha)}${horaTxt}${sel.tipo==='extra'?' · '+esc(sel.nombre)+' ×'+fmt(sel.peso):''}</div>${vTrabajo(p,sel.fecha)}`;
   if(est==='festivo')return `<div class="phone">${cab}<div class="card"><b>Festivo${festivoDe(p,sel.fecha)?': '+esc(festivoDe(p,sel.fecha).nombre||''):''}</b><p class="muted">Este día no cuenta para la nota. Para cambiarlo, edita los festivos en Configuración → Horario y calendario.</p></div>${extra}</div>`;
   if(est==='sinclase')return `<div class="phone">${cab}<div class="card"><b>Marcado como festivo / sin clase</b><p class="muted">No cuenta para la nota.</p><button class="btn gold" data-act="convertir" data-f="${sel.fecha}" data-k="${sel.clave}">Convertir en día de clase</button></div>${extra}</div>`;
   const lstE=listaEval(p,ag,ev).filter(d=>d.tipo==='clase'&&!['festivo','sinclase'].includes(estadoDe(p,d))),ult=lstE.slice(-2),pv=pendientesVal(p,ev,GID());

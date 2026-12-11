@@ -1,0 +1,65 @@
+import { DB } from './calculo.js';
+import { P, YO, del, esc, hoy, ins, toast, upd, view } from './datos.js';
+import { render, subtabs } from './marco.js';
+import { escenasDe } from './escaleta.js';
+import { DOWL, fd } from './hoy.js';
+/* =====================================================================
+   Diario de clase: qué escenas y bailes se han trabajado cada día.
+   Sirve de recordatorio y de histórico; se puede rellenar de días pasados.
+   Claves: «e:<id de escena>» y «b:<id de escena>» (el baile de esa escena).
+   ===================================================================== */
+const ordenE=(a,b)=>(a.acto||1)-(b.acto||1)||(a.orden||0)-(b.orden||0);
+export function trabajables(p){
+  const ss=escenasDe(p).sort(ordenE);let nb=0;const L=[];
+  ss.forEach(e=>{
+    L.push({k:'e:'+e.id,t:'e',acto:e.acto||1,txt:(e.num?e.num+'. ':'')+(e.nombre||'Escena')});
+    if(e.baile_nombre||e.tipo==='baile'){nb++;L.push({k:'b:'+e.id,t:'b',acto:e.acto||1,txt:'Baile '+nb+(e.baile_nombre?' · '+e.baile_nombre:''),esc:e.num||''})}
+  });
+  return L;
+}
+export const diaDe=(p,f)=>DB.diario.find(d=>d.proyecto_id===p.id&&d.fecha===f);
+const chipsDe=(p,d)=>{const m=new Map(trabajables(p).map(x=>[x.k,x]));return (d&&d.items||[]).map(k=>m.get(k)).filter(Boolean)};
+const fechaTxt=f=>DOWL[new Date(f+'T12:00:00').getDay()]+' '+fd(f);
+const chip=x=>`<span class="tw ${x.t}">${x.t==='b'?'♪ ':''}${esc(x.txt)}</span>`;
+/* ---------- panel para marcar lo trabajado en una fecha ---------- */
+function panel(p,f){
+  const L=trabajables(p),d=diaDe(p,f),on=new Set(d&&d.items||[]);
+  if(!L.length)return `<div class="muted">Todavía no hay escenas. Créalas en <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="esc">Musical → Escaleta</a> o, si ya pegaste el guion, con el botón «Crear las escenas en la escaleta» de <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="guion">Musical → Guion</a>.</div>`;
+  const actos=[...new Set(L.map(x=>x.acto))];
+  return actos.map(a=>`<div class="tw-ac">${actos.length>1?`<small>Acto ${a===1?'I':a===2?'II':a}</small>`:''}<div class="tw-l">${L.filter(x=>x.acto===a).map(x=>`<button type="button" class="tw ${x.t} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${x.t==='b'?'♪ ':''}${esc(x.txt)}</button>`).join('')}</div></div>`).join('')+`<label style="display:block;margin-top:10px">Nota del día<textarea rows="2" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></label>`;
+}
+/* ---------- tarjeta en «Día a día» ---------- */
+export function vTrabajo(p,f){
+  if(YO||!p||!f)return '';
+  const d=diaDe(p,f),ch=chipsDe(p,d),abierto=view.trabajo===f;
+  return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b><button type="button" class="btn ${ch.length?'':'gold'}" data-act="trabajoabre" data-f="${f}">${abierto?'Listo':ch.length?'Cambiar':'Apuntar'}</button></div>${ch.length&&!abierto?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:''}${!ch.length&&!abierto?'<div class="muted" style="margin-top:6px">Escenas y bailes que has trabajado en esta clase.</div>':''}${d&&d.nota&&!abierto?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}${abierto?`<div style="margin-top:10px">${panel(p,f)}</div>`:''}</div>`;
+}
+/* ---------- pantalla «Diario» ---------- */
+export function vDiario(p){
+  const L=trabajables(p),dias=DB.diario.filter(d=>d.proyecto_id===p.id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const cuenta=new Map();dias.forEach(d=>(d.items||[]).forEach(k=>{const c=cuenta.get(k)||{n:0,ult:''};c.n++;if(d.fecha>c.ult)c.ult=d.fecha;cuenta.set(k,c)}));
+  const sin=L.filter(x=>!cuenta.has(x.k));
+  const add=`<form data-form="diaadd" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px"><label style="flex:1;min-width:150px">Apuntar un día<input type="date" name="fecha" value="${hoy()}" required></label><button class="btn gold" type="submit">Abrir ese día</button></form>`;
+  const cob=L.length?`<div class="sec-l"><span>Lo que has trabajado</span><small>${L.length-sin.length} de ${L.length}</small></div><div class="card" style="margin-bottom:14px"><div class="tw-l">${L.map(x=>{const c=cuenta.get(x.k);return `<span class="tw ${x.t} ${c?'on':'no'}" title="${c?c.n+' vez/veces · última: '+fd(c.ult):'sin trabajar todavía'}">${x.t==='b'?'♪ ':''}${esc(x.txt)}${c?` <small>${c.n}×</small>`:''}</span>`}).join('')}</div>${sin.length?`<div class="muted" style="margin-top:8px">Sin trabajar todavía: ${sin.length}.</div>`:''}</div>`:'';
+  const fila=d=>{const ch=chipsDe(p,d),ab=view.trabajo===d.fecha;return `<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(d.fecha))}</b><span class="row" style="gap:6px"><button type="button" class="btn" data-act="trabajoabre" data-f="${d.fecha}">${ab?'Listo':'Editar'}</button>${ab?`<button type="button" class="btn bad" data-act="trabajodel" data-f="${d.fecha}">Borrar</button>`:''}</span></div>${ab?`<div style="margin-top:10px">${panel(p,d.fecha)}</div>`:`${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Sin escenas marcadas.</div>'}${d.nota?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}`}</div>`};
+  const abiertoNuevo=view.trabajo&&!dias.some(d=>d.fecha===view.trabajo)?`<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(view.trabajo))}</b><button type="button" class="btn" data-act="trabajoabre" data-f="${view.trabajo}">Listo</button></div><div style="margin-top:10px">${panel(p,view.trabajo)}</div></div>`:'';
+  return `<div class="muted" style="margin-bottom:12px">Tu diario de clase: qué escenas y bailes has trabajado cada día. Sirve para saber qué falta por ensayar y qué se trabajó en cada momento.</div>${add}${cob}<div class="sec-l"><span>Días apuntados</span><small>${dias.length}</small></div>${abiertoNuevo}${dias.map(fila).join('')||(abiertoNuevo?'':'<div class="vacia" style="padding:18px;text-align:center">Todavía no has apuntado ningún día.</div>')}`;
+}
+const asegura=async(p,f)=>{let d=diaDe(p,f);if(d)return d;const r=await ins('diario',{proyecto_id:p.id,fecha:f,items:[],nota:''});return r?r[0]:null};
+export const A_DIA={
+  trabajoabre:el=>{const f=el.dataset.f;view.trabajo=view.trabajo===f?null:f;render()},
+  trabajotog:async el=>{const p=P(),f=el.dataset.f,k=el.dataset.k,d=await asegura(p,f);if(!d)return;const s=new Set(d.items||[]);s.has(k)?s.delete(k):s.add(k);await upd('diario',d.id,{items:[...s]});render()},
+  trabajodel:async el=>{const p=P(),d=diaDe(p,el.dataset.f);if(!d)return;if(!confirm('¿Borrar lo apuntado de ese día?'))return;view.trabajo=null;if(await del('diario',d.id))render()},
+  tam:()=>{const o=['p','m','g'],c=localStorage.getItem('cem_tam')||tamInicial(),n=o[(o.indexOf(c)+1)%3];localStorage.setItem('cem_tam',n);aplicaTam();toast(n==='p'?'Letra pequeña':n==='m'?'Letra normal':'Letra grande')}
+};
+export const C_DIA={
+  trabajonota:async el=>{const p=P(),d=await asegura(p,el.dataset.f);if(d)await upd('diario',d.id,{nota:el.value.trim()})}
+};
+export const F_DIA={
+  diaadd:async d=>{if(!d.fecha)return;view.trabajo=d.fecha;render()}
+};
+/* ---------- tamaño de la letra (pequeña, normal, grande) ---------- */
+export const tamInicial=()=>window.innerWidth<=560?'p':'m';
+export function aplicaTam(){const t=localStorage.getItem('cem_tam')||tamInicial();const h=document.documentElement;h.classList.remove('tam-p','tam-m','tam-g');h.classList.add('tam-'+t)}
+aplicaTam();
+export {subtabs};

@@ -35,9 +35,10 @@ const cursoT=c=>c==='4ESO'?'4º ESO':'1º Bach.';
 export const esBach=p=>!!p&&p.curso==='1BACH';
 export function subsDe(tab,p){
   const ap=YO&&YO.tipo==='apoyo';
+  if(tab==='dia')return YO?[]:[['hoy','Hoy'],['diario','Diario']];
   if(tab==='alumnos')return [['lista','Alumnos'],['roles','Roles']];
   if(tab==='eval')return ap?[['res','Resumen'],['fin','Fin de evaluación']]:[['res','Resumen'],['fin','Fin de evaluación'],['act','Actuaciones'],['vico','Teatro Vico']];
-  if(tab==='mus'&&p&&!YO)return esBach(p)?[['por','Portada'],['esc','Escaleta'],['pj','Reparto'],['tec','Técnicos'],['cuentas','Cuentas'],['patro','Patrocinadores'],['tram','Trámites'],['doc','Documentos']]:[['por','Portada'],['esc','Escaleta'],['pj','Reparto'],['tec','Técnicos en el Vico'],['doc','Documentos']];
+  if(tab==='mus'&&p&&!YO)return esBach(p)?[['por','Portada'],['esc','Escaleta'],['pj','Reparto'],['guion','Guion'],['tec','Técnicos'],['cuentas','Cuentas'],['patro','Patrocinadores'],['tram','Trámites'],['doc','Documentos']]:[['por','Portada'],['esc','Escaleta'],['pj','Reparto'],['guion','Guion'],['tec','Técnicos en el Vico'],['doc','Documentos']];
   return [];
 }
 export const tabsDe=p=>{if(!p)return [];const base=[['dia','Día a día'],['alumnos','Alumnos'],['mus','Musical'],['eval','Evaluación']];return YO?base.filter(([k])=>k!=='mus'||DB.enlaces.some(e=>e.proyecto_id===p.id&&e.visible)):base};
@@ -45,7 +46,7 @@ export const tabsDe=p=>{if(!p)return [];const base=[['dia','Día a día'],['alum
 const NUBE=(est)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.5a4.6 4.6 0 0 1-.7-9.15A6 6 0 0 1 18 9.2a4.65 4.65 0 0 1-.6 9.3z"/>${est==='ok'?'<path d="M9.4 13.4l2.1 2.1 3.6-3.9"/>':est==='off'?'<path d="M5 4.5l14 15"/>':'<path d="M12 16.5v-5M9.8 13.6L12 11.4l2.2 2.2"/>'}</svg>`;
 export function pintaBarra(){
   const p=P(),claro=document.body.classList.contains('light'),tabs=tabsDe(p);
-  const ic=`<button class="sync" data-act="sync" aria-live="polite"></button>${p?`<button class="ico" data-act="buscar" aria-label="Buscar alumno" title="Buscar alumno (⌘K)">${IC.lupa}</button>`:''}<button class="ico" data-act="tema" aria-label="Cambiar entre modo claro y oscuro" title="${claro?'Pasar a modo oscuro':'Pasar a modo claro'}">${claro?MOON:SUN}</button>${p&&!YO?`<button class="ico ${view.tab==='conf'?'on':''}" data-act="tab" data-v="conf" aria-label="Configuración y ajustes" title="Configuración y ajustes">${TI.eng}</button>`:''}`;
+  const ic=`<button class="sync" data-act="sync" aria-live="polite"></button>${p?`<button class="ico" data-act="buscar" aria-label="Buscar alumno" title="Buscar alumno (⌘K)">${IC.lupa}</button>`:''}<button class="ico" data-act="tam" aria-label="Tamaño de letra" title="Tamaño de letra"><b style="font-size:13px;letter-spacing:-.02em">A<span style="font-size:10px">a</span></b></button><button class="ico" data-act="tema" aria-label="Cambiar entre modo claro y oscuro" title="${claro?'Pasar a modo oscuro':'Pasar a modo claro'}">${claro?MOON:SUN}</button>${p&&!YO?`<button class="ico ${view.tab==='conf'?'on':''}" data-act="tab" data-v="conf" aria-label="Configuración y ajustes" title="Configuración y ajustes">${TI.eng}</button>`:''}`;
   const resto=YO?[]:[['otros','Musicales de otros cursos','archivo'],['conf-profes','Enlaces para compañeros','compas'],['home','Mis musicales y nuevo musical','home']];
   const enMas=['home','otros'].includes(view.tab)||(view.tab==='conf'&&view.conf==='profes'&&view.viaMas);
   let t=`<div class="curtain noprint"><div class="brand">${EMB()}<div class="bt"><b>Creación Escénico-Musical</b><small>IES Infanta Elena · Departamento de Música</small><i class="by">by Manuel Esteve</i></div></div>
@@ -69,7 +70,7 @@ export function render(){
   if(view.tab!=='home'&&view.tab!=='otros'&&!p)view.tab='home';
   if(YO&&(['home','conf','otros'].includes(view.tab)||(view.tab==='mus'&&!DB.enlaces.some(e=>e.visible))))view.tab='dia';
   if(p&&SUB0[view.tab]&&view.tab!=='dia'&&!(subsDe(view.tab,p).some(([k])=>k===view.sub)))view.sub=SUB0[view.tab];
-  if(view.tab==='dia')view.sub='hoy';
+  if(view.tab==='dia'&&(YO||view.sub!=='diario'))view.sub='hoy';
   if(view.tab==='home')h=vHome();
   else if(view.tab==='otros')h=vOtros(p);
   else if(view.tab==='dia')h=vDia(p);
