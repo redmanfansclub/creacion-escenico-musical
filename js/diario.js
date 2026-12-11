@@ -1,7 +1,7 @@
 import { DB } from './calculo.js';
 import { P, YO, del, esc, hoy, ins, toast, upd, view } from './datos.js';
 import { render, subtabs } from './marco.js';
-import { escenasDe } from './escaleta.js';
+import { escenasDe, numerosDe, etq, nomEsc } from './escaleta.js';
 import { DOWL, fd } from './hoy.js';
 /* =====================================================================
    Diario de clase: qué escenas y bailes se han trabajado cada día.
@@ -10,12 +10,13 @@ import { DOWL, fd } from './hoy.js';
    ===================================================================== */
 const ordenE=(a,b)=>(a.acto||1)-(b.acto||1)||(a.orden||0)-(b.orden||0);
 export function trabajables(p){
-  const ss=escenasDe(p).sort(ordenE);let nb=0;const L=[];
+  const ss=escenasDe(p).sort(ordenE),L=numerosDe(p),tx=x=>x.n+' · '+(x.titulo||'Canción')+(x.version?' ('+x.version+')':'');
+  const out=[];
   ss.forEach(e=>{
-    L.push({k:'e:'+e.id,t:'e',acto:e.acto||1,txt:(e.num?e.num+'. ':'')+(e.nombre||'Escena')});
-    if(e.baile_nombre||e.tipo==='baile'){nb++;L.push({k:'b:'+e.id,t:'b',acto:e.acto||1,txt:'Baile '+nb+(e.baile_nombre?' · '+e.baile_nombre:''),esc:e.num||''})}
+    out.push({k:'e:'+e.id,t:'e',acto:e.acto||1,txt:nomEsc(e)});
+    L.filter(x=>x.escena_id===e.id).forEach(x=>out.push({k:'b:'+x.id,t:'b',acto:e.acto||1,txt:tx(x),esc:etq(e)}))
   });
-  return L;
+  return out;
 }
 export const diaDe=(p,f)=>DB.diario.find(d=>d.proyecto_id===p.id&&d.fecha===f);
 const chipsDe=(p,d)=>{const m=new Map(trabajables(p).map(x=>[x.k,x]));return (d&&d.items||[]).map(k=>m.get(k)).filter(Boolean)};

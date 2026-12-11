@@ -20,28 +20,50 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase(
 const titulo=s=>String(s).toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
 
 /* ---------- análisis del texto pegado ---------- */
+const ROMA={I:1,II:2,III:3,IV:4};
+const romano=v=>ROMA[String(v).toUpperCase()]||+v||1;
+const ESPECIAL={'PRÓLOGO':'Prólogo','PROLOGO':'Prólogo','ENTREACTO':'Entreacto','EPÍLOGO':'Epílogo','EPILOGO':'Epílogo','APERTURA':'Apertura'};
+const GRUPO=/\b(ensamble|cuerpo de baile|estudiantes|piratas|habitantes|elenco|coro|equipo|animadoras|banda|clientes|invitados|familias|bailarin\w*)\b/i;
+const frase=x=>{const t=quitaPar(x).replace(/\s+/g,' ').trim();if(!t)return '';const p=t.split(/(?<=[.!?…])\s+/).filter(Boolean);let f=p[p.length-1]||t;if(f.length<18&&p.length>1)f=p[p.length-2]+' '+f;f=f.replace(/[»«"]+/g,'').trim();if(f.length>150)f='…'+f.slice(-148);return f};
+const primera=x=>{const t=quitaPar(x).replace(/\s+/g,' ').trim();if(!t)return '';let f=(t.split(/(?<=[.!?…])\s+/)[0]||t);if(f.length>150)f=f.slice(0,148)+'…';return f};
+const quien=b=>titulo(b.p.join(' y '))+(b.a?' ('+b.a+')':'');
 export function parseGuion(texto){
-  const L=String(texto||'').replace(/\r/g,'').split('\n');
-  const esc_=[];let acto=1,lastN=0,sc=null,bl=null,depth=0,intro=false,espTit=false;
-  const abre=(k,n,tit)=>{sc={k,acto,num:n,titulo:tit||'',amb:'',bloques:[]};esc_.push(sc);bl=null;intro=true;espTit=!tit};
+  const T=String(texto||''),L=T.replace(/\r/g,'').split('\n');
+  const explicito=/·\s*Acto\s+(?:IV|III|II|I|\d)\s*·\s*pág/i.test(T)||/^\s*FIN DEL ACTO/im.test(T);
+  const esc_=[],conocidos=new Set();let acto=1,actoPag=1,minActo=1,lastN=0,sc=null,bl=null,depth=0,intro=false,espTit=false,letra=false;
+  const abre=(k,n,tit,esp)=>{
+    if(explicito)acto=Math.max(acto,actoPag,minActo);
+    sc={k:acto+'.'+k,acto,num:n,titulo:tit||'',amb:'',bloques:[]};if(esp)sc.esp=esp;esc_.push(sc);bl=null;intro=true;espTit=!tit;letra=false};
   for(const raw of L){
-    let s=raw.trim();if(!s||PAGINA.test(s))continue;
+    let s=raw.trim();if(!s)continue;
+    const mp=s.match(/·\s*Acto\s+(IV|III|II|I|\d)\s*·\s*pág\.?\s*\d+\s*$/i);
+    if(mp){actoPag=Math.max(actoPag,romano(mp[1]));continue}
+    if(PAGINA.test(s))continue;
     if(depth===0){
       let m;
+      if((m=s.match(/^FIN DEL ACTO\s+(IV|III|II|I|\d)\b/i))){minActo=Math.max(minActo,romano(m[1])+1);sc=null;bl=null;letra=false;continue}
+      if((m=s.match(/^ACTO\s+(IV|III|II|I|\d)\s*$/i))&&!sc){minActo=Math.max(minActo,romano(m[1]));continue}
       if((m=s.match(/^ESCENA\s+(\d+)\b\s*(.*)$/i))&&/^ESCENA/.test(s)){
-        const n=+m[1];if(sc&&n<=lastN)acto++;lastN=n;abre(acto+'.'+n,String(n),m[2].trim());continue}
-      if(/^REPARTO$/.test(s)||/^FIN (DEL|del)\b/.test(s)){sc=null;bl=null;continue}
-      if(/^APERTURA$/.test(s)){if(esc_.length)acto++;lastN=0;abre(acto+'.0','Apertura','');continue}
+        const n=+m[1];if(!explicito&&sc&&n<=lastN)acto++;lastN=n;abre(String(n),String(n),m[2].trim());continue}
+      if(/^REPARTO$/.test(s)||/^FIN (DEL|del)\b/.test(s)){sc=null;bl=null;letra=false;continue}
+      if(ESPECIAL[s]){const lab=ESPECIAL[s];if(!explicito&&lab==='Apertura'&&esc_.length)acto++;if(lab==='Apertura')lastN=0;abre(lab==='Apertura'&&!explicito?'0':lab,lab,'',lab);continue}
       if(!sc)continue;
       if(espTit&&intro){sc.titulo=s;espTit=false;continue}
       if(/^(FIN\b|ACTO\s+[IVX\d]+\s*$)/.test(s))continue;
+      if(s==='♪'){bl={t:'l',x:''};sc.bloques.push(bl);letra=true;intro=false;continue}
+      if(letra){
+        const dir=s.startsWith('(')&&/[A-ZÁÉÍÓÚÑ]{3,}/.test(s);
+        const sp0=s.match(SPK);const conoce=sp0&&sp0[1].split(/,\s*| y /).some(x=>conocidos.has(norm(x)));
+        if(dir||conoce)letra=false;
+        else{if(bl&&bl.t==='l')bl.x+=(bl.x?' ':'')+s;continue}
+      }
       const sp=s.match(SPK);
       if(sp&&!SKIP.test(sp[1])&&sp[1].replace(/[^A-ZÁÉÍÓÚÑÜ]/g,'').length>=2){
         const nombres=sp[1].split(/,\s*| y /).map(x=>x.trim()).filter(Boolean);
         const grupos=(sp[2].match(/\([^)]*\)/g)||[]).map(g=>g.slice(1,-1).trim());
         let actor='';const ac=[];
         grupos.forEach(g=>{if(/^[A-ZÁÉÍÓÚÑ][^\s]*(\s[A-ZÁÉÍÓÚÑ]?[\w.\/ ]*)?$/.test(g)&&g.length<=26&&!/^por asignar$/i.test(g)&&!/\b(a la vez|voz|mímica)\b/i.test(g))actor=g;else if(!/^por asignar$/i.test(g))ac.push(g)});
-        bl={t:'h',p:nombres.map(titulo),a:actor,ac:ac.join('; '),x:''};sc.bloques.push(bl);intro=false;
+        bl={t:'h',p:nombres.map(titulo),a:actor,ac:ac.join('; '),x:''};sc.bloques.push(bl);intro=false;nombres.forEach(x=>conocidos.add(norm(x)));
         depth+=(sp[2].match(/\(/g)||[]).length-(sp[2].match(/\)/g)||[]).length;continue}
       if(s.startsWith('(')){
         const cierra=s.match(/^\([^)]*\)\s*(\S.*)$/);
@@ -58,7 +80,44 @@ export function parseGuion(texto){
     }
     depth+=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;if(depth<0)depth=0;
   }
-  return {v:1,generado:new Date().toISOString(),escenas:esc_.filter(e=>e.bloques.length||e.titulo)};
+  const out=esc_.filter(e=>e.bloques.length||e.titulo);
+  {const cnt={};
+   out.forEach(e=>e.bloques.forEach(b=>{if(b.t==='h'&&b.p.length===1){const k=b.p[0];(cnt[k]=cnt[k]||{});const a=b.a;if(a)cnt[k][a]=(cnt[k][a]||0)+1}}));
+   const mejor={};Object.keys(cnt).forEach(k=>{const e=Object.entries(cnt[k]).sort((a,b)=>b[1]-a[1]);if(e.length)mejor[k]=e[0][0]});
+   out.forEach(e=>e.bloques.forEach(b=>{if(b.t==='h'&&b.p.length===1&&b.a&&mejor[b.p[0]]&&b.a!==mejor[b.p[0]]){b.ac=(b.ac?b.ac+'; ':'')+b.a;b.a=mejor[b.p[0]]}}))}
+  out.forEach(e=>{
+    const hs=e.bloques.filter(b=>b.t==='h'),nums=numerosDeEscena(e);
+    e.cuenta=!e.esp||hs.length>=10||nums.length>0;
+    if(hs.length){e.pin=quien(hs[0])+': «'+primera(hs[0].x)+'»';
+      const u=hs[hs.length-1],cola=e.bloques[e.bloques.length-1],tx=cola?cola.x:'',cue=/OSCURO TOTAL/i.test(tx)?'Oscuro total':/OSCURO/i.test(tx)?'Oscuro':/TEL[ÓO]N/i.test(tx)?'Telón':'';
+      e.pout=quien(u)+': «'+frase(u.x)+'»'+(cue?' → '+cue:'')}
+    e.nums=nums;
+    const w={};hs.forEach(b=>b.p.forEach(n=>{w[n]=(w[n]||0)+palabras(b.x)}));e.hablan=w;
+  });
+  return {v:2,generado:new Date().toISOString(),escenas:out};
+}
+/* Números musicales de una escena: cada «♪ NÚMERO MUSICAL: …» con su acción escénica */
+function numerosDeEscena(e){
+  const L=[];let cur=null;
+  e.bloques.forEach(b=>{
+    if(b.t==='m'&&/^♪\s*N[ÚU]MERO MUSICAL/i.test(b.x)){cur={x:b.x.replace(/^♪\s*N[ÚU]MERO MUSICAL:?\s*/i,'')};L.push(cur)}
+    else if(b.t==='m'&&cur){cur.x+=' '+b.x}
+    else cur=null});
+  return L.map(n=>{
+    const x=n.x.replace(/\s+/g,' ').trim();
+    const iI=x.search(/\s(Intérpretes?|Interpretada|Acción escénica|Inicio:|Versión)\b/);
+    let cab=(iI<0?x.slice(0,90):x.slice(0,iI)).trim(),tit=cab,ver='';
+    const q=cab.match(/^[«"]([^»"]+)[»"]\s*(.*)$/);
+    if(q){tit=q[1].trim();ver=q[2].trim()}
+    else{const pm=cab.match(/^(.*?)\s*(\(.*)$/);if(pm){tit=pm[1].trim();ver=pm[2].trim()}}
+    ver=ver.replace(/^[·\-–\s]+/,'').replace(/^\(([^)]*)\)\s*/,'$1 ').trim().replace(/\s*·?\s*CIERRE DEL$/i,' · cierre del acto');
+    const mi=x.match(/Intérpretes?:\s*(.*?)(?=\s+(?:Acción escénica|Versión|Inicio:|Original|Pista)\b|$)/i);
+    const interp=(mi?mi[1]:'').replace(/\s+/g,' ').trim().replace(/[.\s]+$/,'');
+    const cab2=(x.slice(0,iI<0?0:iI)+' '+(mi?mi[1]:'')).toLowerCase();
+    const como=/en directo/.test(cab2)?'directo':/playback/.test(cab2)?'playback':/instrumental|pista/.test(cab2)?'pista':/a cappella/.test(cab2)?'acapella':'';
+    const tipo=GRUPO.test(interp)?'baile':'vocal';
+    return {titulo:tit.replace(/[.\s]+$/,''),version:ver.slice(0,60),como,tipo,interp,accion:(x.match(/Acción escénica[^:]*:\s*(.*)$/i)||['',''])[1].slice(0,600)};
+  });
 }
 export const guionDe=p=>DB.guiones.find(g=>g.proyecto_id===p.id);
 /* ---------- peso de cada personaje ---------- */
@@ -92,7 +151,7 @@ export function htmlGuion(p,datos){
   let acto=0;
   return `<style>${CSS_GUI}</style>`+pdfHdr('Guion · '+p.nombre,sub)+`<div class="gu">`+datos.escenas.map(e=>{
     let h='';if(e.acto!==acto){acto=e.acto;h+=`<h1 style="font-family:'Playfair Display',serif;font-size:26px;margin:22px 0 0">Acto ${acto===1?'I':acto===2?'II':acto}</h1>`}
-    h+=`<h2>${e.num==='Apertura'?'Apertura':'Escena '+esc(e.num)}${e.titulo?' · '+esc(e.titulo):''}</h2>${e.amb?`<p class="meta">${esc(e.amb)}</p>`:''}`;
+    h+=`<h2>${e.esp?esc(e.esp):'Escena '+esc(e.num)}${e.titulo?' · '+esc(e.titulo):''}</h2>${e.amb?`<p class="meta">${esc(e.amb)}</p>`:''}`;
     return h+e.bloques.map(b=>b.t==='h'?`<div class="ln"><span class="pj">${esc(b.p.join(', ').toUpperCase())}</span>${b.a?` <small>(${esc(b.a)})</small>`:''}${b.ac?` <i class="ac">(${esc(b.ac)})</i>`:''}<br>${conCursiva(b.x)}</div>`:b.t==='m'?`<div class="mus">${esc(b.x)}</div>`:`<div class="act">${esc(b.x)}</div>`).join('')}).join('')+`</div>`;
 }
 /* ---------- pantalla «Guion» ---------- */
@@ -130,7 +189,7 @@ export function vGuion(p){
   const ya=new Set(pjs.map(x=>norm(x.nombre)));
   const fila=r=>`<div class="lrow gui-r"><span class="gn">${esc(r.nombre)}${ya.has(norm(r.nombre))?'':' <small class="muted">sin personaje</small>'}</span><span class="gb"><i style="width:${Math.min(100,r.pct*3.2).toFixed(1)}%"></i></span><span class="gv"><b>${r.pct.toFixed(1)} %</b> <small>${r.pal} palabras · ${r.int} int. · ${r.esc} esc.</small></span></div>`;
   return `<div class="muted" style="margin-bottom:12px">Guion guardado: <b>${d.escenas.length}</b> escenas · <b>${nInt}</b> intervenciones · <b>${w.tot}</b> palabras. El peso de cada personaje se calcula con sus palabras; es una guía para decidir quién es principal o secundario.</div>
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn gold" data-act="guionpdf">PDF del guion</button><button class="btn" data-act="guionjson">Descargar JSON</button>${escFaltan(p,d).length?`<button class="btn" data-act="guionesc">Crear las ${escFaltan(p,d).length} escenas en la escaleta</button>`:''}${fa.length?`<button class="btn" data-act="guionpjs">Crear los ${fa.length} personajes que faltan</button>`:''}</div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn gold" data-act="guionpdf">PDF del guion</button><button class="btn" data-act="guionjson">Descargar JSON</button><button class="btn" data-act="guionsync">${escenasDe(p).length?'Actualizar la escaleta desde el guion':'Crear las escenas y canciones en la escaleta'}</button>${fa.length?`<button class="btn" data-act="guionpjs">Crear los ${fa.length} personajes que faltan</button>`:''}</div>
   <div class="sec-l"><span>Peso de cada personaje</span><small>${w.lista.length}</small></div><div class="lista">${w.lista.map(fila).join('')}</div>
   <details class="card noprint" style="margin-top:14px"><summary>Sustituir el guion por una versión nueva</summary><div style="margin-top:12px">${caja('Guion nuevo','Analizar y sustituir')}</div></details>
   <div style="margin-top:12px"><button class="btn bad" data-act="guionborrar">Borrar el guion guardado</button></div>`;
@@ -140,9 +199,6 @@ export const A_GUI={
   guionpdf:()=>{const p=P(),g=guionDe(p);if(!g||!g.datos)return;pdfDoc('Guion - '+p.nombre,htmlGuion(p,g.datos))},
   guionjson:()=>{const p=P(),g=guionDe(p);if(!g||!g.datos)return;bajar(new Blob([JSON.stringify({proyecto:{nombre:p.nombre,curso:p.curso},...g.datos},null,1)],{type:'application/json'}),'guion-'+nombreArchivo(p.nombre)+'.json')},
   guionborrar:async()=>{const p=P(),g=guionDe(p);if(!g)return;if(!confirm('¿Borrar el guion guardado de «'+p.nombre+'»? El peso de los personajes dejará de calcularse hasta que lo vuelvas a pegar.'))return;if(await del('guiones',g.id))render()},
-  guionesc:async()=>{const p=P(),g=guionDe(p);if(!g||!g.datos)return;const f=escFaltan(p,g.datos);if(!f.length)return;let o=Math.max(0,...escenasDe(p).map(x=>x.orden||0));
-    const rows=f.map(e=>({proyecto_id:p.id,orden:++o,acto:e.acto,num:e.num==='Apertura'?'0':e.num,nombre:e.titulo||(e.num==='Apertura'?'Apertura':''),tipo:'escena',lugar:'',pie_entrada:'',pie_salida:'',audio:'',luces:'',efectos:'',mic_mano:'',ambiente:'',vestuario:'',notas:'',enlace:'',baile_nombre:baileDe(e),baile_cancion:'',equipo:''}));
-    if(await ins('escenas',rows)){toast(rows.length+' escenas creadas en la escaleta ('+rows.filter(r=>r.baile_nombre).length+' con baile)');render()}},
   guionpjs:async()=>{const p=P(),g=guionDe(p);if(!g||!g.datos)return;const f=faltan(p,g.datos);if(!f.length)return;let o=Math.max(0,...personajesDe(p).map(x=>x.orden||0));
     const rows=f.map(r=>({proyecto_id:p.id,nombre:titulo(r.nombre),tipo:r.pal===0?'extra':(r.pct>=3&&!/NARRADOR/i.test(r.nombre))?'prota':'secundario',alumno_id:null,sustituto_id:null,micro:'',notas:r.actores.length?'Guion: '+r.actores.join(' / '):'',orden:++o}));
     if(await ins('personajes',rows)){toast(rows.length+' personajes creados. Revisa quién es principal o secundario en Reparto.');render()}}
