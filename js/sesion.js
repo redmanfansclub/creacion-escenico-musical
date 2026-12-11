@@ -21,17 +21,25 @@ function renderLogin(msg=''){
 }
 async function initToken(){
   $('#app').innerHTML='<div class="card muted" style="text-align:center">Cargando…</div>';
-  const {data,error}=await sb0.rpc('pe_prof_datos',{p_token:TOKEN});
-  if(error||!data||data.error){$('#top').innerHTML='';$('#app').innerHTML=`<div class="card login"><div style="display:flex;justify-content:center;margin-bottom:10px">${EMB('style="width:110px;height:82px"')}</div><h3>No se puede abrir</h3><p class="muted">${esc(error?error.message:(data&&data.error)||'Enlace no válido.')}</p></div>`;return}
-  YO=data.yo;ES_JEFE=false;auth.user={id:'token'};
-  Object.keys(TBL).forEach(k=>{DB[k]=data[k]||[]});
+  await RED.ini('t:'+TOKEN);
+  if(RED.pend()&&RED.hayRed())await RED.vacia();
+  let r=await traeDatos();
+  if(r.sinRed){const s=await RED.snap();if(s){r={datos:s.db,yo:s.db.yo,antiguo:s.t}}}
+  if(r.sinRed){$('#top').innerHTML='';$('#app').innerHTML='<div class="card login"><h3>Sin conexión</h3><p class="muted">Abre este enlace una vez con internet; después podrás consultarlo sin conexión.</p><button class="btn gold" data-act="reintentar">Reintentar</button></div>';return}
+  if(r.error){$('#top').innerHTML='';$('#app').innerHTML=`<div class="card login"><div style="display:flex;justify-content:center;margin-bottom:10px">${EMB('style="width:110px;height:82px"')}</div><h3>No se puede abrir</h3><p class="muted">${esc(r.error.message||'Enlace no válido.')}</p></div>`;return}
+  YO=r.yo;ES_JEFE=false;auth.user={id:'token'};
+  aplicaDatos(r.datos);if(!r.antiguo)RED.guarda(snapObj());
   view={...view,pid:YO.proyecto_id,tab:'dia',sub:'hoy',gid:null};
   render();
+  if(r.antiguo)toast('Sin conexión: datos guardados en este dispositivo. Lo que apuntes se enviará al volver la red.',7000);
 }
 async function init(){
   if(TOKEN)return initToken();
-  const {data}=await sb.auth.getSession();
-  if(!data.session){auth.user=null;return renderLogin()}
-  auth.user=data.session.user;await loadData();
+  let {data,error}=await sb.auth.getSession().then(r=>r,e=>({data:{session:null},error:e}));
+  let user=data&&data.session&&data.session.user;
+  // Sin red (o con cobertura mala) Supabase no puede renovar la sesión: se entra con el usuario guardado
+  if(!user&&(!navigator.onLine||RED.esRed(error))){const u=RED.usuarioLocal();if(u)user=u}
+  if(!user){auth.user=null;return renderLogin()}
+  auth.user=user;await RED.ini('u:'+user.id);await loadData();
 }
-sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){auth.mode='reset';renderLogin()}else if(!s){auth.user=null;auth.mode='login';renderLogin()}});
+sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){auth.mode='reset';renderLogin()}else if(!s&&ev==='SIGNED_OUT'){auth.user=null;auth.mode='login';renderLogin()}});

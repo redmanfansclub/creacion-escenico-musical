@@ -14,7 +14,14 @@ const A={
   sub:el=>{view.sub=el.dataset.v;view.rolSel=null;render()},
   conf:el=>{avisoSinRol();view.conf=el.dataset.v;render()},
   open:el=>{view={...view,tab:'dia',sub:'hoy',pid:el.dataset.id,aid:null,cerrando:false,sel:null,evTab:null};render()},
-  logout:async()=>{await sb.auth.signOut()},
+  logout:async()=>{
+    if(RED.pend()&&!confirm('Hay '+RED.pend()+' cambio(s) sin enviar a internet. Si sales ahora se perderán. ¿Salir de todos modos?'))return;
+    view.mas=false;await RED.olvida();await sb.auth.signOut();
+  },
+  sync:async()=>{const e=RED.estado();if(!e.pend&&!e.sinRed){toast('Todo guardado en internet.');return}
+    if(e.sinRed&&!navigator.onLine){toast(e.pend?e.pend+' cambio(s) guardados en este dispositivo; se enviarán al volver la red.':'Sin conexión: puedes seguir trabajando; todo se enviará al volver la red.');return}
+    toast('Sincronizando…');await RED.reintenta();toast(RED.pend()?'Aún hay '+RED.pend()+' cambio(s) pendientes.':'Todo guardado en internet.')},
+  reintentar:()=>{init()},
   amode:el=>{auth.mode=el.dataset.v;renderLogin()},
   dia:el=>{view.sel={fecha:el.dataset.f,clave:el.dataset.k};view.evTab=null;view.cerrando=false;render()},
   irdia:el=>{view.tab='dia';view.sub='hoy';view.sel={fecha:el.dataset.f,clave:el.dataset.k};view.evTab=null;view.cerrando=false;window.scrollTo(0,0);render()},

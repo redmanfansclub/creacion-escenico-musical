@@ -38,7 +38,7 @@ main{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env
   .brand .by{margin-top:3px;font-size:10.5px}
   .emb{width:56px;height:42px}
   .curtain-ic{display:flex;gap:6px;align-items:center;flex:none}
-  .curtain-ic button:not(.ico){min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #9b5870;background:transparent;color:inherit;font-weight:600}
+  .curtain-ic button:not(.ico):not(.sync){min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #9b5870;background:transparent;color:inherit;font-weight:600}
   .tabbar{display:flex}
   main{padding-top:16px;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   #undo{bottom:calc(78px + env(safe-area-inset-bottom))}
@@ -160,3 +160,16 @@ details.qd .qa{margin:12px 0 2px}
   .scroll table th,.scroll table td{padding:9px 8px;font-size:14px}
   .scroll table th:first-child,.scroll table td:first-child{position:sticky;left:0;z-index:1;background:var(--card);min-width:104px;max-width:132px;box-shadow:6px 0 8px -6px rgba(0,0,0,.35);padding-left:14px}
 }
+
+/* ---------- Indicador de conexión ---------- */
+.sync{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid transparent;font-size:12.5px;font-weight:700;white-space:nowrap;color:#241a22}
+.sync[hidden]{display:none}
+.sync i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.sync.off{background:#f2bb43;color:#2b2006}
+.sync.cur{background:#dcb45f;color:#241a22}
+.sync.cur i{animation:late 1s ease-in-out infinite}
+@keyframes late{50%{opacity:.25}}
+.sync .nn{font-variant-numeric:tabular-nums}
+.sync .tx+.nn::before{content:'·';margin-right:7px}
+@media (max-width:560px){.sync{padding:0 10px;gap:6px;min-width:34px;justify-content:center}.sync .tx{display:none}.sync .tx+.nn::before{content:none}.brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:420px){.brand b{font-size:15px}}

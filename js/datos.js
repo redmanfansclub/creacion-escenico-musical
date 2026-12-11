@@ -1,14 +1,16 @@
 
 const SB_URL='https://uaqktciswfjzcorrevrh.supabase.co',SB_KEY='sb_publishable_JoSi5-B_NIAD12NDtpaSQw_Yxp6HMbj';
-const sb0=window.supabase.createClient(SB_URL,SB_KEY),TOKEN=new URLSearchParams(location.search).get('t');
+// Cada petición tiene un tiempo máximo: con cobertura mala se trata como «sin conexión», no se queda colgada.
+const conLimite=ms=>(url,op={})=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);if(op.signal)op.signal.addEventListener('abort',()=>c.abort());return fetch(url,{...op,signal:c.signal}).finally(()=>clearTimeout(t))};
+const sb0=window.supabase.createClient(SB_URL,SB_KEY,{global:{fetch:conLimite(20000)}}),TOKEN=new URLSearchParams(location.search).get('t');
 let YO=null,ES_JEFE=true;
-const sb=TOKEN?(()=>{
+const sb=RED.envuelve(TOKEN?(()=>{
   const inv=t=>Object.keys(TBL).find(k=>TBL[k]===t);
   const w=async(t,op,fila,id)=>{const k=inv(t);if(!k)return {error:{message:'Tabla no permitida'}};
     for(const f of (Array.isArray(fila)?fila:[fila])){const {data,error}=await sb0.rpc('pe_prof_escribe',{p_token:TOKEN,p_tabla:k,p_op:op,p_fila:f,p_id:id||null});if(error)return {error};if(data&&data.error)return {error:{message:data.error}}}
     return {error:null}};
   return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},from:t=>({insert:r=>w(t,'insert',r),upsert:r=>w(t,'upsert',r),update:pt=>({eq:(c,v)=>w(t,'update',pt,v)}),delete:()=>({eq:(c,v)=>c==='id'?w(t,'delete',{},v):Promise.resolve({error:{message:'No permitido'}})}),select:async()=>({data:[],error:null})})}
-})():sb0;
+})():sb0);
 const TBL={proyectos:'pe_proyectos',alumnos:'pe_alumnos',roles:'pe_roles',asignaciones:'pe_asignaciones',sesiones:'pe_sesiones',marcas:'pe_marcas',eventos:'pe_eventos',vico:'pe_vico',notas:'pe_notas',valoraciones:'pe_valoraciones',resultados:'pe_resultados',cierres:'pe_cierres',profesores:'pe_profesores',grupos:'pe_grupos',cierresDia:'pe_cierres_dia',evGrupo:'pe_ev_grupo',apMarcas:'pe_ap_marcas',apValoraciones:'pe_ap_valoraciones',enlaces:'pe_enlaces',cuentas:'pe_cuentas',tramites:'pe_tramites'};
 const $=s=>document.querySelector(s),uid=()=>crypto.randomUUID(),hoy=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -47,18 +49,48 @@ function fail(e){console.warn(e);const m=String(e.message||e);toast(/Load failed
 async function ins(k,rows){const arr=Array.isArray(rows)?rows:[rows];arr.forEach(x=>x.id=x.id||uid());const {error}=await sb.from(TBL[k]).insert(arr);if(error){fail(error);return null}DB[k].push(...arr);return arr}
 async function upd(k,id,patch){const {error}=await sb.from(TBL[k]).update(patch).eq('id',id);if(error){fail(error);return false}Object.assign(DB[k].find(x=>x.id===id),patch);return true}
 async function del(k,id){const {error}=await sb.from(TBL[k]).delete().eq('id',id);if(error){fail(error);return false}DB[k]=DB[k].filter(x=>x.id!==id);return true}
+// Aplica unos datos (del servidor o los guardados en el dispositivo)
+function aplicaDatos(src){Object.keys(TBL).forEach(k=>{DB[k]=src[k]||[]});DB.proyectos.sort((a,b)=>(a.created_at||'').localeCompare(b.created_at||''))}
+// Lee todo del servidor. Devuelve {datos} o {sinRed:true} o {error}
+async function traeDatos(){
+  if(TOKEN){
+    const {data,error}=await sb0.rpc('pe_prof_datos',{p_token:TOKEN}).then(r=>r,e=>({error:e}));
+    if(error&&RED.esRed(error))return {sinRed:true};
+    if(error||!data||data.error)return {error:error||{message:(data&&data.error)||'Enlace no válido.'}};
+    return {datos:data,yo:data.yo};
+  }
+  const keys=Object.keys(TBL);
+  const res=await Promise.all(keys.map(k=>sb.from(TBL[k]).select('*').then(r=>r,e=>({error:e}))));
+  if(res.some(r=>r.error&&RED.esRed(r.error)))return {sinRed:true};
+  const OPC=['apMarcas','apValoraciones','enlaces','cuentas','tramites'];let faltaE=false;
+  res.forEach((r,i)=>{if(r.error&&OPC.includes(keys[i])){r.data=[];r.error=null;faltaE=true}});
+  const bad=res.find(r=>r.error);
+  if(bad)return {error:bad.error};
+  const datos={};keys.forEach((k,i)=>datos[k]=res[i].data||[]);
+  return {datos,faltaE};
+}
 async function loadData(){
   $('#app').innerHTML='<div class="card muted" style="text-align:center">Cargando…</div>';
-  const keys=Object.keys(TBL);
-  const res=await Promise.all(keys.map(k=>sb.from(TBL[k]).select('*')));
-  const OPC=['apMarcas','apValoraciones','enlaces','cuentas','tramites'];let faltaE=false;res.forEach((r,i)=>{if(r.error&&OPC.includes(keys[i])){r.data=[];r.error=null;faltaE=true}});
-  const bad=res.find(r=>r.error);
-  if(bad){$('#app').innerHTML=`<div class="card"><b>No se pudieron cargar los datos.</b><p class="muted">${esc(bad.error.message)}</p><p class="muted">¿Has ejecutado en Supabase todos los archivos SQL, hasta la última actualización?</p></div>`;return}
-  keys.forEach((k,i)=>DB[k]=res[i].data||[]);
-  DB.proyectos.sort((a,b)=>(a.created_at||'').localeCompare(b.created_at||''));
+  if(RED.pend()&&RED.hayRed())await RED.vacia();       // primero se sube lo que quedó pendiente
+  const r=await traeDatos();
+  if(r.sinRed){
+    const s=await RED.snap();
+    if(!s){$('#app').innerHTML='<div class="card"><b>Sin conexión.</b><p class="muted">Todavía no hay datos guardados en este dispositivo. Conéctate una vez a internet para que la app los guarde; después podrás abrirla sin conexión.</p><button class="btn gold" data-act="reintentar">Reintentar</button></div>';return}
+    aplicaDatos(s.db);render();toast('Sin conexión: se muestran los datos guardados en este dispositivo ('+new Date(s.t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'). Lo que apuntes se enviará al volver la red.',7000);return
+  }
+  if(r.error){$('#app').innerHTML=`<div class="card"><b>No se pudieron cargar los datos.</b><p class="muted">${esc(r.error.message)}</p><p class="muted">¿Has ejecutado en Supabase todos los archivos SQL, hasta la última actualización?</p></div>`;return}
+  aplicaDatos(r.datos);RED.guarda(snapObj());
   render();await autoNormaliza();render();
-  if(faltaE)toast('Falta ejecutar algún archivo SQL de actualización (G, I, J o K) en Supabase.',9000);
+  if(r.faltaE)toast('Falta ejecutar algún archivo SQL de actualización (G, I, J o K) en Supabase.',9000);
 }
+// Al volver la red y vaciar la cola: se leen de nuevo los datos del servidor, sin molestar si estás escribiendo
+async function refresca(){
+  const el=document.activeElement;if(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)){setTimeout(refresca,8000);return}
+  const r=await traeDatos();if(!r.datos)return;
+  aplicaDatos(r.datos);RED.guarda(snapObj());render();
+}
+const snapObj=()=>TOKEN?{...DB,yo:YO}:DB;
+RED.fuente(snapObj);RED.alVaciar(refresca);
 async function autoNormaliza(){
   if(!DB.alumnos.length||!('numero' in DB.alumnos[0]))return;
   const cambios=[];

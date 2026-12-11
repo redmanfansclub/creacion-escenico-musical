@@ -18,7 +18,8 @@ function pintaBarra(){
   const p=P(),claro=document.body.classList.contains('light');
   const base=p?(YO?[['dia','Día a día'],['alumnos','Alumnos'],...(DB.enlaces.some(e=>e.proyecto_id===p.id&&e.visible)?[['prod','Producción']]:[]),['eval','Evaluar'],['stats','Estadísticas']]:[['dia','Día a día'],['alumnos','Alumnos'],['archivo','Archivo'],['prod','Producción'],['eval','Evaluar'],['stats','Estadísticas']]):[];
   const tabs=base;
-  const ic=`${p?`<button class="ico" data-act="buscar" aria-label="Buscar alumno" title="Buscar alumno (⌘K)">${IC.lupa}</button>`:''}<button class="ico" data-act="tema" aria-label="Cambiar entre modo claro y oscuro" title="${claro?'Pasar a modo oscuro':'Pasar a modo claro'}">${claro?MOON:SUN}</button>`;
+  const sy=`<button class="sync" data-act="sync" aria-live="polite" hidden></button>`;
+  const ic=`${sy}${p?`<button class="ico" data-act="buscar" aria-label="Buscar alumno" title="Buscar alumno (⌘K)">${IC.lupa}</button>`:''}<button class="ico" data-act="tema" aria-label="Cambiar entre modo claro y oscuro" title="${claro?'Pasar a modo oscuro':'Pasar a modo claro'}">${claro?MOON:SUN}</button>`;
   let t=`<div class="curtain noprint"><div class="brand">${EMB()}<div class="bt"><b>Creación Escénico-Musical</b><small>IES Infanta Elena · Departamento de Música</small><i class="by">by Manuel Esteve</i></div></div>
   <nav class="nav" aria-label="Secciones">${tabs.map(([k,l])=>`<button class="${view.tab===k?'on':''}" data-act="tab" data-v="${k}">${l}</button>`).join('')}
   ${YO?'':`<button class="${view.tab==='home'?'on':''}" data-act="tab" data-v="home">Mis musicales</button>`}
@@ -31,7 +32,7 @@ function pintaBarra(){
     t+=`<nav class="tabbar noprint" aria-label="Secciones">${ppal.map(([k,l])=>`<button class="${view.tab===k&&!view.mas?'on':''}" data-act="tab" data-v="${k}">${TI[k]}<span>${l==='Estadísticas'?'Estadíst.':l==='Producción'?'Producción':l}</span></button>`).join('')}${resto.length?`<button class="${view.mas||enMas?'on':''}" data-act="mas" aria-haspopup="dialog">${TI.mas}<span>Más</span></button>`:''}</nav>`;
     if(view.mas&&resto.length)t+=`<div class="ov noprint" data-act="mas"></div><div class="hoja-abajo noprint" role="dialog" aria-label="Más secciones"><i class="asa"></i>${resto.map(([k,l])=>`<button class="${view.tab===k?'on':''}" data-act="tab" data-v="${k}">${TI[k]||TI.mas}<span>${l}</span></button>`).join('')}<button data-act="logout">${TI.salir}<span>Salir</span></button></div>`;
   }
-  $('#top').innerHTML=t;
+  $('#top').innerHTML=t;pintaSync();
 }
 function render(){
   if(!auth.user)return renderLogin();
@@ -70,4 +71,15 @@ function subtabs(list,cur,act){return `<div class="sub noprint">${list.map(([k,l
 function grupoSel(p){
   const gs=misGrupos(p);if(gs.length<2)return '';const cur=GID();
   return `<div class="seg noprint" style="margin:0 0 12px;max-width:640px">${gs.map(g=>{const q=profDe(g);return `<button class="${g.id===cur?'on':''}" data-act="gsel" data-id="${g.id}">${esc(g.nombre)}${q?' · '+esc(q.nombre):''}</button>`}).join('')}</div>`;
+}
+
+// Indicador de red: solo aparece cuando hay algo que decir (sin conexión o cambios pendientes)
+function pintaSync(){
+  const e=RED.estado(),sin=!navigator.onLine||e.sinRed;
+  document.querySelectorAll('.sync').forEach(b=>{
+    if(!e.pend&&!sin&&!e.enCurso){b.hidden=true;return}
+    b.hidden=false;b.className='sync '+(sin?'off':'cur');
+    b.innerHTML='<i></i><span class="tx">'+(sin?'Sin conexión':e.enCurso?'Sincronizando':'Pendiente')+'</span>'+(e.pend?`<span class="nn">${e.pend}</span>`:'');
+    b.title=e.pend?e.pend+' cambio(s) sin enviar':'Sin conexión: se guarda en este dispositivo';
+  });
 }
