@@ -173,3 +173,84 @@ details.qd .qa{margin:12px 0 2px}
 .sync .tx+.nn::before{content:'·';margin-right:7px}
 @media (max-width:560px){.sync{padding:0 10px;gap:6px;min-width:34px;justify-content:center}.sync .tx{display:none}.sync .tx+.nn::before{content:none}.brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:420px){.brand b{font-size:15px}}
+
+/* ---------- Escaleta ---------- */
+.esc-l{padding:0}
+.esc{border-top:1px solid var(--line)}.esc:first-child{border-top:0}
+.esc-h{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 14px;border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.esc-h:hover{background:rgba(220,180,95,.07)}
+.esc-h .nb{flex:none;min-width:40px;height:30px;padding:0 9px;border-radius:15px;background:var(--chip);color:var(--gold);font:700 13px/30px Cinzel,Georgia,serif;text-align:center;letter-spacing:.04em}
+.esc-h .en{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.esc-h .en b{font-weight:600;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.esc-h .en small{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.esc-h .chev{flex:none;color:var(--mut);font-size:22px;font-style:normal;line-height:1;transition:transform .2s}
+.esc.open .chev{transform:rotate(90deg)}.esc.open{background:rgba(220,180,95,.05)}
+.esc-h .chip{flex:none;font-size:11.5px}
+.chip.eq-A{background:#3d6e8a;color:#fff}.chip.eq-B{background:#8a5a2e;color:#fff}
+.esc-b{padding:4px 14px 18px;display:flex;flex-direction:column;gap:10px}
+.esc-b h4{margin:10px 0 0;font:700 11.5px/1.2 Cinzel,'Trajan Pro',Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.esc-b h4 small{font:500 12px Inter,sans-serif;letter-spacing:0;text-transform:none}
+.esc-b label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);font-weight:500}
+.esc-b label input,.esc-b label select,.esc-b label textarea{color:var(--ink);font-size:15px}
+.erow{display:flex;align-items:center;gap:8px}
+.erow .enom{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.erow .enom small{color:var(--mut);font-size:12px}
+.erow .itx{flex:1;min-width:0}.erow .itc{flex:0 0 40%;min-width:0}
+.erow input,.erow select{min-height:40px;font-size:15px}
+.erow>select:only-child{width:100%}
+input.mic{width:74px;flex:none;text-align:center}input.mic.mal{border-color:var(--bad);box-shadow:0 0 0 2px rgba(239,111,111,.25)}
+.eqf{flex-direction:row!important;align-items:center;gap:8px!important}.eqf select{width:auto;min-height:36px}
+.chip.bai{display:inline-flex;align-items:center;gap:6px;padding-right:4px}.chip.bai button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:16px;line-height:1;padding:0 6px;min-height:22px}
+.lrow.pjr{flex-wrap:wrap;gap:8px 10px;padding:10px 14px}
+.lrow.pjr .pjn{flex:1 1 150px;min-width:0;font-weight:600}
+.lrow.pjr select{width:auto;min-width:0;flex:0 1 140px}
+.lrow.pjr .pjs{flex:1 1 150px;flex-direction:column;align-items:stretch;gap:2px;font-size:11.5px;color:var(--mut)}.lrow.pjr .pjs select{width:100%;flex:none}
+.lrow.pjr .pjm{flex:0 0 80px;flex-direction:column;align-items:stretch;gap:2px;font-size:11.5px;color:var(--mut)}
+@media (max-width:560px){.esc-h .chip:not(.eq-A):not(.eq-B){display:none}.erow .itc{flex-basis:46%}}
+.lrow.pjr input.mic{border:1px solid var(--line);border-radius:10px;background:var(--inp);padding:0 8px;min-height:40px}
+
+/* ---------- Producción: tarjetas de cabecera (hero), libro de caja, hoja de ruta ---------- */
+.hero{position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 14px;padding:20px 22px;border-radius:20px;color:#f6eee3;background:linear-gradient(135deg,var(--head1),var(--head2));border:1px solid rgba(220,180,95,.45);box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+.hero::after{content:"";position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(220,180,95,.22),transparent 70%);pointer-events:none}
+.hero-main{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:3px;position:relative;z-index:1}
+.hero-main>small:first-child{font:700 11px/1.2 Cinzel,'Trajan Pro',Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:#ecc97b}
+.hero .bn{font:700 clamp(30px,8vw,44px)/1.05 'Playfair Display',Georgia,serif;font-variant-numeric:tabular-nums lining-nums;color:#fff3d6;letter-spacing:-.01em}
+.hero .bn small{font:500 .45em Inter,sans-serif;color:#ecc97b;letter-spacing:0}
+.hero .bn.neg{color:#ffb4a8}
+.hero-main>span{font-size:13px;color:#e9d9cf}
+.hero .chip{background:rgba(255,255,255,.14);color:#fff}.hero .chip.r{background:#ef6f6f;color:#2e0d0d}.hero .chip.y{background:#f2bb43;color:#2b2006}
+.ring{--p:0;position:relative;z-index:1;flex:none;width:92px;height:92px;border-radius:50%;display:grid;place-content:center;text-align:center;background:conic-gradient(#ecc97b calc(var(--p)*1%),rgba(255,255,255,.16) 0)}
+.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:linear-gradient(135deg,var(--head1),var(--head2))}
+.ring b,.ring i{position:relative;line-height:1.05}.ring b{font:700 22px 'Playfair Display',Georgia,serif;color:#fff3d6}.ring b small{font:500 12px Inter,sans-serif;color:#ecc97b}.ring i{font:700 9.5px Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:#ecc97b;margin-top:2px}
+.caja{flex-direction:column;align-items:stretch;gap:12px}
+.caja-fl{display:flex;gap:10px;position:relative;z-index:1}.caja-fl>div{flex:1;min-width:0;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);display:flex;flex-direction:column;gap:2px}
+.caja-fl span{font-size:11.5px;font-weight:600;letter-spacing:.04em}.caja-fl .in{color:#8fe5b3}.caja-fl .out{color:#ffb4a8}
+.caja-fl b{font:700 18px 'Playfair Display',Georgia,serif;font-variant-numeric:tabular-nums lining-nums;color:#fff3d6}
+.caja-bar{position:relative;z-index:1;height:7px;border-radius:4px;background:rgba(143,229,179,.45);overflow:hidden}.caja-bar i{display:block;height:100%;background:#ffb4a8;border-radius:4px}
+.caja-nota{position:relative;z-index:1;font-size:12px;color:#e9d9cf;margin-top:-4px}
+.sig{display:flex;flex-direction:column;gap:2px;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold)}
+.sig small{font:700 10.5px Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.sig b{font-weight:600;font-size:15.5px;line-height:1.3}.sig span{font-size:12.5px;color:var(--mut)}.sig.ok{border-left-color:var(--ok)}
+.sec-h{display:flex;align-items:center;gap:12px;width:100%;margin:18px 0 8px;padding:6px 6px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+.sec-h .sn{flex:0 1 auto;font:700 13px/1.2 Cinzel,'Trajan Pro',Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.sec-h .mp{flex:1;min-width:30px;height:5px;border-radius:3px;background:var(--chip);overflow:hidden}.sec-h .mp i{display:block;height:100%;background:var(--goldbg);border-radius:3px}
+.sec-h small{color:var(--mut);font-variant-numeric:tabular-nums}.sec-h .chev{font-style:normal;font-size:20px;line-height:1;color:var(--mut);transition:transform .2s}.sec-h.open .chev{transform:rotate(90deg)}
+.lv-grande{box-shadow:inset 4px 0 0 #e4ba68}.lv-mediano{box-shadow:inset 4px 0 0 #b9b2c4}.lv-pequeno{box-shadow:inset 4px 0 0 #b9835a}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none}
+.tn{font-variant-numeric:tabular-nums lining-nums}
+/* libro de caja */
+.lg-barra{display:flex;align-items:center;gap:10px;margin:0 0 6px}.lg-barra .seg{flex:1;margin:0;max-width:420px}.lg-barra .seg button{min-height:38px;font-size:13.5px}.lg-barra .btn{flex:none;white-space:nowrap}
+.apunte{margin:10px 0}.apunte .seg{max-width:420px}
+.lg-cab{display:grid;grid-template-columns:44px 1fr auto;gap:12px;padding:8px 16px 4px;font:700 10px Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}.lg-cab span:last-child{text-align:right}
+.lg-mes{display:flex;justify-content:space-between;align-items:baseline;margin:14px 6px 6px;font:700 13px/1.2 Cinzel,'Trajan Pro',Georgia,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.lg-mes small{font:600 13px Inter,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}.lg-mes .in,.lg-a.in b{color:var(--ok)}.lg-mes .out{color:var(--bad)}
+.lg-l{margin-bottom:6px}
+.lg{border-top:1px solid var(--line)}.lg:first-child{border-top:0}.lg.open{background:rgba(220,180,95,.06)}
+.lg-r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 16px;border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.lg-r:hover{background:rgba(220,180,95,.07)}
+.lg-d{display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;height:44px;border-radius:10px;background:var(--chip);line-height:1}.lg-d b{font:700 16px 'Playfair Display',Georgia,serif;font-variant-numeric:lining-nums}.lg-d small{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-top:2px}
+.lg-m{display:flex;flex-direction:column;min-width:0;line-height:1.3}.lg-m b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg-m small{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-a{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;font-variant-numeric:tabular-nums lining-nums}.lg-a b{font-weight:700;font-size:15.5px}.lg-a.out b{color:var(--ink)}.lg-a small{color:var(--mut);font-size:11.5px}
+.lg-ed{padding:4px 16px 16px}.lg-ed label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);font-weight:500}.lg-ed input,.lg-ed select{color:var(--ink);font-size:15px}
+.cb{margin:10px 0}
+@media (max-width:560px){.lg-r{gap:10px;padding:8px 12px}.lg-cab{padding:8px 12px 4px}.hero{padding:18px 18px}.ring{width:80px;height:80px}.lg-barra .btn{padding:0 12px}}
+.caja .hero-main{flex:none}

@@ -50,7 +50,7 @@ export const RED=(()=>{
     vaciando=(async()=>{
       let enviadas=0;
       while(cola.length&&hayRed()){
-        const o=cola[0],r=await ejecuta(_real,o).catch(e=>({error:e}));
+        const o=cola[0],r=await ejecuta(_real,o).then(x=>x,e=>({error:e}));
         if(r&&r.error&&esRed(r.error)){caidaHasta=Date.now()+15000;break}
         if(r&&r.error&&!(o.op==='insert'&&dup(r.error)))fallos.push({o,msg:String(r.error.message||r.error)});
         cola.shift();enviadas++;await guardaCola();avisa();
@@ -67,7 +67,7 @@ export const RED=(()=>{
   const escribe=async(real,o)=>{
     _real=real;
     if(cola.length||!hayRed()){encola(o);snapSoon();return {error:null}}
-    const r=await ejecuta(real,o).catch(e=>({error:e}));
+    const r=await ejecuta(real,o).then(x=>x,e=>({error:e}));
     if(r&&r.error&&esRed(r.error)){caidaHasta=Date.now()+15000;encola(o);snapSoon();return {error:null}}
     if(r&&r.error&&o.op==='insert'&&dup(r.error))return {error:null};
     snapSoon();return r||{error:null};

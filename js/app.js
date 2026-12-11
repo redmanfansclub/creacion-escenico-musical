@@ -18,13 +18,21 @@ import * as m_acciones from './acciones.js';
 import * as m_cambios from './cambios.js';
 import * as m_formularios from './formularios.js';
 import * as m_utiles from './utiles.js';
+import * as m_escaleta from './escaleta.js';
 import * as m_eventos from './eventos.js';
 import { RED } from './red.js';
 import { toast } from './datos.js';
 import { pintaSync } from './marco.js';
 import { escuchaSesion, init } from './sesion.js';
+import { A } from './acciones.js';
+import { C } from './cambios.js';
+import { F } from './formularios.js';
+import { A_ESC, C_ESC, F_ESC } from './escaleta.js';
 
-const MODULOS=[m_arranque, m_calculo, m_red, m_datos, m_sesion, m_marco, m_hoy, m_evaluar, m_pdf, m_fichas, m_produccion, m_config, m_acciones, m_cambios, m_formularios, m_utiles, m_eventos];
+// La escaleta añade sus propias acciones, cambios y formularios a los generales
+Object.assign(A,A_ESC);Object.assign(C,C_ESC);Object.assign(F,F_ESC);
+
+const MODULOS=[m_arranque, m_calculo, m_red, m_datos, m_sesion, m_marco, m_hoy, m_evaluar, m_pdf, m_fichas, m_produccion, m_config, m_acciones, m_cambios, m_formularios, m_utiles, m_escaleta, m_eventos];
 
 // Ayuda para revisar y probar desde la consola del navegador: CEM.DB, CEM.view, CEM.render()…
 const duenoDe=k=>typeof k==='string'?MODULOS.find(m=>k in m):undefined;

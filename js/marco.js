@@ -6,6 +6,7 @@ import { IC, set_stripN, stripLeft, stripN, vDia } from './hoy.js';
 import { vAlumnos, vEval, vFicha } from './evaluar.js';
 import { overlays, pintaBuscar, vArchivo, vFaltas, vMotivosFicha, vNotas } from './fichas.js';
 import { vProd, vStats } from './produccion.js';
+import { vEsc } from './escaleta.js';
 import { vConf } from './config.js';
 /* ---------- estructura ---------- */
 export const EMB=(extra='')=>`<svg class="emb" ${extra} viewBox="0 0 120 90" role="img" aria-label="CEM, Creación Escénico-Musical"><rect x="1.5" y="1.5" width="117" height="87" rx="14" fill="#241a22" stroke="#dcb45f" stroke-width="2"/><rect x="6" y="6" width="108" height="78" rx="10" fill="none" stroke="#dcb45f" stroke-opacity=".45" stroke-width="1"/><path d="M10 36H47C45 50 31 54 32 66C32.5 73 31 77 29 80H10Z" fill="#b0305c"/><path d="M110 36H73C75 50 89 54 88 66C87.5 73 89 77 91 80H110Z" fill="#b0305c"/><path d="M17 36C20 49 15 60 14 80" stroke="#7a1f3f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M103 36C100 49 105 60 106 80" stroke="#7a1f3f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M53 36L46 80H74L67 36Z" fill="#dcb45f" opacity=".13"/><rect x="8" y="9" width="104" height="27" rx="4" fill="#dcb45f"/><rect x="11" y="12" width="98" height="21" rx="2.5" fill="none" stroke="#241a22" stroke-opacity=".28"/><text x="61.5" y="29.4" text-anchor="middle" font-family="'Cinzel Decorative','Cinzel','Playfair Display',Georgia,serif" font-weight="900" font-size="19" letter-spacing="2.4" fill="#2a1318">CEM</text><rect x="8" y="80" width="104" height="4" rx="2" fill="#dcb45f"/></svg>`;
@@ -15,6 +16,7 @@ export const MOON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" s
 export const TI={
 dia:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
 alumnos:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.2c1.8.6 2.9 2.2 3.2 4.8"/></svg>',
+esc:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.1"/><circle cx="4.5" cy="12" r="1.1"/><circle cx="4.5" cy="18" r="1.1"/></svg>',
 prod:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7c0-1.1.9-2 2-2h12a2 2 0 0 1 2 2v2H4z"/><path d="M5 9h14l-1 10H6z"/><path d="M10 13h4"/></svg>',
 eval:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/></svg>',
 stats:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>',
@@ -25,7 +27,7 @@ archivo:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width
 salir:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M14 8l4 4-4 4M18 12H9"/></svg>'};
 export function pintaBarra(){
   const p=P(),claro=document.body.classList.contains('light');
-  const base=p?(YO?[['dia','Día a día'],['alumnos','Alumnos'],...(DB.enlaces.some(e=>e.proyecto_id===p.id&&e.visible)?[['prod','Producción']]:[]),['eval','Evaluar'],['stats','Estadísticas']]:[['dia','Día a día'],['alumnos','Alumnos'],['archivo','Archivo'],['prod','Producción'],['eval','Evaluar'],['stats','Estadísticas']]):[];
+  const base=p?(YO?[['dia','Día a día'],['alumnos','Alumnos'],...(DB.enlaces.some(e=>e.proyecto_id===p.id&&e.visible)?[['prod','Producción']]:[]),['eval','Evaluar'],['stats','Estadísticas']]:[['dia','Día a día'],['alumnos','Alumnos'],['esc','Escaleta'],['archivo','Archivo'],['prod','Producción'],['eval','Evaluar'],['stats','Estadísticas']]):[];
   const tabs=base;
   const sy=`<button class="sync" data-act="sync" aria-live="polite" hidden></button>`;
   const ic=`${sy}${p?`<button class="ico" data-act="buscar" aria-label="Buscar alumno" title="Buscar alumno (⌘K)">${IC.lupa}</button>`:''}<button class="ico" data-act="tema" aria-label="Cambiar entre modo claro y oscuro" title="${claro?'Pasar a modo oscuro':'Pasar a modo claro'}">${claro?MOON:SUN}</button>`;
@@ -36,7 +38,7 @@ export function pintaBarra(){
   ${ic}${YO?`<span class="chip" style="align-self:center;margin-left:6px">${esc(YO.nombre)} · ${YO.tipo==='apoyo'?'apoyo de lengua':'profesor/a de música'}</span>`:'<button data-act="logout">Salir</button>'}</nav><div class="curtain-ic">${ic}${!p&&!YO?'<button data-act="logout">Salir</button>':''}</div></div>`;
   if(p){
     // barra de pestañas de móvil y iPad: lo principal siempre a mano; lo demás, en «Más»
-    const ppal=YO?tabs:tabs.filter(([k])=>['dia','alumnos','prod','eval'].includes(k)),resto=YO?[]:[...tabs.filter(([k])=>!['dia','alumnos','prod','eval'].includes(k)),['conf','Configuración'],['home','Mis musicales']];
+    const ppal=YO?tabs:tabs.filter(([k])=>['dia','alumnos','esc','prod','eval'].includes(k)),resto=YO?[]:[...tabs.filter(([k])=>!['dia','alumnos','esc','prod','eval'].includes(k)),['conf','Configuración'],['home','Mis musicales']];
     const enMas=resto.some(([k])=>k===view.tab);
     t+=`<nav class="tabbar noprint" aria-label="Secciones">${ppal.map(([k,l])=>`<button class="${view.tab===k&&!view.mas?'on':''}" data-act="tab" data-v="${k}">${TI[k]}<span>${l==='Estadísticas'?'Estadíst.':l==='Producción'?'Producción':l}</span></button>`).join('')}${resto.length?`<button class="${view.mas||enMas?'on':''}" data-act="mas" aria-haspopup="dialog">${TI.mas}<span>Más</span></button>`:''}</nav>`;
     if(view.mas&&resto.length)t+=`<div class="ov noprint" data-act="mas"></div><div class="hoja-abajo noprint" role="dialog" aria-label="Más secciones"><i class="asa"></i>${resto.map(([k,l])=>`<button class="${view.tab===k?'on':''}" data-act="tab" data-v="${k}">${TI[k]||TI.mas}<span>${l}</span></button>`).join('')}<button data-act="logout">${TI.salir}<span>Salir</span></button></div>`;
@@ -47,11 +49,12 @@ export function render(){
   if(!auth.user)return renderLogin();
   const y=window.scrollY;pintaBarra();const p=P();let h='';
   if(view.tab!=='home'&&!p)view.tab='home';
-  if(YO&&(['home','conf','archivo'].includes(view.tab)||(view.tab==='prod'&&!DB.enlaces.some(e=>e.visible))))view.tab='dia';
+  if(YO&&(['home','conf','archivo','esc'].includes(view.tab)||(view.tab==='prod'&&!DB.enlaces.some(e=>e.visible))))view.tab='dia';
   if(view.tab==='home')h=vHome();
   else if(view.tab==='dia')h=vDia(p);
   else if(view.tab==='archivo')h=vArchivo(p);
   else if(view.tab==='prod')h=vProd(p);
+  else if(view.tab==='esc')h=vEsc(p);
   else if(view.tab==='alumnos')h=view.aid?vFicha(p)+vFaltas(p)+vMotivosFicha(p)+vNotas(p):vAlumnos(p);
   else if(view.tab==='eval')h=view.aid?vFicha(p)+vFaltas(p)+vMotivosFicha(p)+vNotas(p):vEval(p);
   else if(view.tab==='stats')h=vStats(p);

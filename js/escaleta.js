@@ -1,0 +1,184 @@
+import { DB } from './calculo.js';
+import { esc, fail, hoy, ins, del, nomDe, ordAl, toast, uid, upd, view, P } from './datos.js';
+import { head, render, subtabs } from './marco.js';
+import { fd } from './hoy.js';
+import { cursoTxt, pdfDoc, pdfHdr } from './pdf.js';
+import { urlSegura } from './produccion.js';
+/* ---------- Escaleta: escenas, cabina, reparto en escena, escenografía y cambios A/B (solo el jefe) ---------- */
+export const TIPOS=[['escena','Escena'],['cancion','Canción'],['baile','Baile'],['orquesta','Orquesta'],['presentadores','Presentadores'],['descanso','Descanso']];
+const TIPO_T=Object.fromEntries(TIPOS);
+export const AUDIOS=['Orquesta en vivo','Pista','Canción (pista)','Oscuro','Sin audio'];
+export const corto=a=>{if(!a)return '';const n=nomDe(a),i=n.indexOf(',');const x=i<0?n:n.slice(i+1).trim();return x.split(/\s+/)[0]||n};
+export const nomLargo=a=>{if(!a)return '';const n=nomDe(a),i=n.indexOf(',');return i<0?n:n.slice(i+1).trim()+' '+n.slice(0,i).trim()};
+const ord=(a,b)=>(a.orden||0)-(b.orden||0);
+export const escenasDe=p=>DB.escenas.filter(e=>e.proyecto_id===p.id).sort(ord);
+export const itemsDe=(e,t)=>DB.items.filter(i=>i.escena_id===e.id&&(!t||i.tipo===t)).sort(ord);
+export const elencoDe=(e,t)=>DB.elenco.filter(x=>x.escena_id===e.id&&x.tipo===t).sort(ord);
+export const personajesDe=p=>DB.personajes.filter(x=>x.proyecto_id===p.id).sort(ord);
+export const tecnicosDe=p=>DB.tecnicos.filter(x=>x.proyecto_id===p.id).sort(ord);
+const alu=id=>DB.alumnos.find(a=>a.id===id);
+const pjDe=x=>DB.personajes.find(q=>q.id===x.personaje_id);
+export const microDe=x=>x.micro||(pjDe(x)||{}).micro||'';
+export const actorDe=(x,sus)=>{const pj=pjDe(x);if(!pj)return alu(x.alumno_id);return alu(sus&&pj.sustituto_id?pj.sustituto_id:pj.alumno_id)||alu(pj.alumno_id)};
+/* Equipos A y B: se alternan a la vez. El equipo que coloca una escena es el que la retira después. */
+export function cambiosDe(p){return escenasDe(p).filter(e=>e.tipo==='escena'||itemsDe(e).length).map((e,i)=>({e,eq:e.equipo||(i%2?'B':'A')}))}
+const tipoOpts=cur=>TIPOS.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${l}</option>`).join('');
+const nomEsc=e=>(e.num?e.num+'. ':'')+(e.nombre||'(sin nombre)');
+const microsRep=e=>{const m={};elencoDe(e,'actua').forEach(x=>{const v=String(microDe(x)).trim();if(v)m[v]=(m[v]||0)+1});return Object.keys(m).filter(k=>m[k]>1)};
+export function vEsc(p){
+  const sub=view.escSub||'esc',subs=[['esc','Escaleta'],['pj','Personajes'],['tec','Técnicos'],['doc','Documentos']];
+  return head(p)+subtabs(subs,sub,'escsub')+`<div class="colp">${({esc:vEscaleta,pj:vPersonajes,tec:vTecnicos,doc:vDocs}[sub]||vEscaleta)(p)}</div>`;
+}
+/* ---------- pestaña Escaleta ---------- */
+function vEscaleta(p){
+  const ss=escenasDe(p),EQ=new Map(cambiosDe(p).map(c=>[c.e.id,c.eq]));
+  const nuevo=`<details class="card noprint" ${ss.length?'':'open'}><summary>Añadir una escena</summary><form data-form="escnueva" style="margin-top:12px"><div class="fg"><label>Nombre<input name="nombre" required placeholder="Casa Wormwood"></label><label>Número<input name="num" placeholder="2a" maxlength="6"></label><label>Acto<select name="acto"><option value="1">Acto 1</option><option value="2" ${ss.length&&ss[ss.length-1].acto===2?'selected':''}>Acto 2</option></select></label><label>Tipo<select name="tipo">${tipoOpts('escena')}</select></label></div><div><button class="btn gold" type="submit">Añadir</button></div></form></details>
+  <details class="card noprint"><summary>Pegar varias escenas de golpe</summary><form data-form="escvarias" style="margin-top:12px"><div class="muted" style="margin-bottom:8px">Una por línea. Si empieza por un número («2a Casa Wormwood»), se usa como número de escena.</div><label>Escenas<textarea name="lista" rows="6" placeholder="1 Mágico&#10;2a Casa Wormwood&#10;2b Normas"></textarea></label><div class="fg" style="margin-top:8px"><label>Acto<select name="acto"><option value="1">Acto 1</option><option value="2">Acto 2</option></select></label></div><div style="margin-top:10px"><button class="btn gold" type="submit">Crear escenas</button></div></form></details>`;
+  if(!ss.length)return `<div class="card"><b>Todavía no hay escenas.</b><p class="muted">Añade las escenas de tu musical. Después abres cada una para rellenar sonido, luces, micros, reparto, baile, escenografía y vestuario.</p></div>`+nuevo;
+  const grupos=[];ss.forEach(e=>{const g=grupos[grupos.length-1];if(g&&g.acto===e.acto)g.l.push(e);else grupos.push({acto:e.acto,l:[e]})});
+  const pos=new Map(ss.map((e,i)=>[e.id,i]));
+  return `<div class="cab-lista"><div><b>${ss.length}</b> <span class="muted">escenas y números</span></div></div>`+
+    grupos.map(g=>`<div class="sec-l"><span>Acto ${g.acto}</span><small>${g.l.length}</small></div><div class="lista esc-l">${g.l.map(e=>filaEsc(p,e,pos.get(e.id),ss.length,EQ)).join('')}</div>`).join('')+nuevo;
+}
+function filaEsc(p,e,i,tot,EQ){
+  const open=view.escOpen===e.id,n=elencoDe(e,'actua').length,sub=[TIPO_T[e.tipo]||'',e.lugar].filter(Boolean).join(' · ');
+  const eq=EQ.get(e.id);
+  return `<div class="esc ${open?'open':''}" id="esc-${e.id}"><button type="button" class="esc-h" data-act="escabre" data-id="${e.id}" data-esc-h="${e.id}" aria-expanded="${open}"><span class="nb">${esc(e.num||'·')}</span><span class="en"><b>${esc(e.nombre||'(sin nombre)')}</b><small>${esc(sub)||'&nbsp;'}</small></span>${n?`<span class="chip">${n} en escena</span>`:''}${eq?`<span class="chip eq-${eq}" title="Equipo que coloca esta escena">Eq. ${eq}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${open?cuerpo(p,e,i,tot,EQ):''}</div>`;
+}
+const inp=(e,f,lab,ph='',lst='')=>`<label>${lab}<input value="${esc(e[f]||'')}" data-chg="escf" data-id="${e.id}" data-f="${f}"${ph?` placeholder="${esc(ph)}"`:''}${lst?` list="${lst}"`:''}></label>`;
+const txa=(e,f,lab,ph='',rows=2)=>`<label>${lab}<textarea rows="${rows}" data-chg="escf" data-id="${e.id}" data-f="${f}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(e[f]||'')}</textarea></label>`;
+function cuerpo(p,e,i,tot,EQ){
+  const al=DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl),pjs=personajesDe(p),tcs=tecnicosDe(p),rep=microsRep(e),eq=EQ.get(e.id);
+  const optsAdd=(k,usados)=>`<select data-chg="escadd" data-id="${e.id}" data-k="${k}" aria-label="Añadir"><option value="">＋ Añadir…</option>${k==='actua'&&pjs.length?`<optgroup label="Personajes">${pjs.filter(x=>!usados.has('p:'+x.id)).map(x=>`<option value="p:${x.id}">${esc(x.nombre)}${alu(x.alumno_id)?' · '+esc(corto(alu(x.alumno_id))):''}</option>`).join('')}</optgroup>`:''}<optgroup label="Alumnado">${al.filter(a=>!usados.has('a:'+a.id)).map(a=>`<option value="a:${a.id}">${esc(nomLargo(a))}</option>`).join('')}</optgroup></select>`;
+  const act=elencoDe(e,'actua'),bai=elencoDe(e,'baila');
+  const usadosA=new Set(act.map(x=>x.personaje_id?'p:'+x.personaje_id:'a:'+x.alumno_id)),usadosB=new Set(bai.map(x=>'a:'+x.alumno_id));
+  const filaA=x=>{const pj=pjDe(x),a=actorDe(x,false),su=pj&&alu(pj.sustituto_id),m=microDe(x),mal=m&&rep.includes(String(m).trim());
+    return `<div class="erow"><div class="enom"><b>${esc(pj?pj.nombre:corto(a)||'(sin alumno)')}</b><small>${pj?esc(corto(a)||'sin actor asignado')+(su?' · sust. '+esc(corto(su)):''):'Alumnado'}</small></div><input class="mic ${mal?'mal':''}" data-chg="elmic" data-id="${x.id}" data-esc="${e.id}" value="${esc(x.micro||'')}" placeholder="${esc((pj&&pj.micro)||'micro')}" aria-label="Micro de ${esc(pj?pj.nombre:corto(a))}" inputmode="numeric"><button type="button" class="ib" data-act="eldel" data-id="${x.id}" aria-label="Quitar" title="Quitar">×</button></div>`};
+  const filaB=x=>`<span class="chip bai">${esc(nomLargo(alu(x.alumno_id))||'(quitado)')}<button type="button" data-act="eldel" data-id="${x.id}" aria-label="Quitar">×</button></span>`;
+  const items=t=>itemsDe(e,t).map(it=>`<div class="erow"><input class="itx" value="${esc(it.texto)}" data-chg="itemf" data-f="texto" data-id="${it.id}" aria-label="Elemento"><select class="itc" data-chg="itemf" data-f="tecnico_id" data-id="${it.id}" aria-label="Técnico"><option value="">Sin asignar</option>${tcs.filter(tc=>!eq||tc.equipo===eq||tc.id===it.tecnico_id).map(tc=>`<option value="${tc.id}" ${tc.id===it.tecnico_id?'selected':''}>${tc.equipo} · ${esc(corto({nombre:tc.nombre})||tc.nombre)}</option>`).join('')}</select><button type="button" class="ib" data-act="itemdel" data-id="${it.id}" aria-label="Quitar" title="Quitar">×</button></div>`).join('');
+  const addIt=(t,ph)=>`<form data-form="escitem" class="erow"><input type="hidden" name="escena" value="${e.id}"><input type="hidden" name="tipo" value="${t}"><input id="ni-${e.id}-${t}" name="texto" class="itx" placeholder="${ph}" required aria-label="${ph}"><button class="btn sm" type="submit">Añadir</button></form>`;
+  return `<div class="esc-b"><div class="fg">${inp(e,'num','Número','2a')}${inp(e,'nombre','Nombre')}<label>Acto<select data-chg="escf" data-id="${e.id}" data-f="acto"><option value="1" ${e.acto===1?'selected':''}>Acto 1</option><option value="2" ${e.acto===2?'selected':''}>Acto 2</option></select></label><label>Tipo<select data-chg="escf" data-id="${e.id}" data-f="tipo">${tipoOpts(e.tipo)}</select></label></div>
+  <h4>Cabina</h4><div class="fg">${inp(e,'lugar','Decorado o lugar','Salón Wormwood')}${inp(e,'audio','Audio','Pista 2, orquesta en vivo, oscuro…','audios')}<datalist id="audios">${AUDIOS.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>${inp(e,'luces','Luces','Ámbar cálido 50 %')}${inp(e,'efectos','Efectos','Humo, truenos…')}${inp(e,'mic_mano','Micro de mano (A-B)','A: Sara')}${inp(e,'ambiente','Ambiente (coro)','Coro')}</div>
+  <div class="fg">${txa(e,'pie_entrada','Pie de entrada (la frase que lo inicia)','…las historias siempre encuentran una forma de continuar.')}${txa(e,'pie_salida','Pie de salida (la frase con la que acaba)')}</div>
+  <h4>Reparto en escena${rep.length?` <span class="chip r">micro repetido: ${rep.map(esc).join(', ')}</span>`:''}</h4>${act.map(filaA).join('')||'<div class="muted">Nadie todavía.</div>'}<div class="erow">${optsAdd('actua',usadosA)}</div>
+  <h4>Baile</h4><div class="fg">${inp(e,'baile_nombre','Nombre del baile','Baile del colegio')}${inp(e,'baile_cancion','Canción del baile')}</div><div class="chips">${bai.map(filaB).join('')||'<span class="muted">Nadie en el baile todavía.</span>'}</div><div class="erow">${optsAdd('baila',usadosB)}</div>
+  <h4>Escenografía${eq?` <small class="muted">· la coloca el equipo ${eq}</small>`:''}</h4>${items('escenografia')}${addIt('escenografia','Añadir un elemento de escenografía')}
+  <h4>Atrezo</h4>${items('atrezo')}${addIt('atrezo','Añadir atrezo')}
+  <h4>Vestuario y notas</h4>${txa(e,'vestuario','Vestuario','Quién lleva qué, cambios rápidos…',3)}${txa(e,'notas','Notas de la escena','',2)}
+  <div class="erow"><input class="itx" value="${esc(e.enlace||'')}" data-chg="escf" data-id="${e.id}" data-f="enlace" placeholder="Enlace al dibujo del decorado (Canva o Drive)" aria-label="Enlace del decorado">${e.enlace?`<a class="btn sm gold" href="${esc(urlSegura(e.enlace))}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>`:''}</div>
+  <div class="row" style="justify-content:space-between;margin-top:6px"><div class="row" style="gap:6px"><button class="btn sm" data-act="escmueve" data-id="${e.id}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">▲ Subir</button><button class="btn sm" data-act="escmueve" data-id="${e.id}" data-d="1" ${i===tot-1?'disabled':''} aria-label="Bajar">▼ Bajar</button></div><div class="row" style="gap:6px"><label class="eqf">Equipo<select data-chg="escf" data-id="${e.id}" data-f="equipo" title="Quién coloca esta escena"><option value="">Automático</option><option value="A" ${e.equipo==='A'?'selected':''}>A</option><option value="B" ${e.equipo==='B'?'selected':''}>B</option></select></label><button class="btn sm red" data-act="escdel" data-id="${e.id}">Eliminar</button></div></div></div>`;
+}
+/* ---------- pestaña Personajes ---------- */
+function vPersonajes(p){
+  const pjs=personajesDe(p),al=DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl);
+  const aOpts=cur=>`<option value="">—</option>`+al.map(a=>`<option value="${a.id}" ${a.id===cur?'selected':''}>${esc(nomLargo(a))}</option>`).join('');
+  const f=x=>`<div class="lrow pjr"><input class="pjn" value="${esc(x.nombre)}" data-chg="pjf" data-f="nombre" data-id="${x.id}" aria-label="Personaje"><select data-chg="pjf" data-f="tipo" data-id="${x.id}" aria-label="Tipo"><option value="prota" ${x.tipo==='prota'?'selected':''}>Protagonista</option><option value="secundario" ${x.tipo==='secundario'?'selected':''}>Secundario</option><option value="extra" ${x.tipo==='extra'?'selected':''}>Extra</option></select><label class="pjs">Actor/actriz<select data-chg="pjf" data-f="alumno_id" data-id="${x.id}">${aOpts(x.alumno_id)}</select></label><label class="pjs">Sustituto/a<select data-chg="pjf" data-f="sustituto_id" data-id="${x.id}">${aOpts(x.sustituto_id)}</select></label><label class="pjm">Micro fijo<input class="mic" value="${esc(x.micro||'')}" data-chg="pjf" data-f="micro" data-id="${x.id}" inputmode="numeric" placeholder="—"></label><button type="button" class="ib" data-act="pjdel" data-id="${x.id}" aria-label="Quitar" title="Quitar">×</button></div>`;
+  return `<div class="muted" style="margin-bottom:12px">Aquí defines los personajes, quién los hace y su sustituto (doble elenco). Los protagonistas llevan siempre el mismo micro; los secundarios y extras pueden cambiar de micro en cada escena.</div>
+  <div class="lista">${pjs.map(f).join('')||'<div class="vacia" style="padding:18px;text-align:center">Todavía no hay personajes.</div>'}</div>
+  <details class="card noprint" ${pjs.length?'':'open'}><summary>Añadir un personaje</summary><form data-form="pjnuevo" style="margin-top:12px"><div class="fg"><label>Personaje<input name="nombre" required placeholder="Matilda"></label><label>Tipo<select name="tipo"><option value="prota">Protagonista</option><option value="secundario">Secundario</option><option value="extra">Extra</option></select></label><label>Micro fijo (opcional)<input name="micro" inputmode="numeric" placeholder="1"></label></div><div><button class="btn gold" type="submit">Añadir</button></div></form></details>
+  <details class="card noprint"><summary>Pegar varios personajes de golpe</summary><form data-form="pjvarios" style="margin-top:12px"><label>Un personaje por línea<textarea name="lista" rows="5" placeholder="Matilda&#10;Miss Honey&#10;Srta. Trunchbull"></textarea></label><div style="margin-top:10px"><button class="btn gold" type="submit">Crear personajes</button></div></form></details>`;
+}
+/* ---------- pestaña Técnicos ---------- */
+function vTecnicos(p){
+  const ts=tecnicosDe(p),otros=DB.proyectos.filter(q=>q.id!==p.id&&DB.alumnos.some(a=>a.proyecto_id===q.id));
+  const f=x=>`<div class="lrow"><input value="${esc(x.nombre)}" data-chg="tecf" data-f="nombre" data-id="${x.id}" aria-label="Nombre"><select data-chg="tecf" data-f="equipo" data-id="${x.id}" aria-label="Equipo" style="width:76px;flex:none"><option value="A" ${x.equipo==='A'?'selected':''}>A</option><option value="B" ${x.equipo==='B'?'selected':''}>B</option></select><button type="button" class="ib" data-act="tecdel" data-id="${x.id}" aria-label="Quitar" title="Quitar">×</button></div>`;
+  const col=q=>{const l=ts.filter(x=>x.equipo===q);return `<div class="sec-l"><span>Equipo ${q}</span><small>${l.length}</small></div><div class="lista">${l.map(f).join('')||'<div class="vacia" style="padding:14px;text-align:center">Vacío</div>'}</div>`};
+  return `<div class="muted" style="margin-bottom:12px">Dos equipos que se alternan a la vez: mientras uno <b>retira</b> la escena que acaba, el otro <b>coloca</b> la siguiente. El equipo que coloca una escena es el mismo que la retira después. Aquí apuntas quién está en cada equipo.</div>
+  <div class="grid2">${col('A')}${col('B')}</div>
+  <details class="card noprint" ${ts.length?'':'open'}><summary>Añadir un técnico</summary><form data-form="tecnuevo" style="margin-top:12px"><div class="fg"><label>Nombre<input name="nombre" required></label><label>Equipo<select name="equipo"><option>A</option><option>B</option></select></label></div><div><button class="btn gold" type="submit">Añadir</button></div></form></details>
+  ${otros.length?`<details class="card noprint"><summary>Traer a los técnicos desde otro musical</summary><div class="muted" style="margin:10px 0">Copia a todo el alumnado de ese musical como técnicos, repartidos alternando A y B. Después cambias a quien quieras de equipo.</div><div class="row" style="gap:8px;flex-wrap:wrap"><select id="tecorig" style="max-width:340px">${otros.map(q=>`<option value="${q.id}">${esc(q.nombre)} (${DB.alumnos.filter(a=>a.proyecto_id===q.id).length})</option>`).join('')}</select><button class="btn gold" data-act="tecimp">Traer</button></div></details>`:''}`;
+}
+/* ---------- pestaña Documentos ---------- */
+function vDocs(p){
+  const n=escenasDe(p).length,ca=cambiosDe(p).length;
+  const dbl=personajesDe(p).some(x=>x.sustituto_id);
+  return `<div class="muted" style="margin-bottom:12px">Se generan solos con lo que has escrito en la escaleta. ${n?'':'Primero añade escenas.'}</div>
+  <div class="grid2"><div class="card"><h3 style="font-size:18px">Escaleta</h3><p class="muted">Todas las escenas con su audio, luces, reparto, baile, escenografía, atrezo y vestuario.</p><button class="btn gold" data-act="pdfesc" ${n?'':'disabled'}>Descargar PDF</button></div>
+  <div class="card"><h3 style="font-size:18px">Cue sheet de cabina</h3><p class="muted">Una tabla por acto: audio, micros, luces y efectos, como la de cabina.</p>${dbl?`<label style="display:block;margin-bottom:10px">Reparto<select id="docdoble"><option value="tit">Elenco titular</option><option value="sus">Elenco de sustitutos</option></select></label>`:''}<button class="btn gold" data-act="pdfcue" ${n?'':'disabled'}>Descargar PDF</button></div>
+  <div class="card"><h3 style="font-size:18px">Fichas de cambio de escena</h3><p class="muted">Una hoja por cambio (${ca?ca+1:0}): qué retira y qué coloca cada técnico, con su equipo.</p><button class="btn gold" data-act="pdfcamb" ${ca?'':'disabled'}>Descargar PDF</button></div></div>
+  <div class="muted" style="margin-top:6px">Programa de mano, plano de butacas y formulario de reservas: guarda sus enlaces en <b>Producción → Enlaces</b>.</div>`;
+}
+/* ---------- PDF ---------- */
+const lineas=s=>esc(s).replace(/\n/g,'<br>');
+export function htmlEscaleta(p){
+  const ss=escenasDe(p);let acto=null;
+  const filaD=(k,v)=>v?`<tr><td class="lb">${k}</td><td>${v}</td></tr>`:'';
+  const cuerpo=ss.map(e=>{
+    const act=elencoDe(e,'actua').map(x=>{const pj=pjDe(x),a=actorDe(x,false),m=microDe(x);return esc(pj?pj.nombre:corto(a))+(pj&&a?` <span class="mut">(${esc(corto(a))})</span>`:'')+(m?` <span class="mut">· mic ${esc(m)}</span>`:'')}).join(', ');
+    const bai=elencoDe(e,'baila').map(x=>esc(corto(alu(x.alumno_id)))).join(', ');
+    const dec=itemsDe(e,'escenografia').map(i=>esc(i.texto)).join(' · '),atr=itemsDe(e,'atrezo').map(i=>esc(i.texto)).join(' · ');
+    let h='';if(e.acto!==acto){acto=e.acto;h=`<h3>Acto ${acto}</h3>`}
+    return h+`<div class="ev"><div class="evh"><span><span class="chip y">${esc(e.num||'·')}</span> ${esc(e.nombre)}</span><span class="mut">${esc(TIPO_T[e.tipo]||'')}${e.lugar?' · '+esc(e.lugar):''}</span></div><table class="esct"><tbody>${filaD('Pie de entrada',lineas(e.pie_entrada))}${filaD('Pie de salida',lineas(e.pie_salida))}${filaD('Audio',esc(e.audio))}${filaD('Luces',esc(e.luces))}${filaD('Efectos',esc(e.efectos))}${filaD('Micro de mano',esc(e.mic_mano))}${filaD('Ambiente',esc(e.ambiente))}${filaD('Reparto',act)}${filaD('Baile',[e.baile_nombre,e.baile_cancion].filter(Boolean).map(esc).join(' · ')+(bai?(e.baile_nombre||e.baile_cancion?': ':'')+bai:''))}${filaD('Escenografía',dec)}${filaD('Atrezo',atr)}${filaD('Vestuario',lineas(e.vestuario))}${filaD('Notas',lineas(e.notas))}</tbody></table></div>`}).join('');
+  return pdfHdr('Escaleta',`${esc(p.nombre)} · ${cursoTxt(p)}`)+(cuerpo||'<p class="mut">Todavía no hay escenas.</p>');
+}
+export function htmlCue(p,sus){
+  const ss=escenasDe(p);let acto=null,h='';
+  const mics=e=>{const l=elencoDe(e,'actua').map(x=>({m:String(microDe(x)).trim(),n:corto(actorDe(x,sus))})).filter(x=>x.m);l.sort((a,b)=>(parseFloat(a.m)||99)-(parseFloat(b.m)||99)||a.m.localeCompare(b.m));return l.map(x=>`${esc(x.m)}-${esc(x.n||'?')}`).join('<br>')};
+  const filas=ss.map(e=>{let s='';if(e.acto!==acto){if(acto!==null)s+=`<tr class="desc"><td colspan="6">DESCANSO</td></tr>`;acto=e.acto;s+=`<tr class="acto"><td colspan="6">ACTO ${acto}</td></tr>`}
+    const au=[e.pie_entrada?`<div class="pie"><span class="mut">Entra:</span> ${lineas(e.pie_entrada)}</div>`:'',e.audio?`<b>${esc(e.audio)}</b>`:'',e.pie_salida?`<div class="pie"><span class="mut">Sale:</span> ${lineas(e.pie_salida)}</div>`:''].join('');
+    return s+`<tr class="${e.tipo==='cancion'||e.tipo==='baile'?'can':''}"><td><b>${esc(e.num?e.num+'. ':'')}${esc(e.nombre)}</b>${e.lugar?`<div class="mut">[${esc(e.lugar)}]</div>`:''}</td><td>${au}</td><td>${mics(e)||'<span class="mut">MUTE</span>'}</td><td>${esc(e.mic_mano)||'<span class="mut">MUTE</span>'}</td><td>${esc(e.ambiente)}</td><td>${esc(e.luces)}${e.efectos?`<div class="mut">${esc(e.efectos)}</div>`:''}</td></tr>`}).join('');
+  return pdfHdr('Cue sheet de cabina',`${esc(p.nombre)} · ${cursoTxt(p)}${sus?' · elenco de sustitutos':''}`)+`<table class="cue" style="margin-top:12px"><thead><tr><th style="width:17%">Escena</th><th style="width:27%">Audio</th><th style="width:14%">Mic inalámbricos</th><th style="width:9%">Mic mano</th><th style="width:8%">Amb.</th><th>Luces</th></tr></thead><tbody>${filas||'<tr><td colspan="6" class="mut">Todavía no hay escenas.</td></tr>'}</tbody></table>`;
+}
+export function htmlCambios(p){
+  const cs=cambiosDe(p),ts=tecnicosDe(p);
+  const lista=(e,q)=>e?itemsDe(e).filter(x=>q(x)).map(x=>`<div>· ${esc(x.texto)}${x.tipo==='atrezo'?' <i class="mut">(atrezo)</i>':''}</div>`).join(''):'';
+  const bloque=(q,prev,next)=>{
+    const retira=prev&&prev.eq===q,coloca=next&&next.eq===q;
+    const mios=ts.filter(t=>t.equipo===q);
+    const filas=mios.map(t=>({n:esc(nomLargo({nombre:t.nombre})||t.nombre),r:retira?lista(prev.e,x=>x.tecnico_id===t.id):'',c:coloca?lista(next.e,x=>x.tecnico_id===t.id):''})).filter(x=>x.r||x.c);
+    const sin={r:retira?lista(prev.e,x=>!x.tecnico_id||!mios.some(t=>t.id===x.tecnico_id)):'',c:coloca?lista(next.e,x=>!x.tecnico_id||!mios.some(t=>t.id===x.tecnico_id)):''};
+    if(sin.r||sin.c)filas.push({n:'<span class="mut">Sin asignar</span>',...sin});
+    while(filas.length<4)filas.push({n:'',r:'',c:''});
+    return `<tr class="eqh"><td colspan="3">Equipo ${q}${retira?' · <b>retira</b>':''}${coloca?' · <b>coloca</b>':''}${!retira&&!coloca?' · <span class="mut">sin tarea en este cambio</span>':''}</td></tr>`+filas.map(x=>`<tr class="alt"><td>${x.n}</td><td>${x.r}</td><td>${x.c}</td></tr>`).join('');
+  };
+  const hojas=[];
+  for(let j=0;j<=cs.length;j++){
+    const prev=cs[j-1]||null,next=cs[j]||null;
+    const aviso=prev&&next&&prev.eq===next.eq?`<div class="aviso">⚠ El mismo equipo retira y coloca. Revisa el equipo de las escenas.</div>`:'';
+    const lado=prev&&next?`<div class="mut" style="margin:6px 0 8px">El equipo que retira entra por el <b>lado izquierdo</b> y sale por el derecho. El que coloca entra por el <b>lado derecho</b> y sale por el izquierdo.</div>`:'';
+    hojas.push(`<div class="hoja">${pdfHdr('Escenografía · cambio de escena',esc(p.nombre))}<table class="cab4" style="margin-top:12px"><thead><tr><th>Musical</th><th>Cambio nº</th><th>Escena que termina</th><th>Escena que comienza</th></tr></thead><tbody><tr><td>${esc(p.nombre)}</td><td><b>${j===0?'Montaje inicial':j===cs.length?'Desmontaje final':j}</b></td><td>${prev?esc(nomEsc(prev.e)):'—'}</td><td>${next?esc(nomEsc(next.e)):'—'}</td></tr></tbody></table>${aviso}${lado}<table class="cam"><thead><tr><th style="width:26%">Regidor / Alumno</th><th>Elementos que retira</th><th>Elementos que coloca</th></tr></thead><tbody>${bloque('A',prev,next)}${bloque('B',prev,next)}</tbody></table></div>`);
+  }
+  return hojas.join('');
+}
+export const CSS_ESC=`.esct td{padding:3px 7px;border-bottom:1px solid #eadfce}.esct td.lb{width:17%;color:#6e1d3a;font-weight:600;font-size:8.2pt;text-transform:uppercase;letter-spacing:.04em}.ev{margin-bottom:12px}
+.cue th,.cue td{font-size:8.6pt}.cue tr.acto td{background:#6e1d3a;color:#f6eee3;font-weight:700;letter-spacing:.14em;text-align:center}.cue tr.desc td{background:#dcb45f;color:#2b1620;font-weight:700;letter-spacing:.2em;text-align:center}.cue tr.can td{background:#fbf3e4}.cue .pie{font-style:italic;font-size:8pt;margin:2px 0}
+.hoja{break-after:page;padding-bottom:4mm}.hoja:last-child{break-after:auto}.cab4 th,.cab4 td{font-size:9.5pt;padding:7px 9px;border:1px solid #cbb6a0}.cam th,.cam td{border:1px solid #cbb6a0;padding:7px 9px;font-size:9.5pt}.cam tr.alt td{height:34px}.cam tr.eqh td{background:#e8dccb;font-weight:700;color:#6e1d3a;font-size:10pt}.aviso{margin:8px 0;padding:6px 10px;border:1px solid #d9453f;border-radius:6px;color:#8e1d1d;background:#fdeeee;font-weight:600}`;
+/* ---------- acciones, cambios y formularios (se añaden a A, C y F desde app.js) ---------- */
+const maxOrden=l=>Math.max(-1,...l.map(x=>x.orden||0))+1;
+const num2=v=>String(v||'').trim();
+export const A_ESC={
+  escsub:el=>{view.escSub=el.dataset.v;render()},
+  escabre:el=>{const id=el.dataset.id;view.escOpen=view.escOpen===id?null:id;if(view.escOpen)view.go='esc-'+id;render()},
+  escmueve:async el=>{const p=P(),ss=escenasDe(p),i=ss.findIndex(x=>x.id===el.dataset.id),o=ss[i+ +el.dataset.d];if(i<0||!o)return;const a=ss[i].orden||0,b=o.orden||0;await upd('escenas',ss[i].id,{orden:b===a?b+ +el.dataset.d:b});await upd('escenas',o.id,{orden:a});view.go='esc-'+ss[i].id;render()},
+  escdel:async el=>{const e=DB.escenas.find(x=>x.id===el.dataset.id);if(!e||!confirm('¿Eliminar la escena «'+nomEsc(e)+'» con todo lo que lleva dentro?'))return;if(await del('escenas',e.id)){DB.elenco=DB.elenco.filter(x=>x.escena_id!==e.id);DB.items=DB.items.filter(x=>x.escena_id!==e.id);view.escOpen=null;render()}},
+  itemdel:async el=>{if(await del('items',el.dataset.id))render()},
+  eldel:async el=>{if(await del('elenco',el.dataset.id))render()},
+  pjdel:async el=>{const x=DB.personajes.find(q=>q.id===el.dataset.id);if(!x||!confirm('¿Quitar el personaje «'+x.nombre+'»? También desaparece de las escenas.'))return;for(const r of DB.elenco.filter(q=>q.personaje_id===x.id))await del('elenco',r.id);if(await del('personajes',x.id))render()},
+  tecdel:async el=>{const x=DB.tecnicos.find(q=>q.id===el.dataset.id);if(!x||!confirm('¿Quitar a «'+x.nombre+'» de los técnicos?'))return;if(await del('tecnicos',x.id)){DB.items.forEach(i=>{if(i.tecnico_id===x.id)i.tecnico_id=null});render()}},
+  tecimp:async()=>{const p=P(),sel=document.getElementById('tecorig');if(!sel)return;const ya=new Set(tecnicosDe(p).map(t=>t.nombre.toLowerCase()));let o=maxOrden(tecnicosDe(p)),k=0;const rows=DB.alumnos.filter(a=>a.proyecto_id===sel.value).sort(ordAl).filter(a=>!ya.has(nomLargo(a).toLowerCase())).map(a=>({proyecto_id:p.id,nombre:nomLargo(a),equipo:(k++%2)?'B':'A',orden:o++}));if(!rows.length)return toast('No hay nadie nuevo que traer.');if(await ins('tecnicos',rows)){toast(rows.length+' técnicos traídos, repartidos entre A y B');render()}},
+  pdfesc:()=>{const p=P();pdfDoc('Escaleta - '+p.nombre,htmlEscaleta(p)+`<style>${CSS_ESC}</style>`)},
+  pdfcue:()=>{const p=P(),s=document.getElementById('docdoble');pdfDoc('Cue sheet - '+p.nombre,htmlCue(p,!!s&&s.value==='sus')+`<style>${CSS_ESC}</style>`,true)},
+  pdfcamb:()=>{const p=P();pdfDoc('Cambios de escena - '+p.nombre,htmlCambios(p)+`<style>${CSS_ESC}</style>`)}
+};
+export const C_ESC={
+  escf:async el=>{const e=DB.escenas.find(x=>x.id===el.dataset.id);if(!e)return;const f=el.dataset.f;let v=el.value;
+    if(f==='acto')v=+v;else if(f==='enlace')v=v.trim()?urlSegura(v):'';else if(f==='num')v=v.trim();
+    if(await upd('escenas',e.id,{[f]:v})){
+      if(['acto','tipo','equipo','enlace'].includes(f))render();
+      else{const h=document.querySelector(`[data-esc-h="${e.id}"]`);if(h){h.querySelector('.nb').textContent=e.num||'·';h.querySelector('b').textContent=e.nombre||'(sin nombre)';const sm=h.querySelector('small');if(sm)sm.textContent=[TIPO_T[e.tipo]||'',e.lugar].filter(Boolean).join(' · ')}}}},
+  itemf:async el=>{const f=el.dataset.f;let v=el.value;if(f==='tecnico_id')v=v||null;else v=v.trim();if(f==='texto'&&!v)return render();await upd('items',el.dataset.id,{[f]:v})},
+  elmic:async el=>{const x=DB.elenco.find(q=>q.id===el.dataset.id);if(!x)return;await upd('elenco',x.id,{micro:el.value.trim()});const e=DB.escenas.find(q=>q.id===el.dataset.esc);if(e){const rep=microsRep(e);document.querySelectorAll(`.esc-b input.mic[data-esc="${e.id}"]`).forEach(i=>{const x2=DB.elenco.find(q=>q.id===i.dataset.id),m=x2?String(microDe(x2)).trim():'';i.classList.toggle('mal',!!m&&rep.includes(m))})}},
+  escadd:async el=>{const v=el.value;if(!v)return;const e=DB.escenas.find(x=>x.id===el.dataset.id);if(!e)return;const [k,id]=v.split(':'),l=elencoDe(e,el.dataset.k);
+    if(await ins('elenco',{proyecto_id:e.proyecto_id,escena_id:e.id,tipo:el.dataset.k,personaje_id:k==='p'?id:null,alumno_id:k==='a'?id:null,micro:'',nota:'',orden:maxOrden(l)}))render()},
+  pjf:async el=>{const f=el.dataset.f;let v=el.value;if(f==='alumno_id'||f==='sustituto_id')v=v||null;else v=v.trim();if(f==='nombre'&&!v)return render();await upd('personajes',el.dataset.id,{[f]:v})},
+  tecf:async el=>{const f=el.dataset.f;let v=el.value;if(f==='nombre'){v=v.trim();if(!v)return render()}if(await upd('tecnicos',el.dataset.id,{[f]:v})&&f==='equipo')render()}
+};
+export const F_ESC={
+  escnueva:async d=>{const p=P(),ss=escenasDe(p);const r=await ins('escenas',{proyecto_id:p.id,orden:maxOrden(ss),acto:+d.acto||1,num:num2(d.num),nombre:num2(d.nombre),tipo:d.tipo||'escena',lugar:'',pie_entrada:'',pie_salida:'',audio:'',luces:'',efectos:'',mic_mano:'',ambiente:'',vestuario:'',notas:'',enlace:'',baile_nombre:'',baile_cancion:'',equipo:''});if(r){view.escOpen=r[0].id;view.go='esc-'+r[0].id;toast('Escena añadida');render()}},
+  escvarias:async d=>{const p=P();let o=maxOrden(escenasDe(p));const rows=[];String(d.lista||'').split(/\r?\n/).forEach(l=>{l=l.trim();if(!l)return;const m=l.match(/^(\d+[a-zA-Z]?)[.)\s\-–]+(.+)$/);const nombre=m?m[2].trim():l,num=m?m[1]:'';const t=/canci[oó]n|song/i.test(nombre)?'cancion':/baile/i.test(nombre)?'baile':/orquesta/i.test(nombre)?'orquesta':/presentador/i.test(nombre)?'presentadores':'escena';rows.push({proyecto_id:p.id,orden:o++,acto:+d.acto||1,num,nombre,tipo:t,lugar:'',pie_entrada:'',pie_salida:'',audio:'',luces:'',efectos:'',mic_mano:'',ambiente:'',vestuario:'',notas:'',enlace:'',baile_nombre:'',baile_cancion:'',equipo:''})});
+    if(!rows.length)return toast('Escribe al menos una escena.');if(await ins('escenas',rows)){toast(rows.length+' escenas creadas');render()}},
+  escitem:async d=>{const e=DB.escenas.find(x=>x.id===d.escena);const t=num2(d.texto);if(!e||!t)return;const l=itemsDe(e);if(await ins('items',{proyecto_id:e.proyecto_id,escena_id:e.id,tipo:d.tipo,texto:t,tecnico_id:null,orden:maxOrden(l)})){render();const i=document.getElementById('ni-'+e.id+'-'+d.tipo);if(i)i.focus()}},
+  pjnuevo:async d=>{const p=P();if(!num2(d.nombre))return;if(await ins('personajes',{proyecto_id:p.id,nombre:num2(d.nombre),tipo:d.tipo||'prota',alumno_id:null,sustituto_id:null,micro:num2(d.micro),notas:'',orden:maxOrden(personajesDe(p))})){toast('Personaje añadido');render()}},
+  pjvarios:async d=>{const p=P();let o=maxOrden(personajesDe(p));const rows=String(d.lista||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(n=>({proyecto_id:p.id,nombre:n,tipo:'prota',alumno_id:null,sustituto_id:null,micro:'',notas:'',orden:o++}));if(!rows.length)return toast('Escribe al menos un personaje.');if(await ins('personajes',rows)){toast(rows.length+' personajes creados');render()}},
+  tecnuevo:async d=>{const p=P();if(!num2(d.nombre))return;if(await ins('tecnicos',{proyecto_id:p.id,nombre:num2(d.nombre),equipo:d.equipo==='B'?'B':'A',orden:maxOrden(tecnicosDe(p))})){render()}}
+};
