@@ -17,4 +17,8 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='qalumno')pintaBuscar(e.target.value)});
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.id==='stripwin'){set_stripLeft(t.scrollLeft);set_stripN(t.children.length)}},true);
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){
+  const habia=!!navigator.serviceWorker.controller;let recarga=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(habia&&!recarga){recarga=true;location.reload();}});   // versión nueva: recarga una vez para no mezclar archivos viejos y nuevos
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
+}

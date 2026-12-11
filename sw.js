@@ -5,7 +5,7 @@
 //  · Letras y librería de Supabase: se guardan la primera vez que se usan.
 //  · Los datos (Supabase) NUNCA se guardan aquí: van siempre a la red.
 // =====================================================================
-const VERSION = 'cem-7.6.1';
+const VERSION = 'cem-7.6.2';
 const APP = [
   './', './index.html', './manifest.json', './icono.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon.ico', './favicon-32.png',
@@ -17,7 +17,7 @@ const LIBS = 'cem-librerias';   // letras y Supabase: no se borran al actualizar
 const esLibreria = u => /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(u.hostname);
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(APP.map(u => fetch(new Request(u, { cache: 'reload' })).then(r => { if (!r.ok) throw new Error(u); return c.put(u, r); })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {

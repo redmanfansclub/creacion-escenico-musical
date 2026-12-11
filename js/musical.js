@@ -6,6 +6,7 @@ import { driveCard, eur2, patrocinadores, sumaC, cuentasDe, urlSegura, vCuentas,
 import { evActual, fd, pendientes } from './hoy.js';
 import { pendTareas, tareasDe } from './evaluar.js';
 import { bajar, nombreArchivo } from './utiles.js';
+import { guionDe, vGuion } from './guion.js';
 /* =====================================================================
    Pestaña «Musical»: portada con el estado de todo y las subpantallas de cada curso.
    1º Bachillerato lleva toda la producción; 4º ESO lo esencial.
@@ -16,13 +17,19 @@ const lim=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10);
 export function alertas(p){
   const L=[],hy=hoy();
   const d=pendientes(p).length;if(d)L.push({lvl:'y',txt:pl(d,'día')+' de clase sin cerrar',tab:'dia'});
+  const ss0=escenasDe(p);if(!ss0.length)L.push({lvl:'y',txt:'La escaleta está vacía: añade las escenas',tab:'mus',sub:'esc'});
+  if(!personajesDe(p).length)L.push({lvl:'y',txt:'Sin personajes: crea el reparto',tab:'mus',sub:'pj'});
+  if(!guionDe(p))L.push({lvl:'y',txt:'Falta pegar el guion',tab:'mus',sub:'guion'});
   const pjs=personajesDe(p),sa=pjs.filter(x=>!x.alumno_id).length;if(pjs.length&&sa)L.push({lvl:'y',txt:pl(sa,'personaje')+' sin actor',tab:'mus',sub:'pj'});
   if(esBach(p)){
+    if(!tecnicosDe(p).length)L.push({lvl:'y',txt:'Sin técnicos: reparte los equipos A y B',tab:'mus',sub:'tec'});
+    if(!DB.tramites.some(x=>x.proyecto_id===p.id))L.push({lvl:'y',txt:'Sin lista de trámites del Teatro Vico, SGAE y permisos',tab:'mus',sub:'tram'});
     const t=DB.tramites.filter(x=>x.proyecto_id===p.id&&!x.hecho),v=t.filter(x=>x.fecha&&x.fecha<hy).length,s7=t.filter(x=>x.fecha&&x.fecha>=hy&&x.fecha<=lim(7)).length;
     if(v)L.push({lvl:'r',txt:pl(v,'trámite')+' vencido'+(v>1?'s':''),tab:'mus',sub:'tram'});
     if(s7)L.push({lvl:'y',txt:pl(s7,'trámite')+' esta semana',tab:'mus',sub:'tram'});
   }else{
     const al=alumnosDe(p),con=al.filter(a=>a.equipo_vico).length,sin=al.length-con;
+    if(!DB.eventos.some(e=>e.proyecto_id===p.id))L.push({lvl:'y',txt:'Sin actuaciones: defínelas por evaluación',tab:'eval',sub:'act'});
     if(con&&sin)L.push({lvl:'y',txt:pl(sin,'alumno')+' sin equipo A o B',tab:'mus',sub:'tec'});
   }
   const ev=evActual(p);
@@ -44,6 +51,7 @@ function vPortada(p){
   const ss=escenasDe(p),pjs=personajesDe(p),al=alumnosDe(p),nSus=pjs.filter(x=>x.sustituto_id).length,sinA=pjs.filter(x=>!x.alumno_id).length;
   const cards=[];
   cards.push(tarjeta({t:'Escaleta',big:ss.length,sub:esBach(p)?pl(cambiosDe(p).length,'cambio')+' de decorado':ss.length?pl(ss.filter(e=>e.tipo==='baile').length,'baile'):'sin escenas',s:'esc'}));
+  cards.push(tarjeta({t:'Guion',big:guionDe(p)?(guionDe(p).datos.escenas||[]).length:'—',sub:guionDe(p)?'escenas guardadas · peso de cada personaje':'sin pegar todavía',lvl:guionDe(p)?'':'aviso',s:'guion'}));
   cards.push(tarjeta({t:'Reparto',big:pjs.length,sub:pjs.length?(sinA?pl(sinA,'personaje')+' sin actor':'todos con actor')+(nSus?' · '+nSus+' con sustituto':''):'sin personajes',lvl:sinA?'aviso':'',s:'pj'}));
   if(esBach(p)){
     const ts=tecnicosDe(p),cs=cuentasDe(p),ti=sumaC(cs.filter(c=>c.tipo==='ingreso')),tg=sumaC(cs.filter(c=>c.tipo==='gasto')),saldo=ti-tg,pats=patrocinadores(p),tr=DB.tramites.filter(x=>x.proyecto_id===p.id),h=tr.filter(x=>x.hecho).length,venc=tr.filter(x=>!x.hecho&&x.fecha&&x.fecha<hoy()).length;
@@ -70,7 +78,7 @@ export function vMus(p){
   if(YO)return vProd(p);
   const sub=view.sub,B=esBach(p);
   const wrap=h=>`<div class="colp">${h}</div>`;
-  const cuerpo=sub==='esc'?wrap(vEscaleta(p)):sub==='pj'?wrap(vPersonajes(p)):sub==='tec'?wrap(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?wrap(vCuentas(p))+plegable('stdinero','Estadísticas del dinero',()=>vDinero(p)):sub==='patro'&&B?wrap(vPatro(p)):sub==='tram'&&B?wrap(vTram(p)):sub==='doc'?wrap(vDocumentos(p)):vPortada(p);
+  const cuerpo=sub==='esc'?wrap(vEscaleta(p)):sub==='pj'?wrap(vPersonajes(p)):sub==='guion'?wrap(vGuion(p)):sub==='tec'?wrap(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?wrap(vCuentas(p))+plegable('stdinero','Estadísticas del dinero',()=>vDinero(p)):sub==='patro'&&B?wrap(vPatro(p)):sub==='tram'&&B?wrap(vTram(p)):sub==='doc'?wrap(vDocumentos(p)):vPortada(p);
   return head(p)+subtabs(subsDe('mus',p),sub,'sub')+cuerpo;
 }
 /* ---------- archivo de cursos anteriores (solo consulta) ---------- */
