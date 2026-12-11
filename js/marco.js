@@ -24,6 +24,7 @@ home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7c3-2 5-2 8 0 3-2 
 conf:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
 archivo:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9M10 13h4"/></svg>',
 eng:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/><circle cx="12" cy="12" r="6.6"/></svg>',
+atras:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
 copia:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg>',
 compas:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 mus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18"/><path d="M5 4.5c.7 5.4-.5 10.6-1 15h4.6c-.9-4.4-.4-9.6-.4-15"/><path d="M19 4.5c-.7 5.4.5 10.6 1 15h-4.6c.9-4.4.4-9.6.4-15"/></svg>',
@@ -49,13 +50,15 @@ export function pintaBarra(){
   const ic=`<button class="sync" data-act="sync" aria-live="polite"></button>${p?`<button class="ico" data-act="buscar" aria-label="Buscar alumno" title="Buscar alumno (⌘K)">${IC.lupa}</button>`:''}<button class="ico" data-act="tam" aria-label="Tamaño de letra" title="Tamaño de letra"><b style="font-size:13px;letter-spacing:-.02em">A<span style="font-size:10px">a</span></b></button><button class="ico" data-act="tema" aria-label="Cambiar entre modo claro y oscuro" title="${claro?'Pasar a modo oscuro':'Pasar a modo claro'}">${claro?MOON:SUN}</button>${p&&!YO?`<button class="ico ${view.tab==='conf'?'on':''}" data-act="tab" data-v="conf" aria-label="Configuración y ajustes" title="Configuración y ajustes">${TI.eng}</button>`:''}`;
   const resto=YO?[]:[['otros','Musicales de otros cursos','archivo'],['conf-profes','Enlaces para compañeros','compas'],['home','Mis musicales y nuevo musical','home']];
   const enMas=['home','otros'].includes(view.tab)||(view.tab==='conf'&&view.conf==='profes'&&view.viaMas);
-  let t=`<div class="curtain noprint"><div class="brand">${EMB()}<div class="bt"><b>Creación Escénico-Musical</b><small>IES Infanta Elena · Departamento de Música</small><i class="by">by Manuel Esteve · v7.6.2</i></div></div>
+  let t=`<div class="curtain noprint"><button class="volver" data-act="volver" aria-label="Volver a la pantalla anterior" title="Volver a la pantalla anterior" hidden>${TI.atras}</button><div class="brand">${EMB()}<div class="bt"><b>Creación Escénico-Musical</b><small>IES Infanta Elena · Departamento de Música</small><i class="by">by Manuel Esteve · v7.7.0</i></div></div>
   <nav class="nav" aria-label="Secciones">${tabs.map(([k,l])=>`<button class="${view.tab===k?'on':''}" data-act="tab" data-v="${k}">${l}</button>`).join('')}${resto.length?`<button class="${view.mas||enMas?'on':''}" data-act="mas" aria-haspopup="dialog">Más ▾</button>`:''}
   ${ic}${YO?`<span class="chip" style="align-self:center;margin-left:6px">${esc(YO.nombre)} · ${YO.tipo==='apoyo'?'apoyo de lengua':'profesor/a de música'}</span>`:''}</nav><div class="curtain-ic">${ic}</div></div>`;
+  document.body.classList.toggle('sb',!!p);
   if(p){
     const act=DB.proyectos.filter(x=>x.estado==='activo'||x.id===p.id);
     t+=`<div class="musbar noprint"><div class="msel" role="group" aria-label="Musical">${YO?`<span class="mp on">${esc(p.nombre)}<i>${cursoT(p.curso)}</i></span>`:act.map(x=>`<button class="mp ${x.id===p.id?'on':''}" data-act="selmus" data-id="${x.id}" aria-pressed="${x.id===p.id}">${esc(x.nombre)}<i>${cursoT(x.curso)}</i></button>`).join('')+`<button class="mp nuevo" data-act="ir" data-tab="home" aria-label="Nuevo musical" title="Nuevo musical">＋</button>`}</div></div>`;
-    t+=`<nav class="tabbar noprint" aria-label="Secciones">${tabs.map(([k,l])=>`<button class="${view.tab===k&&!view.mas?'on':''}" data-act="tab" data-v="${k}">${TI[k]}<span>${l==='Evaluación'?'Evaluar':l==='Día a día'?'Día a día':l}</span></button>`).join('')}${resto.length?`<button class="${view.mas||enMas?'on':''}" data-act="mas" aria-haspopup="dialog">${TI.mas}<span>Más</span></button>`:''}</nav>`;
+    const masFijo=YO?'':`<div class="sb-mas">${resto.map(([k,l,i])=>`<button class="${view.tab===k?'on':''}" ${k==='conf-profes'?'data-act="ir" data-tab="conf" data-conf="profes"':`data-act="ir" data-tab="${k}"`}>${TI[i]}<span>${l}</span></button>`).join('')}<button data-act="copiaseg" data-all="1">${TI.copia}<span>Copia de seguridad</span></button><button data-act="logout">${TI.salir}<span>Salir</span></button></div>`;
+    t+=`<nav class="tabbar noprint" aria-label="Secciones"><div class="sb-brand">${EMB('style="width:58px;height:44px"')}<div><b>Creación Escénico-Musical</b><small>IES Infanta Elena</small><i>by Manuel Esteve · v7.7.0</i></div></div>${tabs.map(([k,l])=>`<button class="${view.tab===k&&!view.mas?'on':''}" data-act="tab" data-v="${k}">${TI[k]}<span>${l==='Evaluación'?'Evaluar':l==='Día a día'?'Día a día':l}</span></button>`).join('')}${resto.length?`<button class="masb ${view.mas||enMas?'on':''}" data-act="mas" aria-haspopup="dialog">${TI.mas}<span>Más</span></button>`:''}${masFijo}</nav>`;
   }
   if(view.mas&&!YO)t+=`<div class="ov noprint" data-act="mas"></div><div class="hoja-abajo noprint" role="dialog" aria-label="Más"><i class="asa"></i>${resto.map(([k,l,i])=>`<button class="${view.tab===k?'on':''}" ${k==='conf-profes'?'data-act="ir" data-tab="conf" data-conf="profes"':`data-act="ir" data-tab="${k}"`} ${!p&&k!=='home'&&k!=='conf-profes'?'':''}>${TI[i]}<span>${l}</span></button>`).join('')}<button data-act="copiaseg" data-all="1">${TI.copia}<span>Copia de seguridad</span></button><button data-act="logout">${TI.salir}<span>Salir</span></button></div>`;
   if(!YO&&p&&!view.mas){const q=esBach(p)?[['mus','cuentas','Apuntar un gasto'],['mus','esc','Nueva escena'],['alumnos','lista','Ver alumnado']]:[['mus','esc','Nueva escena'],['eval','act','Actuaciones'],['alumnos','lista','Ver alumnado']];
@@ -85,7 +88,35 @@ export function render(){
   if(view.rolSel){const e=document.getElementById('rol-'+view.rolSel);if(e)e.scrollIntoView({block:'center'})}
  const sw=document.getElementById('stripwin');if(sw){const sl2=sw.querySelector('.dia.sel');if(sl2){const goal=Math.max(0,sl2.offsetLeft-sw.clientWidth/2+sl2.clientWidth/2);if(stripLeft!==null&&stripN===sw.children.length){sw.style.scrollSnapType='none';sw.scrollLeft=stripLeft;sw.style.scrollSnapType='';if(Math.abs(goal-stripLeft)>2)sw.scrollTo({left:goal,behavior:'smooth'})}else sw.scrollLeft=goal}else if(stripLeft!==null&&stripN===sw.children.length)sw.scrollLeft=stripLeft;set_stripN(sw.children.length)}
  const sl=document.querySelector('.strip.all .dia.sel');if(sl&&sl.parentElement){const c=sl.parentElement;c.scrollLeft=sl.offsetLeft-c.clientWidth/2+sl.clientWidth/2;if(c.scrollHeight>c.clientHeight+4)c.scrollTop=sl.offsetTop-c.clientHeight/2+sl.clientHeight/2}
+ navHist();
 }
+// ---- Historial: cada cambio de pantalla es un paso; «atrás» del navegador y la flecha ← vuelven a la anterior ----
+let hn=0,restoring=false,lastSig=null,saltar=false;
+const sigDe=()=>[view.tab,view.sub,view.pid,view.aid,view.conf].join('|');
+const snap=()=>({tab:view.tab,sub:view.sub,pid:view.pid,aid:view.aid,conf:view.conf,viaMas:view.viaMas});
+const hayVentana=()=>!!(view.buscar||view.motivo||view.hoja||view.panel||view.nota||view.mas||view.fab);
+function navHist(){
+  try{
+    const s=sigDe();
+    if(lastSig===null){history.replaceState({n:0,v:snap()},'');hn=0}
+    else if(restoring)hn=(history.state&&history.state.n)||0;
+    else if(s!==lastSig){hn++;history.pushState({n:hn,v:snap()},'')}
+    lastSig=s;
+  }catch(e){}
+  const b=document.querySelector('.volver');if(b)b.hidden=hn<1;
+}
+export function volver(){if(hn>0)history.back()}
+addEventListener('popstate',e=>{
+  if(saltar){saltar=false;return}
+  const st=e.state;if(!st||!st.v)return;
+  if(hayVentana()){   // con una ventana abierta, «atrás» solo la cierra y te deja donde estabas
+    Object.assign(view,{mas:false,fab:false,buscar:false,motivo:null,hoja:false,panel:null,nota:null});
+    saltar=true;history.go(1);render();return;
+  }
+  restoring=true;
+  Object.assign(view,st.v,{mas:false,fab:false,buscar:false,motivo:null,hoja:false,panel:null,nota:null,from:null,otro:null});
+  try{render()}finally{restoring=false}
+});
 export function head(p,extra=''){return `<div style="margin-bottom:14px" class="noprint"><div class="row" style="justify-content:space-between;align-items:center"><div class="muted">${esc(p.nombre)} · ${p.curso==='4ESO'?'4º ESO':'1º Bachillerato'}${p.estado==='archivado'?' · archivado':''}</div>${YO?'':`<button class="ib" data-act="copiaseg" title="Copia de seguridad de este musical" aria-label="Copia de seguridad de este musical">${IC.dl}</button>`}</div><div class="titulo"><h1 style="font-size:30px">${NOMBRES_TAB[view.tab]||''}</h1></div>${extra}</div>`}
 export function vHome(){
   const act=DB.proyectos.filter(p=>p.estado==='activo');

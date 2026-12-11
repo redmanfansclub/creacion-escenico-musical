@@ -96,9 +96,32 @@ export function htmlGuion(p,datos){
     return h+e.bloques.map(b=>b.t==='h'?`<div class="ln"><span class="pj">${esc(b.p.join(', ').toUpperCase())}</span>${b.a?` <small>(${esc(b.a)})</small>`:''}${b.ac?` <i class="ac">(${esc(b.ac)})</i>`:''}<br>${conCursiva(b.x)}</div>`:b.t==='m'?`<div class="mus">${esc(b.x)}</div>`:`<div class="act">${esc(b.x)}</div>`).join('')}).join('')+`</div>`;
 }
 /* ---------- pantalla «Guion» ---------- */
+
+/* ---------- lectura de PDF (pdf.js desde la red; se guarda en el dispositivo la primera vez) ---------- */
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/';
+let _pdfjs=null;
+async function pdfjs(){
+  if(_pdfjs)return _pdfjs;
+  const lib=await import(PDFJS+'pdf.min.mjs');
+  try{const w=await (await fetch(PDFJS+'pdf.worker.min.mjs')).text();lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}))}
+  catch(e){lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs'}
+  return _pdfjs=lib;
+}
+export async function textoPdf(buf){
+  const lib=await pdfjs(),doc=await lib.getDocument({data:buf}).promise;let t='';
+  for(let i=1;i<=doc.numPages;i++){
+    const c=await (await doc.getPage(i)).getTextContent();
+    for(const it of c.items){t+=it.str;if(it.hasEOL)t+='\n'}
+    t+='\n';
+  }
+  return t;
+}
+const ROM={I:1,II:2,III:3,IV:4};
+const actoDe=n=>{const m=/acto[\s_\-]*(iv|iii|ii|i|\d)/i.exec(n);if(!m)return 99;const v=m[1].toUpperCase();return ROM[v]||+v||99};
+export const rutaArchivo=t=>/^\s*(\/Users\/|\/home\/|[A-Z]:\\|file:\/\/)\S+\.(pdf|docx?|txt)\s*$/im.test(String(t).split('\n')[0]||'')&&String(t).trim().split('\n').every(l=>/\.(pdf|docx?|txt)\s*$/i.test(l.trim()));
 export function vGuion(p){
   const g=guionDe(p),d=g&&g.datos&&g.datos.escenas?g.datos:null;
-  const caja=(titulo,btn)=>`<form data-form="guionsave"><label>${titulo}<textarea name="texto" rows="9" placeholder="Pega aquí el guion tal como está en el documento: cada intervención empieza con el nombre del personaje en mayúsculas y, entre paréntesis, el actor."></textarea></label><div style="margin-top:10px"><button class="btn gold" type="submit">${btn}</button></div></form>`;
+  const caja=(titulo,btn)=>`<div class="gui-file"><label class="btn gold" style="cursor:pointer">Elegir PDF o texto<input type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" multiple data-chg="guionfile" hidden></label><span class="muted" id="guifst">Elige los dos actos a la vez: la app los lee y los ordena.</span></div><form data-form="guionsave"><label>${titulo}<textarea name="texto" rows="9" placeholder="Pega aquí el guion tal como está en el documento: cada intervención empieza con el nombre del personaje en mayúsculas y, entre paréntesis, el actor."></textarea></label><div style="margin-top:10px"><button class="btn gold" type="submit">${btn}</button></div></form>`;
   if(!d)return `<div class="muted" style="margin-bottom:12px">Pega el guion como texto (los dos actos seguidos). La app lo analiza, saca las escenas, los personajes y cuánto habla cada uno, y lo guarda para tenerlo de cursos anteriores. No hace falta convertirlo a nada.</div>`+caja('Guion','Analizar y guardar');
   const w=pesoGuion(d),nInt=d.escenas.reduce((t,e)=>t+e.bloques.filter(b=>b.t==='h').length,0),fa=faltan(p,d),pjs=personajesDe(p);
   const ya=new Set(pjs.map(x=>norm(x.nombre)));
@@ -121,9 +144,26 @@ export const A_GUI={
     const rows=f.map(r=>({proyecto_id:p.id,nombre:titulo(r.nombre),tipo:r.pal===0?'extra':(r.pct>=3&&!/NARRADOR/i.test(r.nombre))?'prota':'secundario',alumno_id:null,sustituto_id:null,micro:'',notas:r.actores.length?'Guion: '+r.actores.join(' / '):'',orden:++o}));
     if(await ins('personajes',rows)){toast(rows.length+' personajes creados. Revisa quién es principal o secundario en Reparto.');render()}}
 };
-export const C_GUI={};
+export const C_GUI={
+  guionfile:async el=>{
+    const fs=[...el.files].sort((a,b)=>actoDe(a.name)-actoDe(b.name)),st=document.getElementById('guifst'),caja=el.closest('.gui-file')?.nextElementSibling?.querySelector('textarea');
+    if(!fs.length||!caja)return;if(st)st.textContent='Leyendo '+fs.length+' archivo(s)…';
+    try{
+      let partes=[];
+      for(const f of fs){
+        const esPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+        if(st)st.textContent='Leyendo «'+f.name+'»…';
+        partes.push(esPdf?await textoPdf(await f.arrayBuffer()):await f.text());
+      }
+      caja.value=partes.join('\n\n');el.value='';
+      const n=parseGuion(caja.value).escenas.length;
+      if(st)st.textContent=fs.length+' archivo(s) leídos'+(fs.length>1?' y ordenados':'')+' · '+n+' escenas encontradas. Pulsa «Analizar y guardar».';
+    }catch(e){if(st)st.textContent='No he podido leer el PDF ('+(e&&e.message||'error')+'). Ábrelo, selecciona todo (⌘A), copia (⌘C) y pégalo en el cuadro.'}
+  }
+};
 export const F_GUI={
   guionsave:async d=>{const p=P(),t=String(d.texto||'').trim();if(!t){toast('Pega primero el texto del guion');return}
+    if(rutaArchivo(t)){toast('Eso es la ruta del archivo, no su texto. Usa el botón «Elegir PDF o texto».');return}
     const datos=parseGuion(t);if(!datos.escenas.length){toast('No he encontrado escenas. El texto debe tener líneas «ESCENA 1», «ESCENA 2»…');return}
     const g=guionDe(p),fila={texto:t,datos};
     const ok=g?await upd('guiones',g.id,fila):await ins('guiones',{proyecto_id:p.id,...fila});

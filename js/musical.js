@@ -1,6 +1,6 @@
 import { DB, calcFinal, reglas } from './calculo.js';
 import { P, YO, alumnosDe, del, esc, fmt, hoy, ins, nAl, nomDe, num, numDe, toast, uid, upd, view } from './datos.js';
-import { head, plegable, render, subsDe, subtabs, esBach } from './marco.js';
+import { head, plegable, render, subsDe, subtabs, esBach, volver } from './marco.js';
 import { cambiosDe, escenasDe, personajesDe, simple, tecnicosDe, vDocs, vEscaleta, vPersonajes, vTecVico, vTecnicos } from './escaleta.js';
 import { driveCard, eur2, patrocinadores, sumaC, cuentasDe, urlSegura, vCuentas, vDinero, vEnlaces, vPatro, vProd, vTram } from './produccion.js';
 import { evActual, fd, pendientes } from './hoy.js';
@@ -135,6 +135,7 @@ export function vOtros(p){
 const guardaJson=(r,nombre)=>bajar(new Blob([JSON.stringify(r,null,1)],{type:'application/json'}),nombreArchivo(nombre)+'.json');
 export const A_MUS={
   fab:()=>{view.fab=!view.fab;render()},
+  volver:()=>volver(),
   ir:el=>{const d=el.dataset;view.fab=false;view.tab=d.tab;if(d.sub)view.sub=d.sub;if(d.conf)view.conf=d.conf;view.viaMas=d.tab==='conf'&&d.conf==='profes';view.mas=false;view.aid=null;view.from=null;view.otro=null;view.panel=null;view.buscar=false;window.scrollTo(0,0);render()},
   selmus:el=>{view.pid=el.dataset.id;view.aid=null;view.from=null;view.sel=null;view.evTab=null;view.cerrando=false;view.gid=null;view.rolSel=null;view.panel=null;view.mas=false;view.otro=null;view.escOpen=null;if(['home','otros'].includes(view.tab))view.tab='dia';render();window.scrollTo(0,0)},
   recsoff:()=>{view.recsOff=true;render()},
