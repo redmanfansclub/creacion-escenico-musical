@@ -1,9 +1,7 @@
 import { COLORES, DB, MK, NOMBRE_COLOR, asgEvs, calcFinal, marcaDe, reglas } from './calculo.js';
 import { $, ES_JEFE, P, PUEDE_ROLES, alumnosDe, alumnosVis, cerrDia, cerradaAlgunGrupo, esc, fmt, hoy, modoAlumno, nAl, nomDe, numDe, pct, rolesDe, view } from './datos.js';
-import { head } from './marco.js';
 import { agenda, estadoDe, fd } from './hoy.js';
 import { rolesDeAl } from './evaluar.js';
-import { statsTabs } from './produccion.js';
 import { evChecks } from './config.js';
 export const incid=(p,a)=>DB.marcas.filter(m=>m.alumno_id===a.id&&(m.color==='naranja'||m.color==='rojo')).map(m=>({m,s:DB.sesiones.find(x=>x.id===m.sesion_id)})).filter(x=>x.s&&!x.s.sin_clase).sort((x,y)=>x.s.fecha.localeCompare(y.s.fecha));
 export function vMotivosFicha(p){
@@ -61,7 +59,7 @@ export function vStatsClase(p){
   const rec=(l,v)=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${l}</span><b style="text-align:right">${v}</b></div>`;
   const best=dia.filter(d=>d.m!==null).sort((x,y)=>y.m-x.m),rV=mx('verdes'),rF=mx('fsj'),rM=mx('mej'),rS=mx('sd');
   const records=(rV?rec('Más días en verde',`${nm(rV)} · ${rV.verdes}`):'')+(topR[0]?rec('Mejor racha seguida',`${nm(topR[0])} · ${topR[0].m} días`):'')+(rF?rec('Más faltas sin justificar',`${nm(rF)} · ${rF.fsj}`):'')+(rM?rec('El remontador (más mejora)',`${nm(rM)} · +${fmt(rM.mej)}`):'')+(rS?rec('El de los altibajos',nm(rS)):'')+(best.length?rec('Día estrella del grupo',`<a href="#" class="lnk" data-act="irdia2" data-f="${best[0].f}" data-k="${best[0].k}">${fd(best[0].f)}</a> · ${fmt(best[0].m)}`):'')+(best.length>1?rec('Día más flojo',`<a href="#" class="lnk" data-act="irdia2" data-f="${best[best.length-1].f}" data-k="${best[best.length-1].k}">${fd(best[best.length-1].f)}</a> · ${fmt(best[best.length-1].m)}`):'');
-  return head(p,statsTabs())+`<div class="seg noprint">${[['all','Todo el curso'],['1','1ª eval.'],['2','2ª eval.'],['3','3ª eval.']].map(([k,l])=>`<button class="${ev===k?'on':''}" data-act="stfil" data-v="${k}">${l}</button>`).join('')}<button data-act="print" style="max-width:130px">Imprimir</button></div>
+  return `<div class="seg noprint">${[['all','Todo el curso'],['1','1ª eval.'],['2','2ª eval.'],['3','3ª eval.']].map(([k,l])=>`<button class="${ev===k?'on':''}" data-act="stfil" data-v="${k}">${l}</button>`).join('')}<button data-act="print" style="max-width:130px">Imprimir</button></div>
   <div class="grid3" style="margin-bottom:16px">${kpi(als.length,'alumnos')}${kpi(conRol+' / '+als.length,'con rol')}${kpi(ses.length,'días de clase cerrados')}${kpi(rest,'clases por delante')}${kpi(marcas,'marcas puestas')}${kpi(faltas,'faltas')}${kpi(medio===null?'—':fmt(medio),'color medio del grupo')}</div>
   <div class="grid2">
   ${sec('Colores del grupo',ses.length?`<div class="bar" style="height:20px;margin-bottom:10px">${COLORES.map(c=>`<i class="c-${c}" style="width:${pc(cnt[c])}%;background:var(--c)"></i>`).join('')}<i style="width:${pc(faltas)}%;background:var(--mut)"></i></div><div class="row">${COLORES.map(c=>`<span class="chip"><i class="sh c-${c}" style="--p:${pct(p,c)}%;width:12px;height:12px;vertical-align:-1px"></i> ${pc(cnt[c])} %</span>`).join('')}<span class="chip">Faltas ${pc(faltas)} %</span></div>`:vacio)}
@@ -119,10 +117,3 @@ export function overlays(p){
 export function pintaBuscar(q){const p=P(),norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),t=norm(q).trim();
   const r=alumnosVis(p).filter(a=>!t||norm(nomDe(a)).includes(t)||String(numDe(a)||'')===t).slice(0,12);
   $('#bres').innerHTML=r.length?r.map(a=>`<button class="btn res" data-act="ficha" data-id="${a.id}">${nAl(a)}</button>`).join(''):'<div class="muted" style="padding:10px 4px">No hay nadie con ese nombre.</div>'}
-export function vArchivo(p){
-  const arch=DB.proyectos.filter(x=>x.estado==='archivado');
-  return head(p)+`<div class="grid2"><div class="card"><h3>Plantillas PDF</h3><p class="muted">Escaleta y guion, hoja de asistencia, coreografía, hojas técnicas, ficha de personaje, vestuario y utilería, planning de montaje. Llegarán en la siguiente fase.</p></div>
-  <div class="card"><h3>Este musical</h3><p class="muted">Archivar lo deja en solo historial.</p><div class="row"><button class="btn" data-act="arch" data-id="${p.id}">${p.estado==='activo'?'Archivar':'Reactivar'}</button></div></div></div>
-  ${p.curso==='4ESO'?`<details class="card"><summary style="cursor:pointer;font-weight:600;color:var(--gold)">Crear Bachillerato a partir de este musical</summary><form data-form="derivar" style="margin-top:12px"><label>Nombre del nuevo proyecto<input name="nombre" value="${esc(p.nombre)} (1º Bachillerato)" required></label><div class="muted">Alumnos que continúan:</div>${alumnosDe(p).map(a=>`<label style="flex-direction:row;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" name="al" value="${a.id}" checked style="width:auto;min-height:0"> ${nAl(a)}</label>`).join('')}<div><button class="btn gold">Crear proyecto de Bachillerato</button></div></form></details>`:''}
-  <div class="card"><h3 style="margin-bottom:8px">Historial de musicales archivados</h3>${arch.length?arch.map(x=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span>${esc(x.nombre)} <span class="muted">· ${x.curso==='4ESO'?'4º ESO':'1º Bach.'}</span></span><button class="btn sm" data-act="open" data-id="${x.id}">Abrir</button></div>`).join(''):'<span class="muted">Ninguno todavía.</span>'}</div>`;
-}

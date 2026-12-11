@@ -2,7 +2,7 @@ import { DB, HOJA_DEF, MK, apDe, apVal, calcFinal, evCerrada, pendMotivo, pendMo
 import { RED } from './red.js';
 import { GID, P, PUEDE_ROLES, TBL, YO, alumnosDe, alumnosVis, auth, cerrDia, cerradaAlgunGrupo, del, fail, grupoDe, gruposDe, hoy, ins, modoAlumno, nomDe, numDe, puedeFicha, sb, setCierreDia, set_modoAlumno, set_view, tit, toast, uid, upd, view } from './datos.js';
 import { init, renderLogin } from './sesion.js';
-import { render } from './marco.js';
+import { SUB0, render } from './marco.js';
 import { agenda, diasSinCerrar, estadoDe, evActual, evDeSeguro, fd, horarioDe, listaEval, selActual, sesDe, sesionSel } from './hoy.js';
 import { pendientesVal } from './evaluar.js';
 import { htmlCuadrante, htmlFicha, htmlGrupo, htmlHoja, htmlReparto, pdfDoc } from './pdf.js';
@@ -21,7 +21,7 @@ export const A={
   normalizar:async()=>{const p=P(),cambios=[];alumnosDe(p).forEach(a=>{const m=a.nombre.match(/^\s*(\d+)[\s.\-]+(.+)$/),nombre=tit(m?m[2]:a.nombre),numero=m?+m[1]:(a.numero??null);if(nombre!==a.nombre||numero!==(a.numero??null))cambios.push([a.id,{nombre,numero}])});
     if(!cambios.length)return toast('Ya está todo normalizado.');if(!confirm(`Se normalizarán ${cambios.length} alumno(s): el número pasa a su casilla y el nombre a minúsculas con inicial. ¿Continuar?`))return;
     await Promise.all(cambios.map(([id,pt])=>upd('alumnos',id,pt)));toast('Listo');render()},
-  tab:el=>{avisoSinRol();view.mas=false;view.tab=el.dataset.v;view.aid=null;view.from=null;view.cerrando=false;view.evTab=null;view.rolSel=null;view.panel=null;render()},
+  tab:el=>{avisoSinRol();view.mas=false;view.tab=el.dataset.v;if(SUB0[view.tab])view.sub=SUB0[view.tab];view.otro=null;view.viaMas=false;view.aid=null;view.from=null;view.cerrando=false;view.evTab=null;view.rolSel=null;view.panel=null;render()},
   sub:el=>{view.sub=el.dataset.v;view.rolSel=null;render()},
   conf:el=>{avisoSinRol();view.conf=el.dataset.v;render()},
   open:el=>{set_view({...view,tab:'dia',sub:'hoy',pid:el.dataset.id,aid:null,cerrando:false,sel:null,evTab:null});render()},
@@ -102,7 +102,7 @@ export const A={
     const row={id:ex?ex.id:uid(),proyecto_id:p.id,alumno_id:aid,rol_id:rid,evaluacion:e,prof_id:YO?YO.id:null,color:c,motivos:nn?(eraNn&&Array.isArray(ex.motivos)?ex.motivos:[]):null,comentario:ex?(ex.comentario||''):''};
     DB.apValoraciones=DB.apValoraciones.filter(x=>x!==ex);DB.apValoraciones.push(row);if(nn&&!eraNn)view.motivo={kind:'apv',mid:row.id};render();
     const {error}=await sb.from('pe_ap_valoraciones').upsert(row,{onConflict:'alumno_id,rol_id,evaluacion,prof_id'});if(error)fail(error)},
-  irfin:el=>{view.tab='dia';view.sub='fineval';view.evFin=+el.dataset.e;view.aid=null;view.from=null;window.scrollTo(0,0);render()},
+  irfin:el=>{view.tab='eval';view.sub='fin';view.evFin=+el.dataset.e;view.aid=null;view.from=null;window.scrollTo(0,0);render()},
   valrol:async el=>{const p=P(),e=+el.dataset.e,alv=DB.alumnos.find(x=>x.id===el.dataset.a);if(alv&&evCerrada(p,e,alv.grupo_id))return toast('Evaluación cerrada: pulsa Reabrir para cambiar una valoración.');
     const aid=el.dataset.a,rid=el.dataset.r,c=el.dataset.c,cur=DB.valoraciones.find(v=>v.alumno_id===aid&&v.rol_id===rid&&Number(v.evaluacion)===e);
     if(cur&&cur.color===c){DB.valoraciones=DB.valoraciones.filter(v=>v!==cur);render();const {error}=await sb.from('pe_valoraciones').delete().eq('id',cur.id);if(error)fail(error);return}
@@ -126,17 +126,15 @@ export const A={
   back:()=>{const f=view.from;view.aid=null;view.from=null;set_modoAlumno(false);if(f){Object.assign(view,f);render();window.scrollTo(0,f.y||0)}else render()},
   fichanav:el=>{const als=alumnosVis(P()),i=als.findIndex(a=>a.id===view.aid),n=als[(i+(+el.dataset.d)+als.length)%als.length];if(n){view.aid=n.id;window.scrollTo(0,0);render()}},
   irdia2:el=>{view.from=null;view.aid=null;view.tab='dia';view.sub='hoy';view.sel={fecha:el.dataset.f,clave:el.dataset.k};view.evTab=null;view.cerrando=false;window.scrollTo(0,0);render()},
-  irvico:()=>{view.aid=null;view.from=null;view.tab='dia';view.sub='vico';render()},
-  verrol:el=>{view.aid=null;view.from=null;view.tab='dia';view.sub='roles';view.rolSel=el.dataset.id;view.panel=null;render()},
+  irvico:()=>{view.aid=null;view.from=null;view.tab='eval';view.sub='vico';render()},
+  verrol:el=>{view.aid=null;view.from=null;view.tab='alumnos';view.sub='roles';view.rolSel=el.dataset.id;view.panel=null;render()},
   mas:()=>{view.mas=!view.mas;render()},
   tramed:()=>{view.tramEd=!view.tramEd;render()},
-  prodsub:el=>{view.prodSub=el.dataset.v;render()},
   cuabre:el=>{view.cuOpen=view.cuOpen===el.dataset.id?null:el.dataset.id;render()},
   cunuevo:()=>{view.cuNuevo=!view.cuNuevo;render()},
   cuform:el=>{view.cuForm=el.dataset.v;render()},
   cufiltro:el=>{view.cuF=el.dataset.v;render()},
   tramsec:el=>{const c={...(view.tramCol||{})};c[el.dataset.s]=!c[el.dataset.s];view.tramCol=c;render()},
-  stsec:el=>{view.stSec=el.dataset.v;render()},
   tramcargar:async()=>{const p=P();let o=0;const rows=[];TRAM_INI.forEach(([sc,ts],si)=>ts.forEach((t,i)=>rows.push({proyecto_id:p.id,seccion:sc,texto:t,hecho:si===0&&i===0,fecha:null,orden:o++})));if(await ins('tramites',rows)){toast('Lista cargada: ya puedes editarla');render()}},
   tramup:el=>mueveTram(el.dataset.id,-1),
   tramdown:el=>mueveTram(el.dataset.id,1),

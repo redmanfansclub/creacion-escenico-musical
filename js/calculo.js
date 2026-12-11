@@ -19,7 +19,7 @@ export const REGLAS_DEF={
   peso_diaria:68.75, peso_actuacion:20,
   patro:{grande:100,mediano:50,minimo:10}, entradas:[{n:'Butaca',p:5},{n:'Palco de platea',p:3},{n:'General',p:2}], funciones:['Función 1 (puerta cerrada)','Función 2'], drive:''
 };
-export let DB={proyectos:[],alumnos:[],roles:[],asignaciones:[],sesiones:[],marcas:[],eventos:[],vico:[],notas:[],valoraciones:[],resultados:[],cierres:[],profesores:[],grupos:[],cierresDia:[],evGrupo:[],apMarcas:[],apValoraciones:[],enlaces:[],cuentas:[],tramites:[],escenas:[],personajes:[],tecnicos:[],elenco:[],items:[]};
+export let DB={proyectos:[],alumnos:[],roles:[],asignaciones:[],sesiones:[],marcas:[],eventos:[],vico:[],notas:[],valoraciones:[],resultados:[],cierres:[],profesores:[],grupos:[],cierresDia:[],evGrupo:[],apMarcas:[],apValoraciones:[],enlaces:[],cuentas:[],tramites:[],escenas:[],personajes:[],tecnicos:[],elenco:[],items:[],archivo:[]};
 export function reglas(p){const r=(p&&p.reglas)||{};return {...REGLAS_DEF,...r,rubrica:{...REGLAS_DEF.rubrica,...(r.rubrica||{})},bonus:{...REGLAS_DEF.bonus,...(r.bonus||{})},hoja:{...HOJA_DEF,...(r.hoja||{})}}}
 export function penalJust(n,r){if(n<=2)return 0;const e=r.escala_just;return n<e.length?e[n]:e[e.length-1]+r.mas_just_resta*(n-(e.length-1))}
 export const asgEvs=x=>Array.isArray(x.evals)?x.evals.map(Number):[1,2,3];

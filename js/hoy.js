@@ -1,13 +1,11 @@
 import { COLORES, DB, apDe, asgEvs, calcEval, evCerrada, pendMotivo, pendMotivoRol, pendRol, reglas, rolesPorDefecto } from './calculo.js';
 import { GID, P, PUEDE_ROLES, YO, alumnosDe, cerrDia, esc, evDeFecha, fmt, hoy, ins, nAl, nomDe, pct, verVal, view } from './datos.js';
 import { grupoSel, head, subtabs } from './marco.js';
-import { pendientesVal, vEventos, vFinEval, vFinEvalAp, vHoyAp, vRolesLista, vVico } from './evaluar.js';
+import { pendientesVal, vHoyAp } from './evaluar.js';
+import { vRecs } from './musical.js';
 export function vDia(p){
   const ap=YO&&YO.tipo==='apoyo';
-  const subs=ap?[['hoy','Hoy en clase'],['fineval','Fin de evaluación'],['roles','Roles']]:[['hoy','Hoy en clase'],['fineval','Fin de evaluación'],['roles','Roles'],['eventos','Eventos'],['vico','Teatro Vico']];
-  if(!subs.some(([k])=>k===view.sub))view.sub='hoy';
-  const body=ap?(view.sub==='fineval'?vFinEvalAp(p):view.sub==='roles'?vRolesLista(p):vHoyAp(p)):(view.sub==='eventos'?vEventos(p):view.sub==='vico'?vVico(p):view.sub==='roles'?vRolesLista(p):view.sub==='fineval'?vFinEval(p):vHoy(p));
-  return head(p)+subtabs(subs,view.sub,'sub')+(!ap&&['hoy','fineval'].includes(view.sub)?grupoSel(p):'')+body;
+  return head(p)+vRecs(p)+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
 }
 /* ---------- calendario ---------- */
 export const DOW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],DOWL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
