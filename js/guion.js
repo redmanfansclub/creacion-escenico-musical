@@ -98,12 +98,15 @@ export function htmlGuion(p,datos){
 /* ---------- pantalla «Guion» ---------- */
 
 /* ---------- lectura de PDF (pdf.js desde la red; se guarda en el dispositivo la primera vez) ---------- */
-const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/';
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';   // versión «legacy»: funciona también en Safari
+// Safari no sabe recorrer un ReadableStream con «for await»; se lo enseñamos antes de cargar el lector (en la página y en su worker)
+const POLI='if(typeof ReadableStream!=="undefined"&&!ReadableStream.prototype[Symbol.asyncIterator]){ReadableStream.prototype[Symbol.asyncIterator]=async function*(){const r=this.getReader();try{for(;;){const{done,value}=await r.read();if(done)return;yield value}}finally{r.releaseLock()}};ReadableStream.prototype.values=ReadableStream.prototype[Symbol.asyncIterator]}\n';
 let _pdfjs=null;
 async function pdfjs(){
   if(_pdfjs)return _pdfjs;
+  (0,eval)(POLI);
   const lib=await import(PDFJS+'pdf.min.mjs');
-  try{const w=await (await fetch(PDFJS+'pdf.worker.min.mjs')).text();lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}))}
+  try{const w=await (await fetch(PDFJS+'pdf.worker.min.mjs')).text();lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([POLI+w],{type:'text/javascript'}))}
   catch(e){lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs'}
   return _pdfjs=lib;
 }
