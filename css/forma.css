@@ -488,3 +488,55 @@ input.nt:disabled{opacity:.7}
 .rr .rol{min-width:90px}.rol-det{margin:6px 0 2px 8px;padding-left:8px;border-left:3px solid var(--line)}
 .ac{margin:4px 0 8px}.ac select.es{min-height:36px;font-size:13px;max-width:170px}
 table.comp td{vertical-align:top}
+
+/* =====================================================================
+   7.14.2 · sistema de color «teatral y cálido» (paleta D)
+   - un color de joya por apartado; mismo color para cada tipo de contenido en toda la app
+   ===================================================================== */
+:root{--s-dia:#62d4b8;--s-al:#86a4f2;--s-mus:#e0587f;--s-est:#b99cff;--s-eva:#ffd24a;--baile:#ff7aa8;--vocal:#b79bff;--escena:#ffb454;--taller:#d9a066;--tec:#5cd0e6;--sh:0 4px 16px rgba(0,0,0,.4);--k:var(--s-mus);--tint:.24}
+body.light{--bg:#e8d6c8;--card:#fffaf5;--line:#dcc5b4;--s-dia:#2e8b7a;--s-al:#3558a8;--s-mus:#a03a5b;--s-est:#7a4f9a;--s-eva:#b98410;--baile:#d6336c;--vocal:#7048c9;--escena:#d9820b;--taller:#9a6232;--tec:#1c8fa6;--sh:0 3px 12px rgba(80,25,45,.16),0 1px 2px rgba(80,25,45,.12);--tint:.13}
+body[data-tab=dia]{--k:var(--s-dia)}body[data-tab=alumnos]{--k:var(--s-al)}body[data-tab=mus]{--k:var(--s-mus)}body[data-tab=stats]{--k:var(--s-est)}body[data-tab=eval]{--k:var(--s-eva)}
+.nav button[data-v=dia],.tabbar button[data-v=dia]{--k:var(--s-dia)}.nav button[data-v=alumnos],.tabbar button[data-v=alumnos]{--k:var(--s-al)}.nav button[data-v=mus],.tabbar button[data-v=mus]{--k:var(--s-mus)}.nav button[data-v=stats],.tabbar button[data-v=stats]{--k:var(--s-est)}.nav button[data-v=eval],.tabbar button[data-v=eval]{--k:var(--s-eva)}
+.card{box-shadow:var(--sh)}
+/* pastillas elegidas (alumnos participantes…): tinte suave y texto normal, legibles en claro y en oscuro */
+.tw.on{background:color-mix(in srgb,var(--tk,var(--k)) calc(var(--tint)*100% + 6%),var(--card));border-color:color-mix(in srgb,var(--tk,var(--k)) 60%,transparent);color:var(--ink);font-weight:600}
+.sub button.on{border-color:var(--k);color:var(--k)}
+.seg button.on{background:var(--k);border-color:var(--k);color:#fff}
+body:not(.light) .seg button.on{color:#1a0a10}
+.sec-l span{color:var(--k)}
+/* menú: cada apartado con su color */
+.nav button[data-v]{border-color:color-mix(in srgb,var(--k) 55%,#9b5870)}
+.nav button[data-v].on{background:var(--k);color:#fff;border-color:var(--k)}
+body:not(.light) .nav button[data-v].on{color:#1a0a10}
+.tabbar button[data-v].on{color:var(--k)}
+.tabbar button[data-v].on::before{background:var(--k)}
+@media (min-width:1181px){
+  body.sb.light{--frame:#8f3d5c}
+  body.sb .curtain{border-bottom:4px solid var(--k)}
+  body.sb.light .tabbar{background:linear-gradient(180deg,#9a4463,#7f3250)}
+  body.sb .tabbar button[data-v]{box-shadow:inset 4px 0 0 color-mix(in srgb,var(--k) 70%,transparent)}
+  body.sb .tabbar button[data-v] svg{color:color-mix(in srgb,var(--k) 55%,var(--crema))}
+  body.sb .tabbar button[data-v]:hover{background:color-mix(in srgb,var(--k) 22%,transparent)}
+  body.sb .tabbar button[data-v].on{background:var(--crema);color:color-mix(in srgb,var(--k) 78%,#000);box-shadow:inset 5px 0 0 var(--k),0 3px 10px rgba(0,0,0,.25)}
+  body.sb .tabbar button[data-v].on svg{color:var(--k)}
+  body.sb:not(.light) .tabbar button[data-v].on{background:var(--k);color:#1a0a10}
+  body.sb:not(.light) .tabbar button[data-v].on svg{color:#1a0a10}
+}
+/* patrocinadores: estrellas de oro con el borde repasado en un oro más oscuro */
+.est b{color:#f5b814;-webkit-text-stroke:1px #a86d00;paint-order:stroke fill;font-size:1.25em}
+.est i{opacity:.6}
+/* taller: estado a mano */
+.tsel{display:inline-flex;border-radius:999px;border:1px solid var(--line);overflow:hidden;flex:none}
+.tsel button{border:0;background:transparent;color:var(--mut);font:inherit;font-size:12.5px;font-weight:700;padding:7px 12px;min-height:34px;cursor:pointer}
+.tsel button.on.sin{background:var(--mut);color:var(--card)}
+.tsel button.on.medias{background:var(--escena);color:#fff}
+.tsel button.on.pulida{background:var(--ok);color:#fff}
+/* alumnos de un trabajo: chip con una × muy pequeña, sin caja */
+.eqc{display:inline-flex;align-items:center;gap:4px;margin:2px;padding:4px 8px 4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--taller) calc(var(--tint)*100% + 4%),var(--card));border:1px solid color-mix(in srgb,var(--taller) 50%,transparent)}
+.eqx{border:0;background:transparent;color:var(--mut);font-size:11px;line-height:1;padding:0 0 0 6px;min-height:0;min-width:0;width:auto;height:auto;cursor:pointer;opacity:.6}
+.eqx:hover{opacity:1;color:var(--bad)}
+/* tipos de contenido: mismo color en toda la app */
+.ens.e-medias{background:color-mix(in srgb,var(--escena) 18%,transparent);color:var(--escena);border-color:color-mix(in srgb,var(--escena) 50%,transparent)}
+.tw.e{--tk:var(--escena)}.tw.b{--tk:var(--baile);border-style:solid}.tw.o{--tk:var(--taller)}.tw.p{--tk:var(--tec)}
+.tw.e,.tw.b,.tw.o,.tw.p{border-color:color-mix(in srgb,var(--tk) 45%,transparent);background:color-mix(in srgb,var(--tk) 8%,var(--card))}
+.tw.no{opacity:.6}

@@ -93,7 +93,7 @@ export function htmlLec(p,v){
   return '';
 }
 export const A_LEC={
-  objmodo:el=>{view.objModo=el.dataset.v==='gen'?'gen':'esc';import('./marco.js').then(m=>m.render())},
+  objmodo:el=>{view.objModo=el.dataset.v==='gen'?'gen':el.dataset.v==='taller'?'taller':'esc';import('./marco.js').then(m=>m.render())},
   leccion:el=>{view.lec=el.dataset.v;import('./marco.js').then(m=>m.render())},
   pdflec:async el=>{const p=P(),v=el.dataset.v;
     if(v==='esc')return (await import('./escaleta.js')).A_ESC.pdfesc();

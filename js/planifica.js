@@ -89,6 +89,6 @@ export const A_PLAN={
 /* ---------- Taller de escenografía: objetos que llevan trabajo artesanal (batería de cartón, cartel…) ---------- */
 export const TALLER_EST={sin:'Sin empezar',medias:'En proceso',pulida:'Terminado'};
 export const tallerDe=p=>DB.objetos.filter(o=>o.proyecto_id===p.id&&o.taller).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
-export function estTaller(o,hechas){const done=hechas.get('o:'+o.id)||0;return o.tengo?{est:'pulida',done}:done?{est:'medias',done}:{est:'sin',done}}
+export function estTaller(o,hechas){const done=hechas.get('o:'+o.id)||0;if(o.taller_estado&&TALLER_EST[o.taller_estado])return {est:o.taller_estado,done};return o.tengo?{est:'pulida',done}:done?{est:'medias',done}:{est:'sin',done}}
 export const chipTaller=(o,hechas)=>{const e=estTaller(o,hechas||sesionesHechas({id:o.proyecto_id}));return `<span class="ens e-${e.est}">${TALLER_EST[e.est]}</span>`};
 export function tallerCuenta(p){const h=sesionesHechas(p),l=tallerDe(p).map(o=>estTaller(o,h).est);return {tot:l.length,pulida:l.filter(x=>x==='pulida').length,medias:l.filter(x=>x==='medias').length,sin:l.filter(x=>x==='sin').length,repasar:0}}
