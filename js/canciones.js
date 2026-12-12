@@ -3,6 +3,7 @@ import { set_YO, esc, ins, upd, del, toast, uid, view, P, ordAl, nomDe } from '.
 import { render } from './marco.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { urlSegura } from './produccion.js';
+import { chipDe, ctlEns } from './planifica.js';
 import { simple, tipoPj, escenasDe, elencoDe, personajesDe, microDe, actorDe, corto, nomLargo, etq, nomEsc, microsCfg, microsOn, numerosDe, CSS_ESC, micEtq, micChip, esMano, pistaHtml, enfasis, COMO, comoDe, comoTxt, cantaTxt, necesitaMic, optsAlumnos } from './escaleta.js';
 import { guionDe, parseGuion, pesoPj } from './guion.js';
 /* =====================================================================
@@ -23,7 +24,7 @@ export function vCanciones(p){
   if(!L.length)return `<div class="card"><b>Todavía no hay canciones.</b><p class="muted">Se crean solas al leer el guion (botón «Actualizar desde el guion» de la pestaña Guion) o las añades a mano abajo.</p></div>`+nuevo;
   const nb=L.filter(x=>x.tipo==='baile').length;
   const fila=x=>{const e=DB.escenas.find(q=>q.id===x.escena_id),open=view.numOpen===x.id,bl=(x.bailarines||[]).length;
-    return `<div class="esc ${open?'open':''}" id="num-${x.id}"><button type="button" class="esc-h" data-act="numabre" data-id="${x.id}" aria-expanded="${open}"><span class="nb">${x.n}</span><span class="en"><b>${esc(x.titulo||'(sin título)')}${x.version?` <small style="font-weight:400">· ${esc(x.version)}</small>`:''}</b><small>${esc(e?etq(e)||e.nombre:'')}${e&&etq(e)?' · '+esc(e.nombre):''}</small></span><span class="chip ${x.tipo==='baile'?'y':''}">${esc(TIPO_N[x.tipo]||'Baile')}</span>${comoDe(x)!=='playback'?`<span class="chip">${comoChip(x)}</span>`:''}${bl?`<span class="chip">${bl} ${x.tipo==='baile'?'bailan':'participan'}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${open?cuerpoNum(p,x):''}</div>`};
+    return `<div class="esc ${open?'open':''}" id="num-${x.id}"><button type="button" class="esc-h" data-act="numabre" data-id="${x.id}" aria-expanded="${open}"><span class="nb">${x.n}</span><span class="en"><b>${esc(x.titulo||'(sin título)')}${x.version?` <small style="font-weight:400">· ${esc(x.version)}</small>`:''}</b><small>${esc(e?etq(e)||e.nombre:'')}${e&&etq(e)?' · '+esc(e.nombre):''}</small></span><span class="chip ${x.tipo==='baile'?'y':''}">${esc(TIPO_N[x.tipo]||'Baile')}</span>${chipDe(p,'numeros',x)}${comoDe(x)!=='playback'?`<span class="chip">${comoChip(x)}</span>`:''}${bl?`<span class="chip">${bl} ${x.tipo==='baile'?'bailan':'participan'}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${open?cuerpoNum(p,x):''}</div>`};
   return `<div class="cab-lista"><div><b>${L.length}</b> <span class="muted">apariciones · ${nb} de baile, ${L.length-nb} de número vocal</span></div></div><div class="lista esc-l">${L.map(fila).join('')}</div>`+nuevo;
 }
 function cuerpoNum(p,x){
@@ -38,6 +39,7 @@ function cuerpoNum(p,x){
   <h4>${x.tipo==='baile'?'Quién baila':'Quién participa'} <small class="muted">· ${en.size} de ${al.length}</small></h4>
   <div class="row noprint" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="todos">Todos</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="a">Mitad A</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="b">Mitad B</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="prota">Protagonistas</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="escena">Los de la escena</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="nadie">Ninguno</button>${otros.length?`<select data-chg="numcopia" data-id="${x.id}" aria-label="Copiar de otro número"><option value="">Copiar de…</option>${otros.map(o=>`<option value="${o.id}">${o.n} · ${esc(o.titulo)}${o.version?' ('+esc(o.version)+')':''}</option>`).join('')}</select>`:''}</div>
   <div class="chips">${al.map(a=>`<button type="button" class="tw ${en.has(a.id)?'on':''}" data-act="numtoga" data-id="${x.id}" data-a="${a.id}" aria-pressed="${en.has(a.id)}">${esc(corto(a))}</button>`).join('')||'<span class="muted">Sin alumnado.</span>'}</div>
+  ${ctlEns(p,'numeros',x)}
   <h4>Notas</h4><label><textarea rows="2" data-chg="numf" data-id="${x.id}" data-f="notas">${esc(x.notas||'')}</textarea></label>
   <div class="row" style="justify-content:space-between;margin-top:6px"><div class="row" style="gap:6px"><button class="btn sm" data-act="nummueve" data-id="${x.id}" data-d="-1">▲ Subir</button><button class="btn sm" data-act="nummueve" data-id="${x.id}" data-d="1">▼ Bajar</button></div><button class="btn sm red" data-act="numdel" data-id="${x.id}">Eliminar</button></div></div>`;
 }

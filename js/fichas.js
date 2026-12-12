@@ -18,7 +18,7 @@ export function vNotas(p){
   <div style="margin-top:14px">${ns.length?ns.map(n=>`<div class="line" style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><div><b>${esc(n.fecha||'')}</b><div>${esc(n.texto)}</div></div><button class="btn sm red" data-act="delnota" data-id="${n.id}">Borrar</button></div>`).join(''):'<span class="muted">Todavía no hay anotaciones.</span>'}</div></div>`;
 }
 export function vStatsClase(p){
-  const r=reglas(p),als=alumnosDe(p),ev=view.stEv||'all',ids=new Set(als.map(a=>a.id));
+  const r=reglas(p),als=alumnosVis(p),ev=view.stEv||'all',ids=new Set(als.map(a=>a.id));
   const ses=DB.sesiones.filter(s=>s.proyecto_id===p.id&&cerradaAlgunGrupo(s)&&!s.sin_clase&&(ev==='all'||s.evaluacion===+ev)).sort((x,y)=>x.fecha.localeCompare(y.fecha));
   const col=(s,a)=>{const m=marcaDe(s.id,a.id);return m?m.color:'verde'},cuenta=(s,a)=>cerrDia(s,a.grupo_id);
   const val=c=>c==='falta'?(r.falta_sj_cuenta_cero?0:null):c==='falta_j'?null:Number(r.rubrica[c]);

@@ -1,12 +1,15 @@
 import { DB } from './calculo.js';
-import { esc, view, P, puedeFicha, ordAl } from './datos.js';
+import { esc, view, P, puedeFicha, ordAl, hoy } from './datos.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { head, subtabs } from './marco.js';
-import { escenasDe, etq, nomEsc, corto, nomLargo, elencoDe, personajesDe, microDe, actorDe, microsCfg, numerosDe, micChip, micEtq, esMano, pistaHtml, CSS_ESC, itemsDe, comoTxt, cantaTxt, necesitaMic, pctTxt, TIPO_PJ, tipoPj, extrasDe, exTxt, nExtras } from './escaleta.js';
+import { simple, escenasDe, etq, nomEsc, corto, nomLargo, elencoDe, personajesDe, microDe, actorDe, microsCfg, numerosDe, micChip, micEtq, esMano, pistaHtml, CSS_ESC, itemsDe, comoTxt, cantaTxt, necesitaMic, pctTxt, TIPO_PJ, tipoPj, extrasDe, exTxt, nExtras } from './escaleta.js';
 import { pesoPj } from './guion.js';
 import { objetosDe, objDe, segObj } from './escenografia.js';
 import { microsReales } from './canciones.js';
 import { vProd } from './produccion.js';
+import { vEstadCuerpo } from './estadisticas.js';
+import { plan, chipDe } from './planifica.js';
+import { fd } from './hoy.js';
 /* =====================================================================
    Vista de lectura para los compañeros: todo lo técnico del musical, sin editar.
    ===================================================================== */
@@ -15,12 +18,20 @@ const nombreAl=a=>!a?'':nomLargo(a);   // en pantalla, los compañeros ven el no
 const nombreCorto=a=>!a?'':corto(a);    // en listas compactas y PDF, solo el nombre corto
 const TIPO_N={baile:'Baile',vocal:'Número vocal'};
 const acto=n=>n===1?'I':n===2?'II':n;
-export function subsLec(p){return [['esc','Escaleta'],['can','Canciones'],['obj','Escenografía'],['rep','Reparto']].concat(microsCfg(p).on?[['mic','Micros']]:[]).concat(DB.enlaces.some(e=>e.proyecto_id===p.id&&e.visible)?[['doc','Documentos']]:[])}
+export function subsLec(p){return [['esc','Escaleta'],['can','Canciones'],['obj','Escenografía'],['rep','Reparto']].concat(microsCfg(p).on?[['mic','Micros']]:[]).concat(DB.tramites.some(t=>t.proyecto_id===p.id)?[['tram','Trámites']]:[]).concat(plan(p).els.length&&!simple(p)?[['est','Estadísticas']]:[]).concat(DB.enlaces.some(e=>e.proyecto_id===p.id&&e.visible)?[['doc','Documentos']]:[])}
 const imp=(v,t='Imprimir')=>`<div class="row noprint" style="justify-content:flex-end;margin-bottom:8px"><button class="btn sm gold" data-act="pdflec" data-v="${v}">${t}</button></div>`;
 export function vLectura(p){
   const sub=subsLec(p).some(([k])=>k===view.lec)?view.lec:'esc';
-  const cuerpo={esc:lEsc,can:lCan,obj:lObj,rep:lRep,mic:lMic,doc:vProd}[sub](p);
-  return head(p)+subtabs(subsLec(p),sub,'leccion')+`<div class="lec">${cuerpo}</div>`;
+  const cuerpo={esc:lEsc,can:lCan,obj:lObj,rep:lRep,mic:lMic,tram:lTram,est:()=>vEstadCuerpo(p),doc:vProd}[sub](p);
+  return head(p)+subtabs(subsLec(p),sub,'leccion')+`<div class="cab-lista noprint"><span></span><button class="btn sm" data-act="funabre">Modo función</button></div><div class="lec">${cuerpo}</div>`;
+}
+/* ---------- Trámites (solo lectura) ---------- */
+function lTram(p){
+  const l=DB.tramites.filter(t=>t.proyecto_id===p.id).sort((a,b)=>(a.orden||0)-(b.orden||0)),hy=hoy(),h=l.filter(t=>t.hecho).length;
+  if(!l.length)return '<div class="card muted">Todavía no hay trámites.</div>';
+  const secs=[...new Set(l.map(t=>t.seccion))];
+  return `<div class="cab-lista"><div><b>${h}</b> <span class="muted">de ${l.length} hechas</span></div></div><div class="mp" style="margin-bottom:12px"><i style="width:${h*100/l.length}%"></i></div>`+secs.map(x=>{const it=l.filter(t=>t.seccion===x),hs=it.filter(t=>t.hecho).length;
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">${esc(x)}</h3><small class="muted">${hs}/${it.length}</small></div>${it.map(t=>`<div class="lrow tram ${t.hecho?'hecha':''}"><span class="redonda ${t.hecho?'on':''}" aria-label="${t.hecho?'Hecha':'Pendiente'}">${t.hecho?'✓':''}</span><div class="ted"><div>${esc(t.texto)}</div>${t.fecha?`<small class="muted">${fd(t.fecha)}</small>`:''}${!t.hecho&&t.fecha&&t.fecha<hy?' <span class="chip r">vencida</span>':''}</div></div>`).join('')}</div>`}).join('');
 }
 /* ---------- Escaleta ---------- */
 function lEsc(p){
@@ -30,13 +41,13 @@ function lEsc(p){
     const ps=DB.numeros.filter(x=>x.escena_id===e.id).sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>pistaHtml(x,(numerosDe(p).find(q=>q.id===x.id)||{}).n||'')).join('');
     const mic=elencoDe(e,'actua').map(x=>({m:String(microDe(x)).trim(),n:(personajesDe(p).find(q=>q.id===x.personaje_id)||{}).nombre||corto(actorDe(x,false))})).filter(x=>x.m).sort((a,b)=>(esMano(a.m)-esMano(b.m))||((+a.m.replace(/\D/g,'')||99)-(+b.m.replace(/\D/g,'')||99))).map(x=>`<div>${micChip(x.m)}${esc(x.n)}</div>`).join('');
     const tec=[e.luces?`<div><span class="mut">Luces:</span> ${esc(e.luces)}</div>`:'',e.efectos?`<div><span class="mut">Efectos:</span> ${esc(e.efectos)}</div>`:'',e.audio?`<div><span class="mut">Audio:</span> ${esc(e.audio)}</div>`:'',e.ambiente?`<div><span class="mut">Ambiente:</span> ${esc(e.ambiente)}</div>`:''].join('');
-    return s+`<tr><td style="width:17%"><b>${esc(nomEsc(e))}</b>${e.lugar?`<div class="mut">${esc(e.lugar)}</div>`:''}</td><td style="width:30%">${e.pie_entrada?`<div class="pie"><span class="mut">Entra:</span> ${esc(e.pie_entrada)}</div>`:''}${ps}${e.pie_salida?`<div class="pie"><span class="mut">Sale:</span> ${esc(e.pie_salida)}</div>`:''}</td><td style="width:22%">${tec}</td><td style="width:17%">${mic}${e.mic_mano?`<div class="mut">Mano: ${esc(e.mic_mano)}</div>`:''}</td><td style="width:12%">${exTxt(e,true)||''}</td><td style="width:10%" class="mut">${esc(e.notas||'')}</td></tr>`}).join('');
-  return imp('esc')+`<div class="card" style="overflow:auto"><table><thead><tr><th>Escena</th><th>Pies y pistas</th><th>Luces y sonido</th><th>Micros</th><th>Extras</th><th>Notas</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+    return s+`<tr><td style="width:17%"><b>${esc(nomEsc(e))}</b> ${chipDe(p,'escenas',e)}${e.lugar?`<div class="mut">${esc(e.lugar)}</div>`:''}</td><td style="width:30%">${e.pie_entrada?`<div class="pie"><span class="mut">Entra:</span> ${esc(e.pie_entrada)}</div>`:''}${ps}${e.pie_salida?`<div class="pie"><span class="mut">Sale:</span> ${esc(e.pie_salida)}</div>`:''}</td><td style="width:22%">${tec}</td><td style="width:17%">${mic}${e.mic_mano?`<div class="mut">Mano: ${esc(e.mic_mano)}</div>`:''}</td><td style="width:12%">${exTxt(e,true)||''}</td><td style="width:10%" class="mut">${esc(e.notas||'')}</td></tr>`}).join('');
+  return imp('esc')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Escena</th><th>Pies y pistas</th><th>Luces y sonido</th><th>Micros</th><th>Extras</th><th>Notas</th></tr></thead><tbody>${filas}</tbody></table></div>`;
 }
 /* ---------- Canciones ---------- */
 function lCan(p){
   const L=numerosDe(p);if(!L.length)return '<div class="card muted">Todavía no hay canciones.</div>';
-  return imp('can')+`<div class="card" style="overflow:auto"><table><thead><tr><th>Pista</th><th>Canción</th><th>Escena</th><th>Tipo</th><th>Cómo</th><th>Quién</th><th>Bailan o participan</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.enlace?` <a href="${esc(x.enlace)}" target="_blank" rel="noopener noreferrer">♪</a>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${esc(TIPO_N[x.tipo]||'')}</td><td>${esc(comoTxt(x))}${necesitaMic(x)?`<div class="mut">${esc(necesitaMic(x))}</div>`:''}</td><td>${esc([x.interpretes,cantaTxt(x,true)].filter(Boolean).join(' · '))}</td><td class="mut">${(x.bailarines||[]).map(id=>esc(nombreAl(alu(id)))).join(', ')}</td></tr>`}).join('')}</tbody></table></div>`;
+  return imp('can')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Pista</th><th>Canción</th><th>Escena</th><th>Tipo</th><th>Cómo</th><th>Quién</th><th>Bailan o participan</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.enlace?` <a href="${esc(x.enlace)}" target="_blank" rel="noopener noreferrer">♪</a>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${esc(TIPO_N[x.tipo]||'')}</td><td>${esc(comoTxt(x))}${necesitaMic(x)?`<div class="mut">${esc(necesitaMic(x))}</div>`:''}</td><td>${esc([x.interpretes,cantaTxt(x,true)].filter(Boolean).join(' · '))}</td><td class="mut">${(x.bailarines||[]).map(id=>esc(nombreAl(alu(id)))).join(', ')}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 /* ---------- Escenografía ---------- */
 function lObj(p){
@@ -54,8 +65,8 @@ const filasRep=p=>personajesDe(p).map(x=>({x,a:alu(x.alumno_id),s:alu(x.sustitut
 function lRep(p){
   const l=filasRep(p);if(!l.length)return '<div class="card muted">Todavía no hay reparto.</div>';
   const ex=extrasPorAlumno(p);
-  return imp('rep')+`<div class="card" style="overflow:auto"><table><thead><tr><th>Micro</th><th>Personaje</th><th>Rol</th><th>Peso</th><th>Interpreta</th><th>Sustituto/a</th></tr></thead><tbody>${l.map(({x,a,s})=>{const w=pesoPj(p,x.nombre);return `<tr><td style="width:60px">${micChip(x.micro)}</td><td><b>${esc(x.nombre)}</b></td><td><span class="chip">${esc(TIPO_PJ[tipoPj(p,x)]||'')}</span></td><td class="mut">${w===null?'':pctTxt(w)}</td><td>${esc(nombreAl(a)||'—')}</td><td class="mut">${esc(nombreAl(s))}</td></tr>`}).join('')}</tbody></table></div>`+
-  (ex.length?`<h3 style="margin:18px 0 6px">Extras</h3><div class="card" style="overflow:auto"><table><thead><tr><th>Escena</th><th>Extras</th></tr></thead><tbody>${escenasDe(p).filter(e=>nExtras(e)).map(e=>`<tr><td style="width:30%"><b>${esc(nomEsc(e))}</b> <span class="mut">· ${nExtras(e)}</span></td><td>${exTxt(e,true)}</td></tr>`).join('')}</tbody></table></div>`:'');
+  return imp('rep')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Micro</th><th>Personaje</th><th>Rol</th><th>Peso</th><th>Interpreta</th><th>Sustituto/a</th></tr></thead><tbody>${l.map(({x,a,s})=>{const w=pesoPj(p,x.nombre);return `<tr><td style="width:60px">${micChip(x.micro)}</td><td><b>${esc(x.nombre)}</b></td><td><span class="chip">${esc(TIPO_PJ[tipoPj(p,x)]||'')}</span></td><td class="mut">${w===null?'':pctTxt(w)}</td><td>${esc(nombreAl(a)||'—')}</td><td class="mut">${esc(nombreAl(s))}</td></tr>`}).join('')}</tbody></table></div>`+
+  (ex.length?`<h3 style="margin:18px 0 6px">Extras</h3><div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Escena</th><th>Extras</th></tr></thead><tbody>${escenasDe(p).filter(e=>nExtras(e)).map(e=>`<tr><td style="width:30%"><b>${esc(nomEsc(e))}</b> <span class="mut">· ${nExtras(e)}</span></td><td>${exTxt(e,true)}</td></tr>`).join('')}</tbody></table></div>`:'');
 }
 const extrasPorAlumno=p=>escenasDe(p).filter(e=>nExtras(e));
 /* ---------- Micros ---------- */
@@ -63,7 +74,7 @@ function lMic(p){
   const R=microsReales(p),cfg=R.cfg,cols=[];for(let i=1;i<=cfg.dia;i++)cols.push(String(i));for(let i=1;i<=cfg.mano;i++)cols.push('M'+i);
   if(!R.filas.some(f=>f.m.size))return '<div class="card muted">El plan de micros todavía no está hecho.</div>';
   const nm=x=>esc(x.personaje_id?(DB.personajes.find(q=>q.id===x.personaje_id)||{}).nombre:corto(alu(x.alumno_id)));
-  return imp('mic')+`<div class="card" style="overflow:auto"><table><thead><tr><th>Escena</th>${cols.map(c=>`<th>${micEtq(c)}</th>`).join('')}</tr></thead><tbody>${R.filas.map(f=>`<tr><td>${esc(nomEsc(f.e))}</td>${cols.map(c=>`<td>${f.m.has(c)?nm(f.m.get(c)):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return imp('mic')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Escena</th>${cols.map(c=>`<th>${micEtq(c)}</th>`).join('')}</tr></thead><tbody>${R.filas.map(f=>`<tr><td>${esc(nomEsc(f.e))}</td>${cols.map(c=>`<td>${f.m.has(c)?nm(f.m.get(c)):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 /* ---------- PDF de cada apartado ---------- */
 export function htmlLec(p,v){

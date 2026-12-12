@@ -2,7 +2,8 @@ import { DB, apDe, apVal, asgEvs, calcEval, calcFinal, calcVico, evCerrada, marc
 import { YO, GID, PUEDE_ROLES, alumnosDe, alumnosVis, cerrDia, esAdaptado, esc, fmt, grupoDe, gruposDe, hoy, misGrupos, modoAlumno, nAl, ordAl, pct, profDe, puedeFicha, rolesDe, view } from './datos.js';
 import { grupoSel, head, plegable, subsDe, subtabs } from './marco.js';
 import { DOW, IC, agenda, colorBtns, diasSinCerrar, evActual, evDeSeguro, evR, fd } from './hoy.js';
-import { detalleEv, incid, vStatsClase } from './fichas.js';
+import { detalleEv, incid } from './fichas.js';
+import { statsLink } from './estadisticas.js';
 export const pendientesVal=(p,e,gid)=>alumnosDe(p,gid).reduce((t,a)=>t+DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(e)&&!valEf(a.id,x.rol_id,e)).length,0);
 export function vFinEval(p){
   const e=view.evFin||evActual(p),gid=GID(),dsinc=diasSinCerrar(p,e),cerr=evCerrada(p,e,gid),als=alumnosDe(p,gid),idsG=new Set(als.map(a=>a.id)),r=reglas(p),pend=pendientesVal(p,e,gid),pm=DB.valoraciones.filter(v=>v.proyecto_id===p.id&&Number(v.evaluacion)===e&&idsG.has(v.alumno_id)&&pendMotivo(v)).length;
@@ -115,7 +116,7 @@ export function vRolesLista(p){
 /* ---------- pestañas con subpantallas: Alumnos y Evaluación ---------- */
 export function vAlumnosTab(p){
   const sub=view.sub;
-  const cuerpo=sub==='roles'?vRolesLista(p):vAlumnos(p)+plegable('stclase','Estadísticas de la clase',()=>vStatsClase(p));
+  const cuerpo=sub==='roles'?vRolesLista(p):statsLink('eval')+vAlumnos(p);
   return head(p)+subtabs(subsDe('alumnos',p),sub,'sub')+cuerpo;
 }
 export function vEvalTab(p){

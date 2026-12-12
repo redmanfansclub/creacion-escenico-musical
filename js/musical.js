@@ -8,6 +8,8 @@ import { evActual, fd, pendientes } from './hoy.js';
 import { pendTareas, tareasDe } from './evaluar.js';
 import { bajar, nombreArchivo } from './utiles.js';
 import { guionDe, vGuion } from './guion.js';
+import { statsLink } from './estadisticas.js';
+import { plan, planTxt } from './planifica.js';
 /* =====================================================================
    Pestaña «Musical»: portada con el estado de todo y las subpantallas de cada curso.
    1º Bachillerato lleva toda la producción; 4º ESO lo esencial.
@@ -22,6 +24,7 @@ export function alertas(p){
   if(!personajesDe(p).length)L.push({lvl:'y',txt:'Sin personajes: crea el reparto',tab:'mus',sub:'pj'});
   if(!guionDe(p))L.push({lvl:'y',txt:'Falta pegar el guion',tab:'mus',sub:'guion'});
   const pjs=personajesDe(p),sa=pjs.filter(x=>!x.alumno_id).length;if(pjs.length&&sa)L.push({lvl:'y',txt:pl(sa,'personaje')+' sin actor',tab:'mus',sub:'pj'});
+  {const R=plan(p);if(R.lvl==='r'||R.lvl==='y')L.push({lvl:R.lvl,txt:'Tiempo: '+planTxt(R),tab:'stats',sub:'musical'});if(R.viejas.length)L.push({lvl:'y',txt:pl(R.viejas.length,'escena o baile pulido')+' hace más de 3 semanas: ¿repasar?',tab:'stats',sub:'musical'})}
   if(esBach(p)){
     if(!tecnicosDe(p).length)L.push({lvl:'y',txt:'Sin técnicos: reparte los equipos A y B',tab:'mus',sub:'tec'});
     if(!DB.tramites.some(x=>x.proyecto_id===p.id))L.push({lvl:'y',txt:'Sin lista de trámites del Teatro Vico, SGAE y permisos',tab:'mus',sub:'tram'});
@@ -79,7 +82,7 @@ export function vMus(p){
   if(YO)return vLectura(p);
   const sub=view.sub,B=esBach(p);
   const wrap=h=>`<div class="colp">${h}</div>`;
-  const cuerpo=sub==='esc'?wrap(vEscaleta(p)):sub==='pj'?wrap(vPersonajes(p)):sub==='guion'?wrap(vGuion(p)):sub==='tec'?wrap(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?wrap(vCuentas(p))+plegable('stdinero','Estadísticas del dinero',()=>vDinero(p)):sub==='patro'&&B?wrap(vPatro(p)):sub==='tram'&&B?wrap(vTram(p)):sub==='doc'?wrap(vDocumentos(p)):vPortada(p);
+  const cuerpo=sub==='esc'?wrap(statsLink('musical')+vEscaleta(p)):sub==='pj'?wrap(statsLink('musical')+vPersonajes(p)):sub==='guion'?wrap(statsLink('musical')+vGuion(p)):sub==='tec'?wrap(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?wrap(statsLink('dinero')+vCuentas(p)):sub==='patro'&&B?wrap(vPatro(p)):sub==='tram'&&B?wrap(vTram(p)):sub==='doc'?wrap(vDocumentos(p)):vPortada(p);
   return head(p)+subtabs(subsDe('mus',p),sub,'sub')+cuerpo;
 }
 /* ---------- archivo de cursos anteriores (solo consulta) ---------- */

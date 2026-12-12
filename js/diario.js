@@ -16,6 +16,8 @@ export function trabajables(p){
     out.push({k:'e:'+e.id,t:'e',acto:e.acto||1,txt:nomEsc(e)});
     L.filter(x=>x.escena_id===e.id).forEach(x=>out.push({k:'b:'+x.id,t:'b',acto:e.acto||1,txt:tx(x),esc:etq(e)}))
   });
+  const ult=Math.max(1,...ss.map(e=>e.acto||1));
+  DB.pases.filter(q=>q.proyecto_id===p.id).sort((a,b)=>(a.orden||0)-(b.orden||0)).forEach(q=>out.push({k:'p:'+q.id,t:'p',acto:q.acto||ult,txt:q.nombre||'Pase'}));
   return out;
 }
 export const diaDe=(p,f)=>DB.diario.find(d=>d.proyecto_id===p.id&&d.fecha===f);
@@ -51,7 +53,7 @@ export const A_DIA={
   trabajoabre:el=>{const f=el.dataset.f;view.trabajo=view.trabajo===f?null:f;render()},
   trabajotog:async el=>{const p=P(),f=el.dataset.f,k=el.dataset.k,d=await asegura(p,f);if(!d)return;const s=new Set(d.items||[]);s.has(k)?s.delete(k):s.add(k);await upd('diario',d.id,{items:[...s]});render()},
   trabajodel:async el=>{const p=P(),d=diaDe(p,el.dataset.f);if(!d)return;if(!confirm('¿Borrar lo apuntado de ese día?'))return;view.trabajo=null;if(await del('diario',d.id))render()},
-  tam:()=>{const o=['p','m','g'],c=localStorage.getItem('cem_tam')||tamInicial(),n=o[(o.indexOf(c)+1)%3];localStorage.setItem('cem_tam',n);aplicaTam();toast(n==='p'?'Letra pequeña':n==='m'?'Letra normal':'Letra grande')}
+  tam:()=>{const n=tamAct()==='p'?'m':'p';localStorage.setItem('cem_tam',n);aplicaTam();toast(n==='p'?'Letra pequeña: se ve más en pantalla':'Letra normal')}
 };
 export const C_DIA={
   trabajonota:async el=>{const p=P(),d=await asegura(p,el.dataset.f);if(d)await upd('diario',d.id,{nota:el.value.trim()})}
@@ -61,6 +63,7 @@ export const F_DIA={
 };
 /* ---------- tamaño de la letra (pequeña, normal, grande) ---------- */
 export const tamInicial=()=>window.innerWidth<=560?'p':'m';
-export function aplicaTam(){const t=localStorage.getItem('cem_tam')||tamInicial();const h=document.documentElement;h.classList.remove('tam-p','tam-m','tam-g');h.classList.add('tam-'+t)}
+const tamAct=()=>{const t=localStorage.getItem('cem_tam')||tamInicial();return t==='p'?'p':'m'};   // la letra grande ya no existe
+export function aplicaTam(){const h=document.documentElement;h.classList.remove('tam-p','tam-m','tam-g');h.classList.add('tam-'+tamAct())}
 aplicaTam();
 export {subtabs};
