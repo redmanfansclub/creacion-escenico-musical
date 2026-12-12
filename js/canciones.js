@@ -3,7 +3,7 @@ import { set_YO, esc, ins, upd, del, toast, uid, view, P, ordAl, nomDe } from '.
 import { render } from './marco.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { urlSegura } from './produccion.js';
-import { simple, escenasDe, elencoDe, personajesDe, microDe, actorDe, corto, nomLargo, etq, nomEsc, microsCfg, microsOn, numerosDe, CSS_ESC } from './escaleta.js';
+import { simple, escenasDe, elencoDe, personajesDe, microDe, actorDe, corto, nomLargo, etq, nomEsc, microsCfg, microsOn, numerosDe, CSS_ESC, micEtq, micChip, esMano, pistaHtml, enfasis } from './escaleta.js';
 import { guionDe, parseGuion, pesoPj } from './guion.js';
 /* =====================================================================
    Canciones (una fila por aparición), plan de micros de diadema, dossier técnico
@@ -33,6 +33,7 @@ function cuerpoNum(p,x){
   const sc=escenasDe(p);
   return `<div class="esc-b"><div class="fg">${f('titulo','Título')}${f('version','Versión o parte','primera parte, en directo con Christine…')}<label>Cómo suena<select data-chg="numf" data-id="${x.id}" data-f="como">${sel(COMO,x.como||'')}</select></label><label>Tipo<select data-chg="numf" data-id="${x.id}" data-f="tipo">${sel(Object.entries(TIPO_N),x.tipo)}</select></label><label>Escena<select data-chg="numf" data-id="${x.id}" data-f="escena_id">${sc.map(e=>`<option value="${e.id}" ${e.id===x.escena_id?'selected':''}>${esc(nomEsc(e))}</option>`).join('')}</select></label></div>
   <div class="fg">${f('interpretes','Quién canta','Alexis, Ali…')}${f('audio','Audio o pista','Pista 4')}</div>
+  <label>Entra tras (la frase que oye el técnico)<textarea rows="2" data-chg="numf" data-id="${x.id}" data-f="entra" placeholder="Narradora 1 (Inés G.): «…sucia, ruidosa…»">${esc(x.entra||'')}</textarea></label>
   <div class="erow"><input class="itx" value="${esc(x.enlace||'')}" data-chg="numf" data-id="${x.id}" data-f="enlace" placeholder="Enlace a la canción (Drive, YouTube…)" aria-label="Enlace">${x.enlace?`<a class="btn sm gold" href="${esc(urlSegura(x.enlace))}" target="_blank" rel="noopener noreferrer">♪ Abrir</a>`:''}</div>
   <h4>${x.tipo==='baile'?'Quién baila':'Quién participa'} <small class="muted">· ${en.size} de ${al.length}</small></h4>
   <div class="row noprint" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="todos">Todos</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="a">Mitad A</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="b">Mitad B</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="prota">Protagonistas</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="escena">Los de la escena</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="nadie">Ninguno</button>${otros.length?`<select data-chg="numcopia" data-id="${x.id}" aria-label="Copiar de otro número"><option value="">Copiar de…</option>${otros.map(o=>`<option value="${o.id}">${o.n} · ${esc(o.titulo)}${o.version?' ('+esc(o.version)+')':''}</option>`).join('')}</select>`:''}</div>
@@ -91,31 +92,31 @@ const ultimo=e=>{const m=String(e.pie_salida||'').match(/^([^(:]+?)(?:\s*\([^)]*
 export function microsReales(p){
   const cfg=microsCfg(p),ss=escenasDe(p),filas=ss.map(e=>{const m=new Map(),dup=[];elencoDe(e,'actua').forEach(x=>{const v=String(microDe(x)).trim();if(!v)return;if(m.has(v))dup.push(v);else m.set(v,x)});return {e,m,dup}});
   const relevos=[];for(let i=1;i<filas.length;i++)filas[i].m.forEach((x,m)=>{const a=filas[i-1].m.get(m);if(a&&a.personaje_id!==x.personaje_id&&(a.personaje_id||x.personaje_id))relevos.push({micro:m,de:a.personaje_id,a:x.personaje_id,e:filas[i].e,ant:filas[i-1].e})});
-  const max=Math.max(0,...filas.map(f=>f.m.size)),fuera=[...new Set(filas.flatMap(f=>[...f.m.keys()].filter(k=>!(+k>=1&&+k<=cfg.dia))))];
+  const max=Math.max(0,...filas.map(f=>[...f.m.keys()].filter(k=>!esMano(k)).length)),fuera=[...new Set(filas.flatMap(f=>[...f.m.keys()].filter(k=>esMano(k)?!(+k.slice(1)>=1&&+k.slice(1)<=cfg.mano):!(+k>=1&&+k<=cfg.dia))))];
   return {cfg,filas,relevos,max,fuera};
 }
 export function vMicros(p){
   const cfg=microsCfg(p);
-  const sw=`<div class="card noprint"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="row" style="gap:8px"><input type="checkbox" data-chg="miccfg" data-f="on" ${cfg.on?'checked':''}> <b>Este musical usa micros</b></label>${cfg.on?`<label>Diademas (máx.)<input type="number" min="1" max="12" value="${cfg.dia}" data-chg="miccfg" data-f="dia" style="width:70px"></label><label>Micros de mano<input type="number" min="0" max="6" value="${cfg.mano}" data-chg="miccfg" data-f="mano" style="width:70px"></label>`:''}</div>${cfg.on?'':`<p class="muted" style="margin-top:8px">Apagados: la escaleta no muestra micros. Actívalos cuando haya teatro con sonido (por ejemplo, el Vico).</p>`}</div>`;
+  const sw=`<div class="card noprint"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="row" style="gap:8px"><input type="checkbox" data-chg="miccfg" data-f="on" ${cfg.on?'checked':''}> <b>Este musical usa micros</b></label>${cfg.on?`<label>Diademas D1… (máx.)<input type="number" min="1" max="12" value="${cfg.dia}" data-chg="miccfg" data-f="dia" style="width:70px"></label><label>Micros de mano M1…<input type="number" min="0" max="6" value="${cfg.mano}" data-chg="miccfg" data-f="mano" style="width:70px"></label>`:''}</div>${cfg.on?'':`<p class="muted" style="margin-top:8px">Apagados: la escaleta no muestra micros. Actívalos cuando haya teatro con sonido (por ejemplo, el Vico).</p>`}</div>`;
   if(!cfg.on)return sw;
   const R=microsReales(p),ss=R.filas;
   if(!ss.length)return sw+`<div class="card"><b>Todavía no hay escenas.</b></div>`;
-  const cols=[];for(let i=1;i<=cfg.dia;i++)cols.push(String(i));
+  const cols=[];for(let i=1;i<=cfg.dia;i++)cols.push(String(i));for(let i=1;i<=cfg.mano;i++)cols.push('M'+i);
   const nombre=x=>{const pj=x.personaje_id?DB.personajes.find(q=>q.id===x.personaje_id):null,a=alu(x.alumno_id);return esc(pj?pj.nombre:corto(a)||'?')};
-  const fijos=personajesDe(p).filter(x=>/^\d+$/.test(String(x.micro||'').trim()));
+  const fijos=personajesDe(p).filter(x=>/^(\d+|m\d+)$/i.test(String(x.micro||'').trim()));
   const hayPlan=ss.some(f=>f.m.size);
   const avis=[];ss.forEach(f=>{if(f.dup.length)avis.push(`${esc(nomEsc(f.e))}: micro repetido (${f.dup.map(esc).join(', ')})`)});
-  if(R.fuera.length)avis.push('Hay micros fuera del rango 1–'+cfg.dia+': '+R.fuera.map(esc).join(', '));
+  if(R.fuera.length)avis.push('Hay micros fuera de lo configurado (D1–D'+cfg.dia+', M1–M'+cfg.mano+'): '+R.fuera.map(m=>esc(micEtq(m))).join(', '));
   const guion=guionDe(p);
   ss.forEach(f=>{const g=escGuion(p,f.e);if(!g||!g.hablan)return;const pjs=personajesDe(p);const sinM=Object.entries(g.hablan).filter(([,v])=>v>=MINP).map(([n])=>pjPorNombre(pjs,n)).filter(x=>x&&!/narrador/i.test(x.nombre)&&x.tipo!=='extra').filter(x=>!elencoDe(f.e,'actua').some(r=>r.personaje_id===x.id&&String(microDe(r)).trim()));if(hayPlan&&sinM.length)avis.push(`${esc(nomEsc(f.e))}: habla sin micro ${sinM.map(x=>esc(x.nombre)).join(', ')}`)});
-  const tabla=`<div class="card" style="overflow:auto"><table class="micm"><thead><tr><th>Escena</th>${cols.map(c=>`<th>M${c}</th>`).join('')}<th>Mano</th></tr></thead><tbody>${ss.map(f=>`<tr><td><a href="#" class="lnk" data-act="micesc" data-id="${f.e.id}">${esc(nomEsc(f.e))}</a></td>${cols.map(c=>{const x=f.m.get(c);return `<td class="${x?'on':''}">${x?nombre(x):''}</td>`}).join('')}<td class="mut">${esc(f.e.mic_mano||'')}</td></tr>`).join('')}</tbody></table></div>`;
+  const tabla=`<div class="card" style="overflow:auto"><table class="micm"><thead><tr><th>Escena</th>${cols.map(c=>`<th>${micEtq(c)}</th>`).join('')}</tr></thead><tbody>${ss.map(f=>`<tr><td><a href="#" class="lnk" data-act="micesc" data-id="${f.e.id}">${esc(nomEsc(f.e))}</a></td>${cols.map(c=>{const x=f.m.get(c);return `<td class="${x?'on':''}">${x?nombre(x):''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
   return sw+`<div class="row noprint" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn gold" data-act="micplan">${hayPlan?'Volver a proponer el plan':'Proponer el plan de micros'}</button></div>
   <div class="muted" style="margin-bottom:10px">Los protagonistas llevan siempre el mismo número (lo fijas en <b>Reparto → Micro fijo</b>). Los demás cogen el micro libre de quien acaba de salir. Para ajustar a mano, abre la escena y cambia el micro de quien sale.</div>
   <div class="grid3" style="margin-bottom:12px"><div class="card" style="text-align:center;margin:0"><div class="big">${R.max}</div><div class="muted">diademas a la vez (máx. ${cfg.dia})</div></div><div class="card" style="text-align:center;margin:0"><div class="big">${R.relevos.length}</div><div class="muted">relevos</div></div><div class="card" style="text-align:center;margin:0"><div class="big">${cfg.mano}</div><div class="muted">micros de mano</div></div></div>
   ${avis.length?`<div class="card" style="border-color:#d9453f"><b>Avisos</b><ul style="margin:6px 0 0 18px">${avis.map(a=>`<li>${a}</li>`).join('')}</ul></div>`:''}
-  ${fijos.length?`<div class="sec-l"><span>Micros fijos</span><small>${fijos.length}</small></div><div class="card">${fijos.sort((a,b)=>(+a.micro)-(+b.micro)).map(x=>`<span class="chip y">M${esc(x.micro)} · ${esc(x.nombre)}</span> `).join('')}</div>`:''}
+  ${fijos.length?`<div class="sec-l"><span>Micros fijos</span><small>${fijos.length}</small></div><div class="card">${fijos.sort((a,b)=>(esMano(a.micro)-esMano(b.micro))||((+String(a.micro).replace(/\D/g,''))-(+String(b.micro).replace(/\D/g,'')))).map(x=>`<span class="chip y">${esc(micEtq(x.micro))} · ${esc(x.nombre)}</span> `).join('')}</div>`:''}
   ${tabla}
-  ${R.relevos.length?`<div class="sec-l"><span>Relevos</span><small>${R.relevos.length}</small></div><div class="card">${R.relevos.map(r=>`<div>M${esc(r.micro)}: <b>${esc(nPj(r.de))}</b> → <b>${esc(nPj(r.a))}</b> antes de ${esc(nomEsc(r.e))}${ultimo(r.ant)?`, mientras habla ${esc(ultimo(r.ant))}`:''}</div>`).join('')}</div>`:''}`;
+  ${R.relevos.length?`<div class="sec-l"><span>Relevos</span><small>${R.relevos.length}</small></div><div class="card">${R.relevos.map(r=>`<div>${esc(micEtq(r.micro))}: <b>${esc(nPj(r.de))}</b> → <b>${esc(nPj(r.a))}</b> antes de ${esc(nomEsc(r.e))}${ultimo(r.ant)?`, mientras habla ${esc(ultimo(r.ant))}`:''}</div>`).join('')}</div>`:''}`;
 }
 /* ---------- dossier técnico ---------- */
 export function htmlDossier(p){
@@ -123,22 +124,22 @@ export function htmlDossier(p){
   const dir=L.filter(x=>x.como==='directo').length,pb=L.filter(x=>x.como==='playback'||x.como==='pista').length,sd=L.filter(x=>!x.como).length;
   const humo=ss.filter(e=>/humo/i.test(e.efectos||'')).length,amb=ss.filter(e=>String(e.ambiente||'').trim()).length;
   const nec=[['Escenas',ss.filter(e=>e.cuenta!==false).length+(ss.some(e=>e.cuenta===false)?' (+ '+ss.filter(e=>e.cuenta===false).length+' breves sin numerar)':'')],['Canciones y números',L.length+' ('+L.filter(x=>x.tipo==='baile').length+' de baile, '+L.filter(x=>x.tipo==='vocal').length+' vocales)'],['Con pista o playback',pb],['En directo',dir]].concat(sd?[['Sin decidir',sd]]:[]);
-  if(cfg.on)nec.push(['Micros de diadema (a la vez)',R.max+' de '+cfg.dia],['Micros de mano',cfg.mano],['Relevos de micro',R.relevos.length]);
+  if(cfg.on)nec.push(['Diademas (D) a la vez',R.max+' de '+cfg.dia],['Micros de mano (M)',cfg.mano],['Relevos de micro',R.relevos.length]);
   nec.push(['Escenas con micro de ambiente',amb],['Escenas con máquina de humo',humo]);
   const resumen=`<h3>Resumen de necesidades</h3><table class="esct"><tbody>${nec.map(([k,v])=>`<tr><td class="lb">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</tbody></table>`;
   let acto=null;
   const esce=ss.map(e=>{
     let h='';if(acto!==null&&e.acto!==acto)h+=`<div class="descd">DESCANSO</div>`;if(e.acto!==acto){acto=e.acto;h+=`<h3>Acto ${acto===1?'I':acto===2?'II':acto}</h3>`}
-    const mics=cfg.on?elencoDe(e,'actua').map(x=>({m:String(microDe(x)).trim(),pj:x.personaje_id?nPj(x.personaje_id):corto(alu(x.alumno_id))})).filter(x=>x.m).sort((a,b)=>(+a.m||99)-(+b.m||99)).map(x=>`M${esc(x.m)} ${esc(x.pj)}`).join(' · '):'';
-    const cs=L.filter(x=>x.escena_id===e.id).map(x=>`<b>${x.n}</b> ${esc(x.titulo)}${x.version?' ('+esc(x.version)+')':''}${x.como?' · '+comoChip(x.como):''}`).join('<br>');
+    const mics=cfg.on?elencoDe(e,'actua').map(x=>({m:String(microDe(x)).trim(),pj:x.personaje_id?nPj(x.personaje_id):corto(alu(x.alumno_id))})).filter(x=>x.m).sort((a,b)=>(esMano(a.m)-esMano(b.m))||((+a.m.replace(/\D/g,'')||99)-(+b.m.replace(/\D/g,'')||99))).map(x=>`${micChip(x.m)}${esc(x.pj)}`).join(' '):'';
+    const cs=L.filter(x=>x.escena_id===e.id).map(x=>pistaHtml(x,x.n)).join('');
     const f=(k,v)=>v?`<tr><td class="lb">${k}</td><td>${v}</td></tr>`:'';
-    return h+`<div class="ev"><div class="evh"><span><span class="chip y">${esc(etq(e)||'·')}</span> ${esc(e.nombre)}</span><span class="mut">${esc(e.lugar||'')}</span></div><table class="esct"><tbody>${f('Entra con',lineas(e.pie_entrada))}${f('Música',cs)}${f('Audio',esc(e.audio))}${f('Luces',esc(e.luces))}${f('Efectos',esc(e.efectos))}${f('Micros',mics)}${f('Micro de mano',esc(e.mic_mano))}${f('Ambiente',esc(e.ambiente))}${f('Oscuro tras',lineas(e.pie_salida))}</tbody></table></div>`}).join('');
+    return h+`<div class="ev"><div class="evh"><span><span class="chip y">${esc(etq(e)||'·')}</span> ${esc(e.nombre)}</span><span class="mut">${esc(e.lugar||'')}</span></div><table class="esct"><tbody>${f('Entra con',lineas(e.pie_entrada))}${f('Pistas',cs)}${f('Audio',esc(e.audio))}${f('Luces',esc(e.luces))}${f('Efectos',esc(e.efectos))}${f('Micros',mics)}${f('Mano (nota)',esc(e.mic_mano))}${f('Ambiente',esc(e.ambiente))}${f('Oscuro tras',lineas(e.pie_salida))}</tbody></table></div>`}).join('');
   let pm='';
   if(cfg.on&&R.filas.some(f=>f.m.size)){
-    const cols=[];for(let i=1;i<=cfg.dia;i++)cols.push(String(i));
+    const cols=[];for(let i=1;i<=cfg.dia;i++)cols.push(String(i));for(let i=1;i<=cfg.mano;i++)cols.push('M'+i);
     const nm=x=>esc(x.personaje_id?nPj(x.personaje_id):corto(alu(x.alumno_id)));
-    pm=`<h3>Plan de micros</h3><table class="cue"><thead><tr><th>Escena</th>${cols.map(c=>`<th>M${c}</th>`).join('')}<th>Mano</th></tr></thead><tbody>${R.filas.map(f=>`<tr><td>${esc(nomEsc(f.e))}</td>${cols.map(c=>`<td>${f.m.has(c)?nm(f.m.get(c)):''}</td>`).join('')}<td>${esc(f.e.mic_mano||'')}</td></tr>`).join('')}</tbody></table>${R.relevos.length?`<h3>Relevos</h3>${R.relevos.map(r=>`<div>M${esc(r.micro)}: <b>${esc(nPj(r.de))}</b> → <b>${esc(nPj(r.a))}</b> antes de ${esc(nomEsc(r.e))}${ultimo(r.ant)?`, mientras habla ${esc(ultimo(r.ant))}`:''}</div>`).join('')}`:''}`}
-  const can=L.length?`<h3>Canciones</h3><table class="cue"><thead><tr><th style="width:6%">Nº</th><th>Título</th><th style="width:18%">Escena</th><th style="width:13%">Cómo</th><th style="width:20%">Quién</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.enlace?`<div class="mut">${esc(urlSegura(x.enlace))}</div>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${comoChip(x.como)||'<span class="mut">—</span>'}</td><td>${esc(x.interpretes||'')}</td></tr>`}).join('')}</tbody></table>`:'';
+    pm=`<h3>Plan de micros</h3><table class="cue"><thead><tr><th>Escena</th>${cols.map(c=>`<th>${micEtq(c)}</th>`).join('')}</tr></thead><tbody>${R.filas.map(f=>`<tr><td>${esc(nomEsc(f.e))}</td>${cols.map(c=>`<td>${f.m.has(c)?nm(f.m.get(c)):''}</td>`).join('')}</tr>`).join('')}</tbody></table>${R.relevos.length?`<h3>Relevos</h3>${R.relevos.map(r=>`<div>${esc(micEtq(r.micro))}: <b>${esc(nPj(r.de))}</b> → <b>${esc(nPj(r.a))}</b> antes de ${esc(nomEsc(r.e))}${ultimo(r.ant)?`, mientras habla ${esc(ultimo(r.ant))}`:''}</div>`).join('')}`:''}`}
+  const can=L.length?`<h3>Canciones</h3><table class="cue"><thead><tr><th style="width:6%">Pista</th><th>Título y entrada</th><th style="width:16%">Escena</th><th style="width:12%">Cómo</th><th style="width:18%">Quién</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.entra?`<div class="pie"><span class="mut">entra tras:</span> ${enfasis(x.entra)}</div>`:''}${x.enlace?`<div class="mut">${esc(urlSegura(x.enlace))}</div>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${comoChip(x.como)||'<span class="mut">—</span>'}</td><td>${esc(x.interpretes||'')}</td></tr>`}).join('')}</tbody></table>`:'';
   return pdfHdr('Dossier técnico de sonido y luces',`${esc(p.nombre)} · ${cursoTxt(p)}`)+resumen+esce+pm+can+`<style>${CSS_ESC}.descd{background:#dcb45f;color:#2b1620;font-weight:700;letter-spacing:.2em;text-align:center;padding:4px;margin:10px 0}.micm{width:100%;border-collapse:collapse}.micm td,.micm th{border:1px solid #d8c9b6;padding:4px 6px;font-size:.85em}.micm td.on{background:#f6e6c4;font-weight:600}</style>`;
 }
 /* ---------- actualizar desde el guion ---------- */
@@ -168,18 +169,19 @@ export async function sincroniza(p,datos){
   const aparte=escenasDe(p).filter(x=>!par.some(o=>o.e&&o.e.id===x.id));let ord=orden;
   for(const x of aparte){ord++;if(x.orden!==ord)await upd('escenas',x.id,{orden:ord})}
   // canciones: se crean las que faltan, sin tocar las que ya has editado
-  const filas=[];
+  const filas=[],pendE=[];
   for(const o of par){
     const e=o.e,ya=DB.numeros.filter(x=>x.escena_id===e.id),claves=new Set(ya.map(x=>norm(x.titulo)+'|'+norm(x.version)));
     let ord2=Math.max(0,...ya.map(x=>x.orden||0));
     const lista=o.g.nums||[];
-    lista.forEach(c=>{const kk=norm(c.titulo)+'|'+norm(c.version);if(claves.has(kk))return;claves.add(kk);
-      filas.push({id:uid(),proyecto_id:p.id,escena_id:e.id,orden:++ord2,titulo:c.titulo,version:c.version||'',como:c.como||'',tipo:c.tipo||'baile',interpretes:c.interp||'',enlace:lista.length===1&&!ya.length?(e.cancion_url||''):'',audio:'',notas:'',bailarines:[]})});
+    lista.forEach(c=>{const kk=norm(c.titulo)+'|'+norm(c.version);const ex=ya.find(q=>norm(q.titulo)+'|'+norm(q.version)===kk);if(ex&&!String(ex.entra||'').trim()&&c.entra)pendE.push([ex.id,c.entra]);if(claves.has(kk))return;claves.add(kk);
+      filas.push({id:uid(),proyecto_id:p.id,escena_id:e.id,orden:++ord2,titulo:c.titulo,version:c.version||'',como:c.como||'',tipo:c.tipo||'baile',interpretes:c.interp||'',entra:c.entra||'',enlace:lista.length===1&&!ya.length?(e.cancion_url||''):'',audio:'',notas:'',bailarines:[]})});
     if(!lista.length&&!ya.length&&!filas.some(f=>f.escena_id===e.id)&&String(e.baile_nombre||'').trim())
-      filas.push({id:uid(),proyecto_id:p.id,escena_id:e.id,orden:1,titulo:e.baile_nombre.trim(),version:'',como:'',tipo:'baile',interpretes:'',enlace:e.cancion_url||'',audio:'',notas:'',bailarines:[]});
+      filas.push({id:uid(),proyecto_id:p.id,escena_id:e.id,orden:1,titulo:e.baile_nombre.trim(),version:'',como:'',tipo:'baile',interpretes:'',entra:'',enlace:e.cancion_url||'',audio:'',notas:'',bailarines:[]});
   }
+  for(const [id,en] of pendE)await upd('numeros',id,{entra:en});
   if(filas.length&&!(await ins('numeros',filas)))return null;
-  return {creadas,cambiadas,canciones:filas.length};
+  return {creadas,cambiadas,canciones:filas.length+pendE.length};
 }
 /* ---------- acciones ---------- */
 const guarda=async(p,patch)=>upd('proyectos',p.id,{reglas:{...(p.reglas||{}),micros:{...microsCfg(p),...patch}}});
@@ -201,7 +203,7 @@ export const A_CAN={
     if(!r.plan.some(x=>x.w.size)){toast('Para proponer el plan hace falta el guion con sus personajes. Pega el guion y crea los personajes primero.');return}
     if(!confirm('Voy a rellenar el micro de quien habla en cada escena'+(r.proponeFijos?' y a fijar el micro de los protagonistas':'')+'. Lo que hayas puesto a mano en esas escenas se sustituye. ¿Seguimos?'))return;
     if(r.proponeFijos)for(const [id,m] of r.fijos)await upd('personajes',id,{micro:m});
-    const nuevos=[];let cambios=0;
+    const nuevos=[],ss0=escenasDe(p);let cambios=0;
     for(const {e,m,w} of r.plan){
       const filas=elencoDe(e,'actua');let o=Math.max(0,...filas.map(x=>x.orden||0));
       const poner=new Map();m.forEach((id,mic)=>poner.set(id,mic));
@@ -212,6 +214,11 @@ export const A_CAN={
         else nuevos.push({id:uid(),proyecto_id:e.proyecto_id,escena_id:e.id,tipo:'actua',personaje_id:id,alumno_id:null,micro:val,nota:'',orden:++o});
       }
     }
+    // narradores: micro de mano fijo (M1, M2…) y su fila en cada escena donde hablan
+    const narr=personajesDe(p).filter(x=>/narrador/i.test(x.nombre)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es')),nm=microsCfg(p).mano,pjs=personajesDe(p);
+    for(let i=0;i<narr.length&&i<nm;i++){if(!String(narr[i].micro||'').trim())await upd('personajes',narr[i].id,{micro:'M'+(i+1)});
+      for(const e of ss0){const g=escGuion(p,e);if(!g||!g.hablan)continue;const w=Object.entries(g.hablan).filter(([n])=>(pjPorNombre(pjs,n)||{}).id===narr[i].id).reduce((t,[,v])=>t+v,0);
+        if(w>=MINP&&!elencoDe(e,'actua').some(q=>q.personaje_id===narr[i].id)&&!nuevos.some(q=>q.escena_id===e.id&&q.personaje_id===narr[i].id))nuevos.push({id:uid(),proyecto_id:e.proyecto_id,escena_id:e.id,tipo:'actua',personaje_id:narr[i].id,alumno_id:null,micro:'',nota:'',orden:99})}}
     if(nuevos.length)await ins('elenco',nuevos);
     toast('Plan propuesto: '+nuevos.length+' apariciones añadidas'+(r.relevos.length?' y '+r.relevos.length+' relevos':'')+(r.avisos.length?'. Hay '+r.avisos.length+' aviso(s)':''));render()},
   pdfdossier:()=>{const p=P();pdfDoc('Dossier técnico - '+p.nombre,htmlDossier(p))},

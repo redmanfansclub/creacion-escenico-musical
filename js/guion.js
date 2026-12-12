@@ -96,13 +96,20 @@ export function parseGuion(texto){
   });
   return {v:3,generado:new Date().toISOString(),escenas:out};
 }
+/* Frase tras la que entra la pista: quién la dice y cómo acaba */
+function preDe(b,h){
+  if(!b)return '';
+  if(b.t==='h')return quien(b)+': «'+frase(b.x)+'»';
+  if(h){const t=String(b.x||'').replace(/\s+/g,' ').replace(/^\(|\)$/g,'').trim();return quien(h)+': «'+frase(h.x)+'» y luego la acción: '+(t.length>70?t.slice(0,68)+'…':t)}
+  const t=String(b.x||'').replace(/\s+/g,' ').trim();return 'Acción: '+(t.length>140?t.slice(0,138)+'…':t);
+}
 /* Números musicales de una escena: cada «♪ NÚMERO MUSICAL: …» con su acción escénica */
 function numerosDeEscena(e){
-  const L=[];let cur=null;
+  const L=[];let cur=null,ult=null,ultH=null;
   e.bloques.forEach(b=>{
-    if(b.t==='m'&&/^♪\s*N[ÚU]MERO MUSICAL/i.test(b.x)){cur={x:b.x.replace(/^♪\s*N[ÚU]MERO MUSICAL:?\s*/i,'')};L.push(cur)}
+    if(b.t==='m'&&/^♪\s*N[ÚU]MERO MUSICAL/i.test(b.x)){cur={x:b.x.replace(/^♪\s*N[ÚU]MERO MUSICAL:?\s*/i,''),pre:ult,preH:ultH};L.push(cur)}
     else if(b.t==='m'&&cur){cur.x+=' '+b.x}
-    else cur=null});
+    else{cur=null;if(b.t==='h'||b.t==='a')ult=b;if(b.t==='h')ultH=b}});
   return L.map(n=>{
     const x=n.x.replace(/\s+/g,' ').trim();
     const iI=x.search(/\s(Intérpretes?|Interpretada|Acción escénica|Inicio:|Versión)\b/);
@@ -116,7 +123,7 @@ function numerosDeEscena(e){
     const cab2=(x.slice(0,iI<0?0:iI)+' '+(mi?mi[1]:'')).toLowerCase();
     const como=/en directo/.test(cab2)?'directo':/playback/.test(cab2)?'playback':/instrumental|pista/.test(cab2)?'pista':/a cappella/.test(cab2)?'acapella':'';
     const tipo=GRUPO.test(interp)?'baile':'vocal';
-    return {titulo:tit.replace(/[.\s]+$/,''),version:ver.slice(0,60),como,tipo,interp,accion:(x.match(/Acción escénica[^:]*:\s*(.*)$/i)||['',''])[1].slice(0,600)};
+    return {titulo:tit.replace(/[.\s]+$/,''),version:ver.slice(0,60),como,tipo,interp,entra:preDe(n.pre,n.preH),accion:(x.match(/Acción escénica[^:]*:\s*(.*)$/i)||['',''])[1].slice(0,600)};
   });
 }
 const VER=3,MEMO_G=new Map();

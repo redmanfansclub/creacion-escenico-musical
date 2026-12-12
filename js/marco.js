@@ -42,7 +42,7 @@ export function subsDe(tab,p){
   if(tab==='mus'&&p&&!YO)return esBach(p)?[['por','Portada'],['esc','Escaleta'],['pj','Reparto'],['guion','Guion'],['tec','Técnicos'],['cuentas','Cuentas'],['patro','Patrocinadores'],['tram','Trámites'],['doc','Documentos']]:[['por','Portada'],['esc','Escaleta'],['pj','Reparto'],['guion','Guion'],['tec','Técnicos en el Vico'],['doc','Documentos']];
   return [];
 }
-export const tabsDe=p=>{if(!p)return [];const base=[['dia','Día a día'],['alumnos','Alumnos'],['mus','Musical'],['eval','Evaluación']];return YO?base.filter(([k])=>k!=='mus'||DB.enlaces.some(e=>e.proyecto_id===p.id&&e.visible)):base};
+export const tabsDe=p=>{if(!p)return [];const base=[['dia','Día a día'],['alumnos','Alumnos'],['mus','Musical'],['eval','Evaluación']];return base};
 // Nube de sincronización: verde = todo guardado, ámbar = pendiente, gris = sin conexión
 const NUBE=(est)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.5a4.6 4.6 0 0 1-.7-9.15A6 6 0 0 1 18 9.2a4.65 4.65 0 0 1-.6 9.3z"/>${est==='ok'?'<path d="M9.4 13.4l2.1 2.1 3.6-3.9"/>':est==='off'?'<path d="M5 4.5l14 15"/>':'<path d="M12 16.5v-5M9.8 13.6L12 11.4l2.2 2.2"/>'}</svg>`;
 export function pintaBarra(){
@@ -50,7 +50,7 @@ export function pintaBarra(){
   const ic=`<button class="sync" data-act="sync" aria-live="polite"></button>${p?`<button class="ico" data-act="buscar" aria-label="Buscar alumno" title="Buscar alumno (⌘K)">${IC.lupa}</button>`:''}<button class="ico" data-act="tam" aria-label="Tamaño de letra" title="Tamaño de letra"><b style="font-size:13px;letter-spacing:-.02em">A<span style="font-size:10px">a</span></b></button><button class="ico" data-act="tema" aria-label="Cambiar entre modo claro y oscuro" title="${claro?'Pasar a modo oscuro':'Pasar a modo claro'}">${claro?MOON:SUN}</button>${p&&!YO?`<button class="ico ${view.tab==='conf'?'on':''}" data-act="tab" data-v="conf" aria-label="Configuración y ajustes" title="Configuración y ajustes">${TI.eng}</button>`:''}`;
   const resto=YO?[]:[['otros','Musicales de otros cursos','archivo'],['conf-profes','Enlaces para compañeros','compas'],['home','Mis musicales y nuevo musical','home']];
   const enMas=['home','otros'].includes(view.tab)||(view.tab==='conf'&&view.conf==='profes'&&view.viaMas);
-  let t=`<div class="curtain noprint"><button class="volver" data-act="volver" aria-label="Volver a la pantalla anterior" title="Volver a la pantalla anterior" hidden>${TI.atras}</button><div class="brand">${EMB()}<div class="bt"><b>Creación Escénico-Musical</b><small>IES Infanta Elena · Departamento de Música</small><i class="by">by Manuel Esteve · v7.10.0</i></div></div>
+  let t=`<div class="curtain noprint"><button class="volver" data-act="volver" aria-label="Volver a la pantalla anterior" title="Volver a la pantalla anterior" hidden>${TI.atras}</button><div class="brand">${EMB()}<div class="bt"><b>Creación Escénico-Musical</b><small>IES Infanta Elena · Departamento de Música</small><i class="by">by Manuel Esteve · v7.11.0</i></div></div>
   <nav class="nav" aria-label="Secciones">${tabs.map(([k,l])=>`<button class="${view.tab===k?'on':''}" data-act="tab" data-v="${k}">${l}</button>`).join('')}${resto.length?`<button class="${view.mas||enMas?'on':''}" data-act="mas" aria-haspopup="dialog">Más ▾</button>`:''}
   ${ic}${YO?`<span class="chip" style="align-self:center;margin-left:6px">${esc(YO.nombre)} · ${YO.tipo==='apoyo'?'apoyo de lengua':'profesor/a de música'}</span>`:''}</nav><div class="curtain-ic">${ic}</div></div>`;
   document.body.classList.toggle('sb',!!p);
@@ -58,7 +58,7 @@ export function pintaBarra(){
     const act=DB.proyectos.filter(x=>x.estado==='activo'||x.id===p.id);
     t+=`<div class="musbar noprint"><div class="msel" role="group" aria-label="Musical">${YO?`<span class="mp on">${esc(p.nombre)}<i>${cursoT(p.curso)}</i></span>`:act.map(x=>`<button class="mp ${x.id===p.id?'on':''}" data-act="selmus" data-id="${x.id}" aria-pressed="${x.id===p.id}">${esc(x.nombre)}<i>${cursoT(x.curso)}</i></button>`).join('')+`<button class="mp nuevo" data-act="ir" data-tab="home" aria-label="Nuevo musical" title="Nuevo musical">＋</button>`}</div></div>`;
     const masFijo=YO?'':`<div class="sb-mas">${resto.map(([k,l,i])=>`<button class="${view.tab===k?'on':''}" ${k==='conf-profes'?'data-act="ir" data-tab="conf" data-conf="profes"':`data-act="ir" data-tab="${k}"`}>${TI[i]}<span>${l}</span></button>`).join('')}<button data-act="copiaseg" data-all="1">${TI.copia}<span>Copia de seguridad</span></button><button data-act="logout">${TI.salir}<span>Salir</span></button></div>`;
-    t+=`<nav class="tabbar noprint" aria-label="Secciones"><div class="sb-brand"><i class="sb-rail"></i><div class="sb-cuerpo"><i class="sb-pl"></i><div class="sb-ct">${EMB('style="width:70px;height:52px"')}<b>Creación Escénico-Musical</b><small>IES Infanta Elena</small><em>by Manuel Esteve · v7.10.0</em></div><i class="sb-pl d"></i></div><i class="sb-dob"></i></div>${tabs.map(([k,l])=>`<button class="${view.tab===k&&!view.mas?'on':''}" data-act="tab" data-v="${k}">${TI[k]}<span>${l==='Evaluación'?'Evaluar':l==='Día a día'?'Día a día':l}</span></button>`).join('')}${resto.length?`<button class="masb ${view.mas||enMas?'on':''}" data-act="mas" aria-haspopup="dialog">${TI.mas}<span>Más</span></button>`:''}${masFijo}</nav>`;
+    t+=`<nav class="tabbar noprint" aria-label="Secciones"><div class="sb-brand"><i class="sb-rail"></i><div class="sb-cuerpo"><i class="sb-pl"></i><div class="sb-ct">${EMB('style="width:70px;height:52px"')}<b>Creación Escénico-Musical</b><small>IES Infanta Elena</small><em>by Manuel Esteve · v7.11.0</em></div><i class="sb-pl d"></i></div><i class="sb-dob"></i></div>${tabs.map(([k,l])=>`<button class="${view.tab===k&&!view.mas?'on':''}" data-act="tab" data-v="${k}">${TI[k]}<span>${l==='Evaluación'?'Evaluar':l==='Día a día'?'Día a día':l}</span></button>`).join('')}${resto.length?`<button class="masb ${view.mas||enMas?'on':''}" data-act="mas" aria-haspopup="dialog">${TI.mas}<span>Más</span></button>`:''}${masFijo}</nav>`;
   }
   if(view.mas&&!YO)t+=`<div class="ov noprint" data-act="mas"></div><div class="hoja-abajo noprint" role="dialog" aria-label="Más"><i class="asa"></i>${resto.map(([k,l,i])=>`<button class="${view.tab===k?'on':''}" ${k==='conf-profes'?'data-act="ir" data-tab="conf" data-conf="profes"':`data-act="ir" data-tab="${k}"`} ${!p&&k!=='home'&&k!=='conf-profes'?'':''}>${TI[i]}<span>${l}</span></button>`).join('')}<button data-act="copiaseg" data-all="1">${TI.copia}<span>Copia de seguridad</span></button><button data-act="logout">${TI.salir}<span>Salir</span></button></div>`;
   if(!YO&&p&&!view.mas){const q=esBach(p)?[['mus','cuentas','Apuntar un gasto'],['mus','esc','Nueva escena'],['alumnos','lista','Ver alumnado']]:[['mus','esc','Nueva escena'],['eval','act','Actuaciones'],['alumnos','lista','Ver alumnado']];
@@ -71,7 +71,7 @@ export function render(){
   const LEG={esc:['mus','esc'],prod:['mus','tram'],archivo:['otros',null],stats:['alumnos','lista']};
   if(LEG[view.tab]){const [t,s2]=LEG[view.tab];view.tab=t;if(s2)view.sub=s2}
   if(view.tab!=='home'&&view.tab!=='otros'&&!p)view.tab='home';
-  if(YO&&(['home','conf','otros'].includes(view.tab)||(view.tab==='mus'&&!DB.enlaces.some(e=>e.visible))))view.tab='dia';
+  if(YO&&['home','conf','otros'].includes(view.tab))view.tab='dia';
   if(p&&SUB0[view.tab]&&view.tab!=='dia'&&!(subsDe(view.tab,p).some(([k])=>k===view.sub)))view.sub=SUB0[view.tab];
   if(view.tab==='dia'&&(YO||view.sub!=='diario'))view.sub='hoy';
   if(view.tab==='home')h=vHome();
@@ -81,7 +81,7 @@ export function render(){
   else if(view.tab==='alumnos')h=view.aid?vFicha(p)+vFaltas(p)+vMotivosFicha(p)+vNotas(p):vAlumnosTab(p);
   else if(view.tab==='eval')h=view.aid?vFicha(p)+vFaltas(p)+vMotivosFicha(p)+vNotas(p):vEvalTab(p);
   else if(view.tab==='conf')h=vConf(p);
-  if(view.vercomo&&YO)h=`<div class="vercomo noprint"><span>Estás viendo la app como <b>${esc(YO.nombre)}</b>. Lo que toques queda guardado de verdad.</span><button class="btn sm gold" data-act="vercomoSalir">Volver a mi vista</button></div>`+h;
+  if(view.vercomo&&YO)h=`<div class="vercomo noprint"><button class="vc-back" data-act="vercomoSalir" aria-label="Volver a mi vista">${TI.atras}Volver a mi vista</button><span>Estás viendo la app como <b>${esc(YO.nombre)}</b>. Lo que toques queda guardado de verdad.</span></div>`+h;
   h+=overlays(p);const pr=document.querySelector('.panel-roles'),pst=pr?pr.scrollTop:0;
   $('#app').innerHTML=h;window.scrollTo(0,y);const np=document.querySelector('.panel-roles');if(np)np.scrollTop=pst;
   if(view.buscar){const q=$('#qalumno');if(q){q.focus();pintaBuscar(q.value)}}

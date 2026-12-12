@@ -1,3 +1,4 @@
+import { vLectura } from './lectura.js';
 import { DB, calcFinal, reglas } from './calculo.js';
 import { P, YO, alumnosDe, del, esc, fmt, hoy, ins, nAl, nomDe, num, numDe, toast, uid, upd, view } from './datos.js';
 import { head, plegable, render, subsDe, subtabs, esBach, volver } from './marco.js';
@@ -75,7 +76,7 @@ function vPortada(p){
 /* ---------- pestaña Musical ---------- */
 export function vDocumentos(p){return driveCard(p)+vDocs(p)+`<h3 style="font-size:20px;margin:22px 0 8px">Enlaces</h3>`+vEnlaces(p)}
 export function vMus(p){
-  if(YO)return vProd(p);
+  if(YO)return vLectura(p);
   const sub=view.sub,B=esBach(p);
   const wrap=h=>`<div class="colp">${h}</div>`;
   const cuerpo=sub==='esc'?wrap(vEscaleta(p)):sub==='pj'?wrap(vPersonajes(p)):sub==='guion'?wrap(vGuion(p)):sub==='tec'?wrap(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?wrap(vCuentas(p))+plegable('stdinero','Estadísticas del dinero',()=>vDinero(p)):sub==='patro'&&B?wrap(vPatro(p)):sub==='tram'&&B?wrap(vTram(p)):sub==='doc'?wrap(vDocumentos(p)):vPortada(p);
