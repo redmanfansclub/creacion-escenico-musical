@@ -2,7 +2,7 @@ import { DB } from './calculo.js';
 import { esc, view, P, puedeFicha, ordAl } from './datos.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { head, subtabs } from './marco.js';
-import { escenasDe, etq, nomEsc, corto, nomLargo, elencoDe, personajesDe, microDe, actorDe, microsCfg, numerosDe, micChip, micEtq, esMano, pistaHtml, CSS_ESC, itemsDe, comoTxt, cantaTxt, necesitaMic, pctTxt, TIPO_PJ, extrasDe, exTxt, nExtras } from './escaleta.js';
+import { escenasDe, etq, nomEsc, corto, nomLargo, elencoDe, personajesDe, microDe, actorDe, microsCfg, numerosDe, micChip, micEtq, esMano, pistaHtml, CSS_ESC, itemsDe, comoTxt, cantaTxt, necesitaMic, pctTxt, TIPO_PJ, tipoPj, extrasDe, exTxt, nExtras } from './escaleta.js';
 import { pesoPj } from './guion.js';
 import { objetosDe, objDe, segObj } from './escenografia.js';
 import { microsReales } from './canciones.js';
@@ -54,7 +54,7 @@ const filasRep=p=>personajesDe(p).map(x=>({x,a:alu(x.alumno_id),s:alu(x.sustitut
 function lRep(p){
   const l=filasRep(p);if(!l.length)return '<div class="card muted">Todavía no hay reparto.</div>';
   const ex=extrasPorAlumno(p);
-  return imp('rep')+`<div class="card" style="overflow:auto"><table><thead><tr><th>Micro</th><th>Personaje</th><th>Interpreta</th><th>Sustituto/a</th></tr></thead><tbody>${l.map(({x,a,s})=>{const w=pesoPj(p,x.nombre);return `<tr><td style="width:60px">${micChip(x.micro)}</td><td><b>${esc(x.nombre)}</b> <span class="chip">${esc(TIPO_PJ[x.tipo]||'')}</span>${w===null?'':` <small class="mut">(${pctTxt(w)})</small>`}</td><td>${esc(nombreAl(a)||'—')}</td><td class="mut">${esc(nombreAl(s))}</td></tr>`}).join('')}</tbody></table></div>`+
+  return imp('rep')+`<div class="card" style="overflow:auto"><table><thead><tr><th>Micro</th><th>Personaje</th><th>Rol</th><th>Peso</th><th>Interpreta</th><th>Sustituto/a</th></tr></thead><tbody>${l.map(({x,a,s})=>{const w=pesoPj(p,x.nombre);return `<tr><td style="width:60px">${micChip(x.micro)}</td><td><b>${esc(x.nombre)}</b></td><td><span class="chip">${esc(TIPO_PJ[tipoPj(p,x)]||'')}</span></td><td class="mut">${w===null?'':pctTxt(w)}</td><td>${esc(nombreAl(a)||'—')}</td><td class="mut">${esc(nombreAl(s))}</td></tr>`}).join('')}</tbody></table></div>`+
   (ex.length?`<h3 style="margin:18px 0 6px">Extras</h3><div class="card" style="overflow:auto"><table><thead><tr><th>Escena</th><th>Extras</th></tr></thead><tbody>${escenasDe(p).filter(e=>nExtras(e)).map(e=>`<tr><td style="width:30%"><b>${esc(nomEsc(e))}</b> <span class="mut">· ${nExtras(e)}</span></td><td>${exTxt(e,true)}</td></tr>`).join('')}</tbody></table></div>`:'');
 }
 const extrasPorAlumno=p=>escenasDe(p).filter(e=>nExtras(e));
@@ -70,7 +70,7 @@ export function htmlLec(p,v){
   const t=`${esc(p.nombre)} · ${cursoTxt(p)}`,st=`<style>${CSS_ESC}</style>`;
   const tabla=(cab,filas)=>`<table class="cue" style="margin-top:12px"><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   if(v==='can')return pdfHdr('Canciones',t)+tabla(['Pista','Canción','Escena','Cómo','Quién','Bailan o participan'],numerosDe(p).map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return [`<b>${x.n}</b>`,esc(x.titulo)+(x.version?' ('+esc(x.version)+')':''),esc(e?etq(e)||e.nombre:''),esc(comoTxt(x)),esc([x.interpretes,cantaTxt(x)].filter(Boolean).join(' · ')),(x.bailarines||[]).map(id=>esc(nombreCorto(alu(id)))).join(', ')]}))+st;
-  if(v==='rep')return pdfHdr('Reparto',t)+tabla(['Micro','Personaje','Interpreta','Sustituto/a'],filasRep(p).map(({x,a,s})=>{const w=pesoPj(p,x.nombre);return [micChip(x.micro),`<b>${esc(x.nombre)}</b> (${esc(TIPO_PJ[x.tipo]||'')}${w===null?'':', '+pctTxt(w)})`,esc(nombreCorto(a)||'—'),esc(nombreCorto(s))]}))+(extrasPorAlumno(p).length?'<h3>Extras</h3>'+tabla(['Escena','Extras'],escenasDe(p).filter(e=>nExtras(e)).map(e=>[esc(nomEsc(e)),exTxt(e)])):'')+st;
+  if(v==='rep')return pdfHdr('Reparto',t)+tabla(['Micro','Personaje','Rol','Peso','Interpreta','Sustituto/a'],filasRep(p).map(({x,a,s})=>{const w=pesoPj(p,x.nombre);return [micChip(x.micro),`<b>${esc(x.nombre)}</b>`,esc(TIPO_PJ[tipoPj(p,x)]||''),w===null?'':pctTxt(w),esc(nombreCorto(a)||'—'),esc(nombreCorto(s))]}))+(extrasPorAlumno(p).length?'<h3>Extras</h3>'+tabla(['Escena','Extras'],escenasDe(p).filter(e=>nExtras(e)).map(e=>[esc(nomEsc(e)),exTxt(e)])):'')+st;
   if(v==='mic'){const R=microsReales(p),cfg=R.cfg,cols=[];for(let i=1;i<=cfg.dia;i++)cols.push(String(i));for(let i=1;i<=cfg.mano;i++)cols.push('M'+i);const nm=x=>esc(x.personaje_id?(DB.personajes.find(q=>q.id===x.personaje_id)||{}).nombre:corto(alu(x.alumno_id)));
     return pdfHdr('Plan de micros',t)+tabla(['Escena'].concat(cols.map(micEtq)),R.filas.map(f=>[esc(nomEsc(f.e))].concat(cols.map(c=>f.m.has(c)?nm(f.m.get(c)):''))))+st}
   return '';

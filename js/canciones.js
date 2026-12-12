@@ -3,7 +3,7 @@ import { set_YO, esc, ins, upd, del, toast, uid, view, P, ordAl, nomDe } from '.
 import { render } from './marco.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { urlSegura } from './produccion.js';
-import { simple, escenasDe, elencoDe, personajesDe, microDe, actorDe, corto, nomLargo, etq, nomEsc, microsCfg, microsOn, numerosDe, CSS_ESC, micEtq, micChip, esMano, pistaHtml, enfasis, COMO, comoDe, comoTxt, cantaTxt, necesitaMic, optsAlumnos } from './escaleta.js';
+import { simple, tipoPj, escenasDe, elencoDe, personajesDe, microDe, actorDe, corto, nomLargo, etq, nomEsc, microsCfg, microsOn, numerosDe, CSS_ESC, micEtq, micChip, esMano, pistaHtml, enfasis, COMO, comoDe, comoTxt, cantaTxt, necesitaMic, optsAlumnos } from './escaleta.js';
 import { guionDe, parseGuion, pesoPj } from './guion.js';
 /* =====================================================================
    Canciones (una fila por aparición), plan de micros de diadema, dossier técnico
@@ -54,7 +54,7 @@ export function calcPlan(p){
   const habla=ss.map(e=>{const g=escGuion(p,e),w=new Map();if(g&&g.hablan)Object.entries(g.hablan).forEach(([n,v])=>{const x=pjPorNombre(pjs,n);if(x&&!/narrador/i.test(x.nombre)&&x.tipo!=='extra'&&v>=MINP)w.set(x.id,(w.get(x.id)||0)+v)});return w});
   const proponeFijos=!fijos.size;
   if(proponeFijos){
-    const ps=pjs.filter(x=>x.tipo==='prota').map(x=>({x,w:pesoPj(p,x.nombre)||0})).sort((a,b)=>b.w-a.w).slice(0,Math.max(1,cfg.dia-1));
+    const ps=pjs.filter(x=>tipoPj(p,x)==='prota'&&!/narrador/i.test(x.nombre)).map(x=>({x,w:pesoPj(p,x.nombre)||0})).sort((a,b)=>b.w-a.w).slice(0,Math.max(1,cfg.dia-1));
     ps.forEach((o,i)=>fijos.set(o.x.id,String(i+1)));
   }
   const todos=[];for(let i=1;i<=cfg.dia;i++)todos.push(String(i));
@@ -197,7 +197,7 @@ export const A_CAN={
   numatajo:async el=>{const p=P(),x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x)return;const al=DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl),v=el.dataset.v;let ids=[];
     if(v==='todos')ids=al.map(a=>a.id);
     else if(v==='a'||v==='b'){const m=Math.ceil(al.length/2);ids=(v==='a'?al.slice(0,m):al.slice(m)).map(a=>a.id)}
-    else if(v==='prota')ids=personajesDe(p).filter(q=>q.tipo==='prota').map(q=>q.alumno_id).filter(Boolean);
+    else if(v==='prota')ids=personajesDe(p).filter(q=>tipoPj(p,q)==='prota').map(q=>q.alumno_id).filter(Boolean);
     else if(v==='escena'){const e=DB.escenas.find(q=>q.id===x.escena_id);ids=e?elencoDe(e,'actua').map(r=>(actorDe(r,false)||{}).id).filter(Boolean):[]}
     if(await upd('numeros',x.id,{bailarines:[...new Set(ids)]}))render()},
   micesc:el=>{view.escSub='esc';view.escOpen=el.dataset.id;view.go='esc-'+el.dataset.id;render()},

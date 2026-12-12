@@ -1,7 +1,7 @@
 import { DB } from './calculo.js';
 import { P, esc, ins, upd, del, toast, view, uid, hoy } from './datos.js';
 import { render } from './marco.js';
-import { escenasDe, personajesDe } from './escaleta.js';
+import { escenasDe, personajesDe, umbralProta } from './escaleta.js';
 import { cursoTxt, pdfDoc, pdfHdr } from './pdf.js';
 import { bajar, nombreArchivo } from './utiles.js';
 /* =====================================================================
@@ -209,7 +209,7 @@ export const A_GUI={
   guionjson:()=>{const p=P(),g=guionDe(p);if(!g||!g.datos)return;bajar(new Blob([JSON.stringify({proyecto:{nombre:p.nombre,curso:p.curso},...g.datos},null,1)],{type:'application/json'}),'guion-'+nombreArchivo(p.nombre)+'.json')},
   guionborrar:async()=>{const p=P(),g=guionDe(p);if(!g)return;if(!confirm('¿Borrar el guion guardado de «'+p.nombre+'»? El peso de los personajes dejará de calcularse hasta que lo vuelvas a pegar.'))return;if(await del('guiones',g.id))render()},
   guionpjs:async()=>{const p=P(),g=guionDe(p);if(!g||!g.datos)return;const f=faltan(p,g.datos);if(!f.length)return;let o=Math.max(0,...personajesDe(p).map(x=>x.orden||0));
-    const rows=f.map(r=>({proyecto_id:p.id,nombre:titulo(r.nombre),tipo:r.pal===0?'extra':(r.pct>=3&&!/NARRADOR/i.test(r.nombre))?'prota':'secundario',alumno_id:null,sustituto_id:null,micro:'',notas:r.actores.length?'Guion: '+r.actores.join(' / '):'',orden:++o}));
+    const rows=f.map(r=>({proyecto_id:p.id,nombre:titulo(r.nombre),tipo:r.pal===0?'extra':r.pct>=umbralProta(p)?'prota':'secundario',alumno_id:null,sustituto_id:null,micro:'',notas:r.actores.length?'Guion: '+r.actores.join(' / '):'',orden:++o}));
     if(await ins('personajes',rows)){toast(rows.length+' personajes creados. Revisa quién es principal o secundario en Reparto.');render()}}
 };
 export const C_GUI={
