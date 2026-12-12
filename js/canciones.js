@@ -3,7 +3,7 @@ import { set_YO, esc, ins, upd, del, toast, uid, view, P, ordAl, nomDe } from '.
 import { render } from './marco.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { urlSegura } from './produccion.js';
-import { simple, escenasDe, elencoDe, personajesDe, microDe, actorDe, corto, nomLargo, etq, nomEsc, microsCfg, microsOn, numerosDe, CSS_ESC, micEtq, micChip, esMano, pistaHtml, enfasis } from './escaleta.js';
+import { simple, escenasDe, elencoDe, personajesDe, microDe, actorDe, corto, nomLargo, etq, nomEsc, microsCfg, microsOn, numerosDe, CSS_ESC, micEtq, micChip, esMano, pistaHtml, enfasis, COMO, comoDe, comoTxt, cantaTxt, necesitaMic, optsAlumnos } from './escaleta.js';
 import { guionDe, parseGuion, pesoPj } from './guion.js';
 /* =====================================================================
    Canciones (una fila por aparición), plan de micros de diadema, dossier técnico
@@ -12,9 +12,8 @@ import { guionDe, parseGuion, pesoPj } from './guion.js';
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const alu=id=>DB.alumnos.find(a=>a.id===id);
 const TIPO_N={baile:'Baile',vocal:'Número vocal'};
-const COMO=[['','Sin decidir'],['directo','En directo'],['playback','Playback'],['pista','Pista'],['acapella','A cappella']];
-const COMO_T=Object.fromEntries(COMO);
-const comoChip=c=>c==='acapella'?'<i>a cappella</i>':esc(COMO_T[c]||'');
+const comoChip=x=>{const c=comoDe(x);return c==='acapella'?'<i>a cappella</i>':esc(comoTxt(x))};
+const COMO_E=x=>comoDe(x)==='directo'?[['directo','En directo (elige cuál)'],...COMO]:COMO;
 const lineas=s=>esc(s).replace(/\n/g,'<br>');
 const sel=(op,cur)=>op.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${l}</option>`).join('');
 /* ---------- vista Canciones ---------- */
@@ -24,15 +23,16 @@ export function vCanciones(p){
   if(!L.length)return `<div class="card"><b>Todavía no hay canciones.</b><p class="muted">Se crean solas al leer el guion (botón «Actualizar desde el guion» de la pestaña Guion) o las añades a mano abajo.</p></div>`+nuevo;
   const nb=L.filter(x=>x.tipo==='baile').length;
   const fila=x=>{const e=DB.escenas.find(q=>q.id===x.escena_id),open=view.numOpen===x.id,bl=(x.bailarines||[]).length;
-    return `<div class="esc ${open?'open':''}" id="num-${x.id}"><button type="button" class="esc-h" data-act="numabre" data-id="${x.id}" aria-expanded="${open}"><span class="nb">${x.n}</span><span class="en"><b>${esc(x.titulo||'(sin título)')}${x.version?` <small style="font-weight:400">· ${esc(x.version)}</small>`:''}</b><small>${esc(e?etq(e)||e.nombre:'')}${e&&etq(e)?' · '+esc(e.nombre):''}</small></span><span class="chip ${x.tipo==='baile'?'y':''}">${esc(TIPO_N[x.tipo]||'Baile')}</span>${x.como?`<span class="chip">${comoChip(x.como)}</span>`:''}${bl?`<span class="chip">${bl} ${x.tipo==='baile'?'bailan':'participan'}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${open?cuerpoNum(p,x):''}</div>`};
+    return `<div class="esc ${open?'open':''}" id="num-${x.id}"><button type="button" class="esc-h" data-act="numabre" data-id="${x.id}" aria-expanded="${open}"><span class="nb">${x.n}</span><span class="en"><b>${esc(x.titulo||'(sin título)')}${x.version?` <small style="font-weight:400">· ${esc(x.version)}</small>`:''}</b><small>${esc(e?etq(e)||e.nombre:'')}${e&&etq(e)?' · '+esc(e.nombre):''}</small></span><span class="chip ${x.tipo==='baile'?'y':''}">${esc(TIPO_N[x.tipo]||'Baile')}</span>${comoDe(x)!=='playback'?`<span class="chip">${comoChip(x)}</span>`:''}${bl?`<span class="chip">${bl} ${x.tipo==='baile'?'bailan':'participan'}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${open?cuerpoNum(p,x):''}</div>`};
   return `<div class="cab-lista"><div><b>${L.length}</b> <span class="muted">apariciones · ${nb} de baile, ${L.length-nb} de número vocal</span></div></div><div class="lista esc-l">${L.map(fila).join('')}</div>`+nuevo;
 }
 function cuerpoNum(p,x){
   const al=DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl),en=new Set(x.bailarines||[]),otros=numerosDe(p).filter(o=>o.id!==x.id&&(o.bailarines||[]).length);
   const f=(k,lab,ph='')=>`<label>${lab}<input value="${esc(x[k]||'')}" data-chg="numf" data-id="${x.id}" data-f="${k}"${ph?` placeholder="${esc(ph)}"`:''}></label>`;
   const sc=escenasDe(p);
-  return `<div class="esc-b"><div class="fg">${f('titulo','Título')}${f('version','Versión o parte','primera parte, en directo con Christine…')}<label>Cómo suena<select data-chg="numf" data-id="${x.id}" data-f="como">${sel(COMO,x.como||'')}</select></label><label>Tipo<select data-chg="numf" data-id="${x.id}" data-f="tipo">${sel(Object.entries(TIPO_N),x.tipo)}</select></label><label>Escena<select data-chg="numf" data-id="${x.id}" data-f="escena_id">${sc.map(e=>`<option value="${e.id}" ${e.id===x.escena_id?'selected':''}>${esc(nomEsc(e))}</option>`).join('')}</select></label></div>
+  return `<div class="esc-b"><div class="fg">${f('titulo','Título')}${f('version','Versión o parte','primera parte, en directo con Christine…')}<label>Cómo suena<select data-chg="numf" data-id="${x.id}" data-f="como">${sel(COMO_E(x),comoDe(x))}</select></label><label>Tipo<select data-chg="numf" data-id="${x.id}" data-f="tipo">${sel(Object.entries(TIPO_N),x.tipo)}</select></label><label>Escena<select data-chg="numf" data-id="${x.id}" data-f="escena_id">${sc.map(e=>`<option value="${e.id}" ${e.id===x.escena_id?'selected':''}>${esc(nomEsc(e))}</option>`).join('')}</select></label></div>
   <div class="fg">${f('interpretes','Quién canta','Alexis, Ali…')}${f('audio','Audio o pista','Pista 4')}</div>
+  ${/^(karaoke|coro_karaoke|coro_orquesta)$/.test(comoDe(x))?`<h4>${comoDe(x)==='karaoke'?'Quién canta en directo':'Quién canta en el coro'} <small class="muted">· ${esc(necesitaMic(x))}</small></h4><div class="chips">${(x.cantan||[]).map(id=>DB.alumnos.find(a=>a.id===id)).filter(Boolean).map(a=>`<button type="button" class="tw on" data-act="cantandel" data-id="${x.id}" data-a="${a.id}" title="Quitar">${esc(corto(a))} ×</button>`).join('')}</div><div class="erow"><select class="itc" data-chg="cantanadd" data-id="${x.id}" aria-label="Añadir alumno"><option value="">Añadir alumno de cualquier grupo…</option>${optsAlumnos(p,'')}</select><input class="itx" value="${esc(x.invitados||'')}" data-chg="numf" data-id="${x.id}" data-f="invitados" placeholder="Cantante invitada/o que no está en la app (nombre y curso)" aria-label="Invitada/o"></div>`:''}
   <label>Entra tras (la frase que oye el técnico)<textarea rows="2" data-chg="numf" data-id="${x.id}" data-f="entra" placeholder="Narradora 1 (Inés G.): «…sucia, ruidosa…»">${esc(x.entra||'')}</textarea></label>
   <div class="erow"><input class="itx" value="${esc(x.enlace||'')}" data-chg="numf" data-id="${x.id}" data-f="enlace" placeholder="Enlace a la canción (Drive, YouTube…)" aria-label="Enlace">${x.enlace?`<a class="btn sm gold" href="${esc(urlSegura(x.enlace))}" target="_blank" rel="noopener noreferrer">♪ Abrir</a>`:''}</div>
   <h4>${x.tipo==='baile'?'Quién baila':'Quién participa'} <small class="muted">· ${en.size} de ${al.length}</small></h4>
@@ -106,6 +106,7 @@ export function vMicros(p){
   const fijos=personajesDe(p).filter(x=>/^(\d+|m\d+)$/i.test(String(x.micro||'').trim()));
   const hayPlan=ss.some(f=>f.m.size);
   const avis=[];ss.forEach(f=>{if(f.dup.length)avis.push(`${esc(nomEsc(f.e))}: micro repetido (${f.dup.map(esc).join(', ')})`)});
+  ss.forEach(f=>{const k=DB.numeros.filter(x=>x.escena_id===f.e.id&&comoDe(x)==='karaoke').length;if(!k)return;const m=[...f.m.keys()].filter(esMano).length;if(m+k>cfg.mano)avis.push(`${esc(nomEsc(f.e))}: hay ${k} karaoke${m?' y '+m+' micro(s) de mano ya usados':''}, y solo tienes ${cfg.mano} micros de mano`)});
   if(R.fuera.length)avis.push('Hay micros fuera de lo configurado (D1–D'+cfg.dia+', M1–M'+cfg.mano+'): '+R.fuera.map(m=>esc(micEtq(m))).join(', '));
   const guion=guionDe(p);
   ss.forEach(f=>{const g=escGuion(p,f.e);if(!g||!g.hablan)return;const pjs=personajesDe(p);const sinM=Object.entries(g.hablan).filter(([,v])=>v>=MINP).map(([n])=>pjPorNombre(pjs,n)).filter(x=>x&&!/narrador/i.test(x.nombre)&&x.tipo!=='extra').filter(x=>!elencoDe(f.e,'actua').some(r=>r.personaje_id===x.id&&String(microDe(r)).trim()));if(hayPlan&&sinM.length)avis.push(`${esc(nomEsc(f.e))}: habla sin micro ${sinM.map(x=>esc(x.nombre)).join(', ')}`)});
@@ -121,9 +122,9 @@ export function vMicros(p){
 /* ---------- dossier técnico ---------- */
 export function htmlDossier(p){
   const ss=escenasDe(p),L=numerosDe(p),cfg=microsCfg(p),R=cfg.on?microsReales(p):null;
-  const dir=L.filter(x=>x.como==='directo').length,pb=L.filter(x=>x.como==='playback'||x.como==='pista').length,sd=L.filter(x=>!x.como).length;
+  const cn=k=>L.filter(x=>comoDe(x)===k).length,pb=cn('playback'),kar=cn('karaoke'),coro=cn('coro_karaoke')+cn('coro_orquesta'),orq=cn('orquesta'),dir=cn('directo');
   const humo=ss.filter(e=>/humo/i.test(e.efectos||'')).length,amb=ss.filter(e=>String(e.ambiente||'').trim()).length;
-  const nec=[['Escenas',ss.filter(e=>e.cuenta!==false).length+(ss.some(e=>e.cuenta===false)?' (+ '+ss.filter(e=>e.cuenta===false).length+' breves sin numerar)':'')],['Canciones y números',L.length+' ('+L.filter(x=>x.tipo==='baile').length+' de baile, '+L.filter(x=>x.tipo==='vocal').length+' vocales)'],['Con pista o playback',pb],['En directo',dir]].concat(sd?[['Sin decidir',sd]]:[]);
+  const nec=[['Escenas',ss.filter(e=>e.cuenta!==false).length+(ss.some(e=>e.cuenta===false)?' (+ '+ss.filter(e=>e.cuenta===false).length+' breves sin numerar)':'')],['Canciones y números',L.length+' ('+L.filter(x=>x.tipo==='baile').length+' de baile, '+L.filter(x=>x.tipo==='vocal').length+' vocales)'],['Playback',pb],['Karaoke (micro de mano)',kar],['Coro (micros de ambiente)',coro],['Orquesta',orq]].concat(dir?[['En directo sin concretar',dir]]:[]);
   if(cfg.on)nec.push(['Diademas (D) a la vez',R.max+' de '+cfg.dia],['Micros de mano (M)',cfg.mano],['Relevos de micro',R.relevos.length]);
   nec.push(['Escenas con micro de ambiente',amb],['Escenas con máquina de humo',humo]);
   const resumen=`<h3>Resumen de necesidades</h3><table class="esct"><tbody>${nec.map(([k,v])=>`<tr><td class="lb">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</tbody></table>`;
@@ -139,7 +140,7 @@ export function htmlDossier(p){
     const cols=[];for(let i=1;i<=cfg.dia;i++)cols.push(String(i));for(let i=1;i<=cfg.mano;i++)cols.push('M'+i);
     const nm=x=>esc(x.personaje_id?nPj(x.personaje_id):corto(alu(x.alumno_id)));
     pm=`<h3>Plan de micros</h3><table class="cue"><thead><tr><th>Escena</th>${cols.map(c=>`<th>${micEtq(c)}</th>`).join('')}</tr></thead><tbody>${R.filas.map(f=>`<tr><td>${esc(nomEsc(f.e))}</td>${cols.map(c=>`<td>${f.m.has(c)?nm(f.m.get(c)):''}</td>`).join('')}</tr>`).join('')}</tbody></table>${R.relevos.length?`<h3>Relevos</h3>${R.relevos.map(r=>`<div>${esc(micEtq(r.micro))}: <b>${esc(nPj(r.de))}</b> → <b>${esc(nPj(r.a))}</b> antes de ${esc(nomEsc(r.e))}${ultimo(r.ant)?`, mientras habla ${esc(ultimo(r.ant))}`:''}</div>`).join('')}`:''}`}
-  const can=L.length?`<h3>Canciones</h3><table class="cue"><thead><tr><th style="width:6%">Pista</th><th>Título y entrada</th><th style="width:16%">Escena</th><th style="width:12%">Cómo</th><th style="width:18%">Quién</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.entra?`<div class="pie"><span class="mut">entra tras:</span> ${enfasis(x.entra)}</div>`:''}${x.enlace?`<div class="mut">${esc(urlSegura(x.enlace))}</div>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${comoChip(x.como)||'<span class="mut">—</span>'}</td><td>${esc(x.interpretes||'')}</td></tr>`}).join('')}</tbody></table>`:'';
+  const can=L.length?`<h3>Canciones</h3><table class="cue"><thead><tr><th style="width:6%">Pista</th><th>Título y entrada</th><th style="width:16%">Escena</th><th style="width:12%">Cómo</th><th style="width:18%">Quién</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.entra?`<div class="pie"><span class="mut">entra tras:</span> ${enfasis(x.entra)}</div>`:''}${x.enlace?`<div class="mut">${esc(urlSegura(x.enlace))}</div>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${comoChip(x)||'<span class="mut">—</span>'}</td><td>${esc(x.interpretes||'')}</td></tr>`}).join('')}</tbody></table>`:'';
   return pdfHdr('Dossier técnico de sonido y luces',`${esc(p.nombre)} · ${cursoTxt(p)}`)+resumen+esce+pm+can+`<style>${CSS_ESC}.descd{background:#dcb45f;color:#2b1620;font-weight:700;letter-spacing:.2em;text-align:center;padding:4px;margin:10px 0}.micm{width:100%;border-collapse:collapse}.micm td,.micm th{border:1px solid #d8c9b6;padding:4px 6px;font-size:.85em}.micm td.on{background:#f6e6c4;font-weight:600}</style>`;
 }
 /* ---------- actualizar desde el guion ---------- */
@@ -175,9 +176,9 @@ export async function sincroniza(p,datos){
     let ord2=Math.max(0,...ya.map(x=>x.orden||0));
     const lista=o.g.nums||[];
     lista.forEach(c=>{const kk=norm(c.titulo)+'|'+norm(c.version);const ex=ya.find(q=>norm(q.titulo)+'|'+norm(q.version)===kk);if(ex&&!String(ex.entra||'').trim()&&c.entra)pendE.push([ex.id,c.entra]);if(claves.has(kk))return;claves.add(kk);
-      filas.push({id:uid(),proyecto_id:p.id,escena_id:e.id,orden:++ord2,titulo:c.titulo,version:c.version||'',como:c.como||'',tipo:c.tipo||'baile',interpretes:c.interp||'',entra:c.entra||'',enlace:lista.length===1&&!ya.length?(e.cancion_url||''):'',audio:'',notas:'',bailarines:[]})});
+      filas.push({id:uid(),proyecto_id:p.id,escena_id:e.id,orden:++ord2,titulo:c.titulo,version:c.version||'',como:(!c.como||c.como==='pista')?'playback':c.como,cantan:[],invitados:'',tipo:c.tipo||'baile',interpretes:c.interp||'',entra:c.entra||'',enlace:lista.length===1&&!ya.length?(e.cancion_url||''):'',audio:'',notas:'',bailarines:[]})});
     if(!lista.length&&!ya.length&&!filas.some(f=>f.escena_id===e.id)&&String(e.baile_nombre||'').trim())
-      filas.push({id:uid(),proyecto_id:p.id,escena_id:e.id,orden:1,titulo:e.baile_nombre.trim(),version:'',como:'',tipo:'baile',interpretes:'',entra:'',enlace:e.cancion_url||'',audio:'',notas:'',bailarines:[]});
+      filas.push({id:uid(),proyecto_id:p.id,escena_id:e.id,orden:1,titulo:e.baile_nombre.trim(),version:'',como:'playback',tipo:'baile',interpretes:'',entra:'',enlace:e.cancion_url||'',audio:'',notas:'',bailarines:[]});
   }
   for(const [id,en] of pendE)await upd('numeros',id,{entra:en});
   if(filas.length&&!(await ins('numeros',filas)))return null;
@@ -191,6 +192,7 @@ export const A_CAN={
   numabre:el=>{const id=el.dataset.id;view.numOpen=view.numOpen===id?null:id;if(view.numOpen)view.go='num-'+id;render()},
   numdel:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x||!confirm('¿Eliminar «'+x.titulo+'»?'))return;if(await del('numeros',x.id)){view.numOpen=null;render()}},
   nummueve:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x)return;const l=DB.numeros.filter(q=>q.escena_id===x.escena_id).sort((a,b)=>(a.orden||0)-(b.orden||0)),i=l.indexOf(x),o=l[i+ +el.dataset.d];if(!o)return toast('Dentro de su escena no se puede mover más. Cambia la escena en el desplegable si hace falta.');const a=x.orden||0,b=o.orden||0;await upd('numeros',x.id,{orden:b===a?b+ +el.dataset.d:b});await upd('numeros',o.id,{orden:a});render()},
+  cantandel:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x)return;if(await upd('numeros',x.id,{cantan:(x.cantan||[]).filter(id=>id!==el.dataset.a)}))render()},
   numtoga:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x)return;const s=new Set(x.bailarines||[]);s.has(el.dataset.a)?s.delete(el.dataset.a):s.add(el.dataset.a);if(await upd('numeros',x.id,{bailarines:[...s]}))render()},
   numatajo:async el=>{const p=P(),x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x)return;const al=DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl),v=el.dataset.v;let ids=[];
     if(v==='todos')ids=al.map(a=>a.id);
@@ -228,9 +230,10 @@ export const A_CAN={
 };
 export const C_CAN={
   numf:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x)return;const f=el.dataset.f;let v=el.value;if(f==='enlace')v=v.trim()?urlSegura(v):'';else if(f!=='como'&&f!=='tipo'&&f!=='escena_id')v=v.trim();if(await upd('numeros',x.id,{[f]:v}))render()},
+  cantanadd:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x||!el.value)return;const s=new Set(x.cantan||[]);s.add(el.value);if(await upd('numeros',x.id,{cantan:[...s]}))render()},
   numcopia:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id),o=DB.numeros.find(q=>q.id===el.value);if(!x||!o)return;if(await upd('numeros',x.id,{bailarines:[...(o.bailarines||[])]}))render()},
   miccfg:async el=>{const p=P(),f=el.dataset.f;let v=f==='on'?el.checked:Math.max(f==='dia'?1:0,Math.min(12,Math.round(+el.value)||0));if(await guarda(p,{[f]:v}))render()}
 };
 export const F_CAN={
-  numnuevo:async d=>{const p=P(),t=String(d.titulo||'').trim();if(!t)return;const l=DB.numeros.filter(q=>q.escena_id===d.escena);const r=await ins('numeros',{proyecto_id:p.id,escena_id:d.escena,orden:Math.max(0,...l.map(x=>x.orden||0))+1,titulo:t,version:'',como:'',tipo:d.tipo==='vocal'?'vocal':'baile',interpretes:'',enlace:'',audio:'',notas:'',bailarines:[]});if(r){view.numOpen=r[0].id;toast('Canción añadida');render()}}
+  numnuevo:async d=>{const p=P(),t=String(d.titulo||'').trim();if(!t)return;const l=DB.numeros.filter(q=>q.escena_id===d.escena);const r=await ins('numeros',{proyecto_id:p.id,escena_id:d.escena,orden:Math.max(0,...l.map(x=>x.orden||0))+1,titulo:t,version:'',como:'playback',cantan:[],invitados:'',tipo:d.tipo==='vocal'?'vocal':'baile',interpretes:'',enlace:'',audio:'',notas:'',bailarines:[]});if(r){view.numOpen=r[0].id;toast('Canción añadida');render()}}
 };

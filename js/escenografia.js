@@ -46,7 +46,9 @@ export async function enlazaViejos(p){
 /* ---------- vista Escenografía ---------- */
 const sinEnlazar=p=>DB.items.some(i=>i.proyecto_id===p.id&&!i.objeto_id&&String(i.texto||'').trim());
 const selResp=(o,al)=>`<select class="itc" data-chg="objresp" data-id="${o.id}" aria-label="Responsable"><option value="">Sin responsable</option>${al.map(a=>`<option value="${a.id}" ${a.id===o.alumno_id?'selected':''}>${esc(corto(a))}</option>`).join('')}</select>`;
+export const segObj=m=>`<div class="seg noprint" style="margin:0 0 12px;max-width:420px"><button type="button" class="${m==='esc'?'on':''}" data-act="objmodo" data-v="esc">Por escenas</button><button type="button" class="${m==='gen'?'on':''}" data-act="objmodo" data-v="gen">Lista general</button></div>`;
 export function vEscenografia(p){
+  const modo=view.objModo==='gen'?'gen':'esc';
   const ss=escenasDe(p);
   if(!ss.length)return `<div class="card"><b>Primero hacen falta las escenas.</b><p class="muted">Créalas en la pestaña Escenas y luego añade en cada una su escenografía y su atrezo.</p></div>`;
   if(sinEnlazar(p))setTimeout(()=>enlazaViejos(p),0);
@@ -61,9 +63,8 @@ export function vEscenografia(p){
       return `<div class="erow">${circulo(o)}<input class="itx" value="${esc(o.nombre)}" data-chg="objnom" data-id="${o.id}" aria-label="Nombre"><span class="chip" title="Cantidad que hay que llevar">×${cantMax(o)}</span><small class="muted" style="min-width:90px">${cs.length?'Esc. '+cs.map(e=>esc(etq(e)||'·')).join(', '):'sin usar'}</small>${selResp(o,al)}<select class="itc" data-chg="objunir" data-id="${o.id}" aria-label="Unir con otro" title="Si es el mismo objeto que otro, únelos"><option value="">Unir con…</option>${otros.map(q=>`<option value="${q.id}">${esc(q.nombre)}</option>`).join('')}</select><button type="button" class="ib" data-act="objdel" data-id="${o.id}" aria-label="Borrar" title="Borrar objeto">×</button></div>`}).join('')}</div>`}).join('');
   return `<div class="cab-lista"><div><b>${tot.length}</b> <span class="muted">objetos distintos · ${tot.length-faltan} conseguidos${faltan?`, <b>${faltan}</b> por conseguir`:''}</span></div></div>
   <div class="muted" style="font-size:12.5px;margin-bottom:10px">Al añadir un objeto a una escena, elígelo de la lista para reutilizarlo: cuenta una sola vez aunque salga en varias escenas. El circulito marca que ya lo tienes.</div>
-  <div class="row noprint" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn gold" data-act="pdfobj" data-v="sel">${sel.length?'Imprimir las escenas elegidas':'Imprimir todo'}</button>${sel.length?'<button class="btn" data-act="pdfobj" data-v="todo">Imprimir todo el musical</button>':''}</div>
-  <h4 class="noprint" style="margin:6px 0">Por escena <small class="muted">· elige una o varias</small></h4>${chips}${porEsc}
-  <h3 style="margin:22px 0 4px">Todo el musical</h3><div class="muted" style="font-size:12.5px;margin-bottom:6px">Lista única de lo que hay que llevar el día de la función. Si algo sale en varias escenas, cuenta la mayor cantidad.</div>${general||'<div class="card muted">Todavía no hay objetos. Añádelos desde cada escena.</div>'}`;
+  ${segObj(modo)}${modo==='esc'?`<div class="row noprint" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn gold" data-act="pdfobj" data-v="sel">${sel.length?'Imprimir las escenas elegidas':'Imprimir todas las escenas'}</button></div>
+  <div class="muted" style="font-size:12.5px;margin-bottom:6px">Elige una o varias escenas, o ninguna para verlas todas.</div>${chips}${porEsc}`:`<div class="row noprint" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn gold" data-act="pdfobj" data-v="todo">Imprimir la lista general</button></div><div class="muted" style="font-size:12.5px;margin-bottom:6px">Lista única de lo que hay que llevar el día de la función, por orden alfabético. Si algo sale en varias escenas, cuenta la mayor cantidad.</div>${general||'<div class="card muted">Todavía no hay objetos. Añádelos desde cada escena.</div>'}`}`;
 }
 /* ---------- PDF ---------- */
 export function htmlObj(p,modo){
@@ -71,13 +72,14 @@ export function htmlObj(p,modo){
   const ids=new Set(ver.map(e=>e.id));
   const caja=o=>o.tengo?'☑':'☐';
   const resp=o=>o.alumno_id?esc(corto(alu(o.alumno_id))):'';
-  const sec=ver.map(e=>{const l=DB.items.filter(i=>i.escena_id===e.id).sort((a,b)=>(a.tipo<b.tipo?-1:a.tipo>b.tipo?1:0)||(a.orden||0)-(b.orden||0));
+  const sec=ver.filter(e=>(sel.length&&modo!=='todo')||DB.items.some(i=>i.escena_id===e.id)).map(e=>{const l=DB.items.filter(i=>i.escena_id===e.id).sort((a,b)=>(a.tipo<b.tipo?-1:a.tipo>b.tipo?1:0)||(a.orden||0)-(b.orden||0));
     return `<div class="ev"><div class="evh"><span><span class="chip y">${esc(etq(e)||'·')}</span> ${esc(e.nombre)}</span></div>${l.length?`<table class="cue"><tbody>${l.map(it=>{const o=objDe(it);return `<tr><td style="width:4%">${o?caja(o):'☐'}</td><td>${esc(o?o.nombre:it.texto)}${(+it.cantidad||1)>1?' <b>×'+it.cantidad+'</b>':''}</td><td style="width:16%" class="mut">${esc(TIPO_N[it.tipo]||'')}</td><td style="width:22%">${o?resp(o):''}</td></tr>`}).join('')}</tbody></table>`:'<div class="mut">Nada apuntado.</div>'}</div>`}).join('');
   const objs=objetosDe(p).filter(o=>usosDe(o).some(i=>ids.has(i.escena_id)));
   const lista=['escenografia','atrezo'].map(t=>{const l=objs.filter(o=>o.tipo===t);if(!l.length)return '';
     return `<h3>${TIPO_N[t]}</h3><table class="cue"><thead><tr><th style="width:4%"></th><th>Objeto</th><th style="width:8%">Cant.</th><th style="width:20%">Escenas</th><th style="width:22%">Responsable</th></tr></thead><tbody>${l.map(o=>{const us=usosDe(o).filter(i=>ids.has(i.escena_id)),cs=[...new Set(us.map(i=>escDe(i.escena_id)).filter(Boolean))].sort((a,b)=>ss.indexOf(a)-ss.indexOf(b));return `<tr><td>${caja(o)}</td><td>${esc(o.nombre)}</td><td><b>${Math.max(1,...us.map(i=>+i.cantidad||1))}</b></td><td>${cs.map(e=>esc(etq(e)||'·')).join(', ')}</td><td>${resp(o)}</td></tr>`}).join('')}</tbody></table>`}).join('');
   const titulo=ver.length===ss.length?'todo el musical':ver.length===1?'escena '+(etq(ver[0])||ver[0].nombre):'escenas '+ver.map(e=>etq(e)||'·').join(', ');
-  return pdfHdr('Escenografía y atrezo · '+titulo,`${esc(p.nombre)} · ${cursoTxt(p)}`)+`<h3>Lista de lo que hace falta</h3>${lista||'<div class="mut">Nada apuntado.</div>'}<h3>Por escena</h3>${sec}<style>${CSS_ESC}</style>`;
+  const gen=view.objModo==='gen'||modo==='todo'&&view.objModo==='gen';
+  return pdfHdr('Escenografía y atrezo · '+(gen?'lista general':titulo),`${esc(p.nombre)} · ${cursoTxt(p)}`)+(gen?`<h3>Lista de lo que hace falta</h3>${lista||'<div class="mut">Nada apuntado.</div>'}`:`${sec||'<div class="mut">Nada apuntado.</div>'}`)+`<style>${CSS_ESC}</style>`;
 }
 /* ---------- acciones ---------- */
 const guardaSel=s=>{view.objSel=s;render()};
@@ -85,6 +87,7 @@ export const A_OBJ={
   objtengo:async el=>{const o=DB.objetos.find(q=>q.id===el.dataset.id);if(o&&await upd('objetos',o.id,{tengo:!o.tengo}))render()},
   objsel:el=>{const s=new Set(view.objSel||[]);s.has(el.dataset.id)?s.delete(el.dataset.id):s.add(el.dataset.id);guardaSel([...s])},
   objselall:()=>guardaSel([]),
+  objmodo:el=>{view.objModo=el.dataset.v==='gen'?'gen':'esc';render()},
   objdel:async el=>{const o=DB.objetos.find(q=>q.id===el.dataset.id);if(!o)return;const n=usosDe(o).length;if(!confirm('¿Borrar «'+o.nombre+'»'+(n?' de las '+n+' escena(s) donde sale':'')+'?'))return;DB.items=DB.items.filter(i=>i.objeto_id!==o.id);if(await del('objetos',o.id))render()},
   objsug:async el=>{const s=view.objSug;view.objSug=null;if(!s||el.dataset.v==='no')return render();const e=escDe(s.esc),p=P();if(!e)return render();
     let o=el.dataset.v==='nuevo'?await creaObjeto(p,s.tipo,s.texto):DB.objetos.find(q=>q.id===el.dataset.v);if(o)await vincula(e,s.tipo,o);render()},

@@ -5,7 +5,7 @@
 //  · Letras y librería de Supabase: se guardan la primera vez que se usan.
 //  · Los datos (Supabase) NUNCA se guardan aquí: van siempre a la red.
 // =====================================================================
-const VERSION = 'cem-7.11.0';
+const VERSION = 'cem-7.12.0';
 const APP = [
   './', './index.html', './manifest.json', './icono.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon.ico', './favicon-32.png',
