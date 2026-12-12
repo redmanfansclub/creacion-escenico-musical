@@ -36,18 +36,20 @@ const fechaTxt=f=>DOWL[new Date(f+'T12:00:00').getDay()]+' '+fd(f);
 const pre=x=>x.t==='b'?'♪ ':x.t==='o'?'🔨 ':'';
 const chip=x=>`<span class="tw ${x.t}">${pre(x)}${esc(x.txt)}</span>`;
 /* ---------- panel para marcar lo trabajado en una fecha ---------- */
-function panel(p,f){
+function panel(p,f,sinNota){
   const L=trabajables(p),d=diaDe(p,f),on=new Set(d&&d.items||[]);
   if(!L.length)return `<div class="muted">Todavía no hay escenas. Créalas en <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="esc">Musical → Escaleta</a> o, si ya pegaste el guion, con el botón «Crear las escenas en la escaleta» de <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="guion">Musical → Guion</a>.</div>`;
   const actos=[...new Set(L.map(x=>x.acto))].sort((a,b)=>(a||99)-(b||99));
-  return actos.map(a=>`<div class="tw-ac">${actos.length>1?`<small>${a===0?'Escenografía (taller)':'Acto '+(a===1?'I':a===2?'II':a)}</small>`:''}<div class="tw-l">${L.filter(x=>x.acto===a).map(x=>`<button type="button" class="tw ${x.t} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${pre(x)}${esc(x.txt)}</button>`).join('')}</div></div>`).join('')+`${YO?'':`<label style="display:block;margin-top:10px">Nota del día<textarea rows="2" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></label>`}`;
+  return actos.map(a=>`<div class="tw-ac">${actos.length>1?`<small>${a===0?'Escenografía (taller)':'Acto '+(a===1?'I':a===2?'II':a)}</small>`:''}<div class="tw-l">${L.filter(x=>x.acto===a).map(x=>`<button type="button" class="tw ${x.t} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${pre(x)}${esc(x.txt)}</button>`).join('')}</div></div>`).join('')+`${YO||sinNota?'':`<label style="display:block;margin-top:10px">Nota del día<textarea rows="2" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></label>`}`;
 }
 /* ---------- tarjeta en «Día a día» ---------- */
 export function vTrabajo(p,f){
   if(!p||!f)return '';
   if(YO&&YO.tipo!=='musica'){const d=diaDe(p,f),ch=chipsDe(p,d);return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b></div>${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Todavía no se ha apuntado lo trabajado este día.</div>'}</div>`}
   const d=diaDe(p,f),ch=chipsDe(p,d),abierto=view.trabajo===f;
-  return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b><button type="button" class="btn ${ch.length?'':'gold'}" data-act="trabajoabre" data-f="${f}">${abierto?'Listo':ch.length?'Cambiar':'Apuntar'}</button></div>${ch.length&&!abierto?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:''}${!ch.length&&!abierto?'<div class="muted" style="margin-top:6px">Escenas y bailes que has trabajado en esta clase.</div>':''}${d&&d.nota&&!abierto?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}${abierto?`<div style="margin-top:10px">${panel(p,f)}</div>`:''}</div>`;
+  const izq=abierto?panel(p,f,true):ch.length?`<div class="tw-l">${ch.map(chip).join('')}</div>`:'<div class="muted">Escenas y bailes que has trabajado en esta clase.</div>';
+  const nota=YO?'':`<div class="trab-n"><small>Nota del día</small><textarea rows="3" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></div>`;
+  return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b><button type="button" class="btn sm ${ch.length?'':'gold'}" data-act="trabajoabre" data-f="${f}">${abierto?'Listo':ch.length?'Cambiar':'Apuntar'}</button></div><div class="trab-g ${nota?'dos':''}"><div class="trab-l">${izq}</div>${nota}</div></div>`;
 }
 /* ---------- pantalla «Diario» ---------- */
 export function vDiario(p){

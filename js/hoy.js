@@ -6,8 +6,8 @@ import { vRecs } from './musical.js';
 import { vDiario, vTrabajo } from './diario.js';
 export function vDia(p){
   const ap=YO&&YO.tipo==='apoyo';
-  if(view.sub==='diario')return head(p,'',subtabs([['hoy','Hoy'],['diario','Diario']],'diario','sub'))+vDiario(p);
-  return head(p,'',subtabs([['hoy','Hoy'],['diario','Diario']],'hoy','sub'))+vRecs(p)+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
+  if(view.sub==='diario')return head(p,'',ap?'':vRecs(p),subtabs([['hoy','Hoy'],['diario','Diario']],'diario','sub'))+vDiario(p);
+  return head(p,'',ap?'':vRecs(p),subtabs([['hoy','Hoy'],['diario','Diario']],'hoy','sub'))+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
 }
 /* ---------- calendario ---------- */
 export const DOW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],DOWL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
