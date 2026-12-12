@@ -58,8 +58,8 @@ export const A={
     const {error}=await sb.from('pe_marcas').upsert(row,{onConflict:'sesion_id,alumno_id'});if(error)fail(error)},
   sinclase:async el=>{const p=P(),f=el.dataset.f,k=el.dataset.k||'clase',s=sesDe(p,f,k),n=s?DB.marcas.filter(m=>m.sesion_id===s.id).length:0;
     if(!confirm(n?`Ese día tiene ${n} marca(s) que se borrarán. ¿Marcarlo como festivo / sin clase?`:'¿Marcar ese día como festivo / sin clase? No contará para la nota.'))return;
-    if(s){if(n){const {error}=await sb.from('pe_marcas').delete().eq('sesion_id',s.id);if(error)return fail(error);DB.marcas=DB.marcas.filter(m=>m.sesion_id!==s.id)}await upd('sesiones',s.id,{sin_clase:true,cerrada:true})}
-    else await ins('sesiones',{proyecto_id:p.id,fecha:f,clave:k,tipo:'clase',nombre:'',peso:1,evaluacion:evDeSeguro(p,f),cerrada:true,sin_clase:true});
+    if(s){if(n){const {error}=await sb.from('pe_marcas').delete().eq('sesion_id',s.id);if(error)return fail(error);DB.marcas=DB.marcas.filter(m=>m.sesion_id!==s.id)}await upd('sesiones',s.id,{sin_clase:true,cerrada:true,motivo:el.dataset.m||''})}
+    else await ins('sesiones',{proyecto_id:p.id,fecha:f,clave:k,tipo:'clase',nombre:'',peso:1,evaluacion:evDeSeguro(p,f),cerrada:true,sin_clase:true,motivo:el.dataset.m||''});
     view.sel=null;render()},
   convertir:async el=>{const s=sesDe(P(),el.dataset.f,el.dataset.k||'clase');if(s&&await del('sesiones',s.id)){view.sel={fecha:el.dataset.f,clave:el.dataset.k||'clase'};render()}},
   delextra:async el=>{if(!confirm('¿Borrar este día extra y sus marcas?'))return;const s=sesDe(P(),el.dataset.f,el.dataset.k);if(s&&await del('sesiones',s.id)){DB.marcas=DB.marcas.filter(m=>m.sesion_id!==s.id);view.sel=null;render()}},
@@ -102,7 +102,7 @@ export const A={
     const row={id:ex?ex.id:uid(),proyecto_id:p.id,alumno_id:aid,rol_id:rid,evaluacion:e,prof_id:YO?YO.id:null,color:c,motivos:nn?(eraNn&&Array.isArray(ex.motivos)?ex.motivos:[]):null,comentario:ex?(ex.comentario||''):''};
     DB.apValoraciones=DB.apValoraciones.filter(x=>x!==ex);DB.apValoraciones.push(row);if(nn&&!eraNn)view.motivo={kind:'apv',mid:row.id};render();
     const {error}=await sb.from('pe_ap_valoraciones').upsert(row,{onConflict:'alumno_id,rol_id,evaluacion,prof_id'});if(error)fail(error)},
-  irfin:el=>{view.tab='eval';view.sub='fin';view.evFin=+el.dataset.e;view.aid=null;view.from=null;window.scrollTo(0,0);render()},
+  irfin:el=>{view.tab='eval';view.sub='res';view.evFin=+el.dataset.e;view.evq=+el.dataset.e;view.aid=null;view.from=null;window.scrollTo(0,0);render()},
   valrol:async el=>{const p=P(),e=+el.dataset.e,alv=DB.alumnos.find(x=>x.id===el.dataset.a);if(alv&&evCerrada(p,e,alv.grupo_id))return toast('Evaluación cerrada: pulsa Reabrir para cambiar una valoración.');
     const aid=el.dataset.a,rid=el.dataset.r,c=el.dataset.c,cur=DB.valoraciones.find(v=>v.alumno_id===aid&&v.rol_id===rid&&Number(v.evaluacion)===e);
     if(cur&&cur.color===c){DB.valoraciones=DB.valoraciones.filter(v=>v!==cur);render();const {error}=await sb.from('pe_valoraciones').delete().eq('id',cur.id);if(error)fail(error);return}
@@ -126,7 +126,7 @@ export const A={
   back:()=>{const f=view.from;view.aid=null;view.from=null;set_modoAlumno(false);if(f){Object.assign(view,f);render();window.scrollTo(0,f.y||0)}else render()},
   fichanav:el=>{const als=alumnosVis(P()),i=als.findIndex(a=>a.id===view.aid),n=als[(i+(+el.dataset.d)+als.length)%als.length];if(n){view.aid=n.id;window.scrollTo(0,0);render()}},
   irdia2:el=>{view.from=null;view.aid=null;view.tab='dia';view.sub='hoy';view.sel={fecha:el.dataset.f,clave:el.dataset.k};view.evTab=null;view.cerrando=false;window.scrollTo(0,0);render()},
-  irvico:()=>{view.aid=null;view.from=null;view.tab='eval';view.sub='vico';render()},
+  irvico:()=>{view.aid=null;view.from=null;view.tab='eval';view.sub='res';view.evq=3;view.evFin=3;render()},
   verrol:el=>{view.aid=null;view.from=null;view.tab='alumnos';view.sub='roles';view.rolSel=el.dataset.id;view.panel=null;render()},
   mas:()=>{view.mas=!view.mas;render()},
   tramed:()=>{view.tramEd=!view.tramEd;render()},
@@ -143,7 +143,7 @@ export const A={
   patpdf:()=>{const p=P();pdfDoc('Patrocinadores - '+p.nombre,htmlPatro(p))},
   patcopiar:async()=>{const p=P(),pats=patrocinadores(p),st=nv=>{const n=ESTR[nv]??0;return n?'★'.repeat(n):'·'},t='Patrocinadores · '+p.nombre+'\n(★★★ logo grande · ★★ mediano · ★ pequeño · · mínimo)\n\n'+pats.map(x=>st(x.nivel)+'  '+x.nombre+(x.logo?'':'  (falta el logo)')).join('\n');try{await navigator.clipboard.writeText(t);toast('Listado copiado')}catch(e){prompt('Copia el listado:',t)}},
   evroles:el=>{view.evRoles=+el.dataset.v;render()},
-  eveval:el=>{view.evq=+el.dataset.v;render()},
+  eveval:el=>{view.evq=+el.dataset.v;view.evFin=view.evq;render()},
   rolespanel:el=>{if(!PUEDE_ROLES())return;view.panel={aid:el.dataset.id};render()},
   cerrarpanel:()=>{view.panel=null;render()},
   nota:el=>{const p=P(),d=selActual(p,agenda(p));view.nota={aid:el.dataset.id,fecha:d?d.fecha:hoy()};render()},

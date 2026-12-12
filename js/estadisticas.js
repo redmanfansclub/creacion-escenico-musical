@@ -7,7 +7,7 @@ import { pesoPj } from './guion.js';
 import { objetosDe } from './escenografia.js';
 import { microsReales } from './canciones.js';
 import { cambiosRapidos } from './ensayo.js';
-import { plan, planTxt, EST, chipEns, ctlEns, pasesDe, objetivo } from './planifica.js';
+import { plan, planTxt, EST, chipEns, ctlEns, pasesDe, objetivo, tallerCuenta } from './planifica.js';
 import { vStatsClase } from './fichas.js';
 import { vDinero } from './produccion.js';
 /* =====================================================================
@@ -21,10 +21,10 @@ const sec=(t,h)=>`<div class="card" style="margin:0 0 12px"><h3 style="font-size
 const bar=(l,n,max,c,extra='')=>`<div style="margin:7px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>${l}</span><b>${n}${extra}</b></div><div class="bar"><i style="width:${max?Math.min(100,n*100/max):0}%;background:${c||'var(--gold)'}"></i></div></div>`;
 /* barra apilada del semáforo */
 const COLS={pulida:'#2f8f5b',repasar:'#d9761c',medias:'#d9a521',sin:'#9a8d94'};
-function semaforo(t,c){
+function semaforo(t,c,T){
   if(!c.tot)return '';
   const seg=k=>c[k]?`<i title="${EST[k]}: ${c[k]}" style="width:${c[k]*100/c.tot}%;background:${COLS[k]}"></i>`:'';
-  return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>${t}</span><b>${c.pulida} pulidas de ${c.tot}</b></div><div class="stk">${['pulida','repasar','medias','sin'].map(seg).join('')}</div><div class="muted" style="font-size:12px;margin-top:3px">${[c.repasar?c.repasar+' a repasar':'',c.medias?c.medias+' a medias':'',c.sin?c.sin+' sin ver':''].filter(Boolean).join(' · ')||'Todo pulido'}</div></div>`;
+  return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>${t}</span><b>${c.pulida} ${T?'terminados':'pulidas'} de ${c.tot}</b></div><div class="stk">${['pulida','repasar','medias','sin'].map(seg).join('')}</div><div class="muted" style="font-size:12px;margin-top:3px">${[c.repasar?c.repasar+' a repasar':'',c.medias?c.medias+(T?' en proceso':' a medias'):'',c.sin?c.sin+(T?' sin empezar':' sin ver'):''].filter(Boolean).join(' · ')||(T?'Todo terminado':'Todo pulido')}</div></div>`;
 }
 function planCard(p){
   const R=plan(p);
@@ -34,7 +34,7 @@ function planCard(p){
   const sigue=!YO?R.vivos.filter(e=>e.pend>0).slice(0,Math.max(1,Math.min(4,Math.ceil(R.ritmo)))):[];
   const faltan=['repasar','medias','sin'].map(k=>[k,R.vivos.filter(e=>e.est===k&&e.kind!=='p')]).filter(([,l])=>l.length);
   const pases=pasesDe(p);
-  return sec('Lo trabajado y lo que falta',`${sel}${aviso}${!YO?`<div style="margin-bottom:10px">${esc(planTxt(R))}</div>`:''}${semaforo('Escenas',R.escenas)}${semaforo('Bailes y números',R.bailes)}${semaforo('Pases y ensayo general',R.pases)}
+  return sec('Lo trabajado y lo que falta',`${sel}${aviso}${!YO?`<div style="margin-bottom:10px">${esc(planTxt(R))}</div>`:''}${semaforo('Escenas',R.escenas)}${semaforo('Bailes y números',R.bailes)}${semaforo('Pases y ensayo general',R.pases)}${semaforo('Escenografía de taller',tallerCuenta(p),true)}
   ${!YO&&sigue.length?`<div class="sec-l"><span>Lo siguiente por trabajar</span></div><div class="chips">${sigue.map(e=>`<span class="tw ${e.kind==='b'?'b':'e'}">${e.kind==='b'?'♪ ':''}${esc(e.nombre)}</span>`).join('')}</div>`:''}
   ${!YO&&R.viejas.length?`<div class="chip y" style="margin-top:10px;white-space:normal">${pl(R.viejas.length,'pulida')} hace más de 3 semanas: ¿conviene repasar? (${R.viejas.slice(0,4).map(e=>esc(e.nombre)).join(', ')}${R.viejas.length>4?'…':''})</div>`:''}
   ${faltan.length?`<details style="margin-top:10px"><summary>Qué falta, escena por escena</summary>${faltan.map(([k,l])=>`<div class="sec-l"><span>${EST[k]}</span><small>${l.length}</small></div><div class="chips">${l.map(e=>`<span class="tw ${e.kind==='b'?'b':'e'}" style="--k:${COLS[k]}">${e.kind==='b'?'♪ ':''}${esc(e.nombre)}</span>`).join('')}</div>`).join('')}</details>`:''}`)+pasesCard(p,pases);

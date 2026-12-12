@@ -8,7 +8,7 @@ import { objetosDe, objDe, segObj } from './escenografia.js';
 import { microsReales } from './canciones.js';
 import { vProd } from './produccion.js';
 import { vEstadCuerpo } from './estadisticas.js';
-import { plan, chipDe } from './planifica.js';
+import { plan, chipDe, tallerDe, sesionesHechas, chipTaller } from './planifica.js';
 import { fd } from './hoy.js';
 /* =====================================================================
    Vista de lectura para los compañeros: todo lo técnico del musical, sin editar.
@@ -50,8 +50,14 @@ function lCan(p){
   return imp('can')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Pista</th><th>Canción</th><th>Escena</th><th>Tipo</th><th>Cómo</th><th>Quién</th><th>Bailan o participan</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.enlace?` <a href="${esc(x.enlace)}" target="_blank" rel="noopener noreferrer">♪</a>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${esc(TIPO_N[x.tipo]||'')}</td><td>${esc(comoTxt(x))}${necesitaMic(x)?`<div class="mut">${esc(necesitaMic(x))}</div>`:''}</td><td>${esc([x.interpretes,cantaTxt(x,true)].filter(Boolean).join(' · '))}</td><td class="mut">${(x.bailarines||[]).map(id=>esc(nombreAl(alu(id)))).join(', ')}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 /* ---------- Escenografía ---------- */
+function lTaller(p){
+  const l=tallerDe(p),h=sesionesHechas(p);if(!l.length)return '<div class="card muted">Todavía no hay trabajos de taller.</div>';
+  return `<div class="card rt-card">${l.map(o=>{const ids=[...new Set([...(Array.isArray(o.equipo)?o.equipo:[]),...(o.alumno_id?[o.alumno_id]:[])])].filter(id=>alu(id)),n=h.get('o:'+o.id)||0;
+    return `<div class="erow"><div class="enom"><b>${esc(o.nombre)}</b><small>${ids.length?ids.map(id=>esc(corto(alu(id)))).join(', '):'sin equipo asignado'} · ${n?n+(n===1?' sesión':' sesiones'):'sin trabajar'}</small></div>${chipTaller(o,h)}</div>`}).join('')}</div>`;
+}
 function lObj(p){
-  const ss=escenasDe(p),objs=objetosDe(p).filter(o=>DB.items.some(i=>i.objeto_id===o.id)),modo=view.objModo==='gen'?'gen':'esc';
+  const ss=escenasDe(p),objs=objetosDe(p).filter(o=>DB.items.some(i=>i.objeto_id===o.id)),modo=view.objModo==='gen'?'gen':view.objModo==='taller'?'taller':'esc';
+  if(modo==='taller')return segObj(modo)+lTaller(p);
   if(!objs.length)return '<div class="card muted">Todavía no hay escenografía apuntada.</div>';
   const cab=segObj(modo)+`<div class="row noprint" style="justify-content:flex-end;margin-bottom:8px"><button class="btn sm gold" data-act="pdflec" data-v="obj">Imprimir</button></div>`;
   if(modo==='gen')return cab+['escenografia','atrezo'].map(t=>{const l=objs.filter(o=>o.tipo===t);if(!l.length)return '';

@@ -475,3 +475,16 @@ body.fn #app{padding:0!important;max-width:none}
 .fn-sig{margin-top:14px;padding:12px 14px;border-radius:14px;border:2px dashed var(--line)}.fn-sig b{font-size:22px}.fn-m{font-size:16px;color:var(--mut);margin-top:3px}
 .fn-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;padding:10px max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 .fn-nav .btn{min-height:56px;font-size:18px}
+/* 7.14: la cabecera no cambia de tamaño con la letra, para que el botón «Aa» se quede donde está */
+html.tam-p .curtain{zoom:1.1905}
+/* ===== 7.14: notas numéricas 0-10, de rojo (0) a amarillo (5) y verde (10) ===== */
+input.nt{width:58px;min-height:40px;text-align:center;font:800 17px Inter,sans-serif;border-radius:10px;border:2px solid var(--line);background:var(--inp);color:var(--ink);padding:0 4px;-moz-appearance:textfield}
+input.nt::-webkit-outer-spin-button,input.nt::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input.nt{border-color:hsl(calc(var(--n,5)*12) 68% 46%);background:hsl(calc(var(--n,5)*12) 68% 46% / .16)}
+input.nt.vacia{border:2px dashed var(--line);background:var(--inp)}
+input.nt.sm{width:70px;min-height:34px;font-size:15px}
+input.nt:disabled{opacity:.7}
+.rr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0}
+.rr .rol{min-width:90px}.rol-det{margin:6px 0 2px 8px;padding-left:8px;border-left:3px solid var(--line)}
+.ac{margin:4px 0 8px}.ac select.es{min-height:36px;font-size:13px;max-width:170px}
+table.comp td{vertical-align:top}

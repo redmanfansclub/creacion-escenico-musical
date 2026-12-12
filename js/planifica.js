@@ -57,7 +57,7 @@ export function plan(p){
   return {els,vivos,pend,ritmo,ritmoReal,dias:dias.length,ev,fin,clases,necesarias,lvl,viejas,
     escenas:cuenta(['e']),bailes:cuenta(['b']),pases:cuenta(['p']),hechas:h};
 }
-export const planTxt=P_=>P_.fin?`Al ritmo de ${P_.ritmo.toFixed(1).replace('.',',')} cosas por clase${P_.ritmoReal?'':' (ritmo estándar, aún hay pocos días apuntados)'} necesitas ${P_.necesarias} clase${P_.necesarias===1?'':'s'} y te quedan ${P_.clases} hasta el ${fd(P_.fin)}.`:'Pon la fecha de la actuación en Evaluación → Actuaciones para que la app calcule si llegas a tiempo.';
+export const planTxt=P_=>P_.fin?`Al ritmo de ${P_.ritmo.toFixed(1).replace('.',',')} cosas por clase${P_.ritmoReal?'':' (ritmo estándar, aún hay pocos días apuntados)'} necesitas ${P_.necesarias} clase${P_.necesarias===1?'':'s'} y te quedan ${P_.clases} hasta el ${fd(P_.fin)}.`:'Pon la fecha de la actuación en Musical → Actuaciones para que la app calcule si llegas a tiempo.';
 /* ---------- piezas de pantalla ---------- */
 export const chipEns=est=>`<span class="ens e-${est}">${EST[est]||''}</span>`;
 export const estDe=(p,t,x)=>{const k=(t==='escenas'?'e:':t==='numeros'?'b:':'p:')+x.id,kind=t==='escenas'?'e':t==='numeros'?'b':'p';return estadoEl({k,kind,x},sesionesHechas(p))};
@@ -85,3 +85,10 @@ export const A_PLAN={
     if(filas.length&&await ins('pases',filas)){toast('Pases creados. Apúntalos en el diario cuando los hagáis.');render()}},
   pasedel:async el=>{const x=DB.pases.find(q=>q.id===el.dataset.id);if(!x||!confirm('¿Quitar «'+x.nombre+'»?'))return;if(await del('pases',x.id))render()}
 };
+
+/* ---------- Taller de escenografía: objetos que llevan trabajo artesanal (batería de cartón, cartel…) ---------- */
+export const TALLER_EST={sin:'Sin empezar',medias:'En proceso',pulida:'Terminado'};
+export const tallerDe=p=>DB.objetos.filter(o=>o.proyecto_id===p.id&&o.taller).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+export function estTaller(o,hechas){const done=hechas.get('o:'+o.id)||0;return o.tengo?{est:'pulida',done}:done?{est:'medias',done}:{est:'sin',done}}
+export const chipTaller=(o,hechas)=>{const e=estTaller(o,hechas||sesionesHechas({id:o.proyecto_id}));return `<span class="ens e-${e.est}">${TALLER_EST[e.est]}</span>`};
+export function tallerCuenta(p){const h=sesionesHechas(p),l=tallerDe(p).map(o=>estTaller(o,h).est);return {tot:l.length,pulida:l.filter(x=>x==='pulida').length,medias:l.filter(x=>x==='medias').length,sin:l.filter(x=>x==='sin').length,repasar:0}}

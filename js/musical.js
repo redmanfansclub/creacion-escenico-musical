@@ -5,7 +5,7 @@ import { head, plegable, render, subsDe, subtabs, esBach, volver } from './marco
 import { cambiosDe, escenasDe, personajesDe, simple, tecnicosDe, vDocs, vEscaleta, vPersonajes, vTecVico, vTecnicos } from './escaleta.js';
 import { driveCard, eur2, patrocinadores, sumaC, cuentasDe, urlSegura, vCuentas, vDinero, vEnlaces, vPatro, vProd, vTram } from './produccion.js';
 import { evActual, fd, pendientes } from './hoy.js';
-import { pendTareas, tareasDe } from './evaluar.js';
+import { pendTareas, tareasDe, vEventos } from './evaluar.js';
 import { bajar, nombreArchivo } from './utiles.js';
 import { guionDe, vGuion } from './guion.js';
 import { statsLink } from './estadisticas.js';
@@ -33,13 +33,13 @@ export function alertas(p){
     if(s7)L.push({lvl:'y',txt:pl(s7,'trámite')+' esta semana',tab:'mus',sub:'tram'});
   }else{
     const al=alumnosDe(p),con=al.filter(a=>a.equipo_vico).length,sin=al.length-con;
-    if(!DB.eventos.some(e=>e.proyecto_id===p.id))L.push({lvl:'y',txt:'Sin actuaciones: defínelas por evaluación',tab:'eval',sub:'act'});
+    if(!DB.eventos.some(e=>e.proyecto_id===p.id))L.push({lvl:'y',txt:'Sin actuaciones: defínelas por evaluación',tab:'mus',sub:'act'});
     if(con&&sin)L.push({lvl:'y',txt:pl(sin,'alumno')+' sin equipo A o B',tab:'mus',sub:'tec'});
   }
   const ev=evActual(p);
   DB.eventos.filter(e=>e.proyecto_id===p.id&&+e.evaluacion===ev).forEach(e=>{
-    if(!e.fecha)L.push({lvl:'y',txt:'«'+e.nombre+'» sin fecha',tab:'eval',sub:'act'});
-    const n=pendTareas(e);if(n)L.push({lvl:e.fecha&&e.fecha<=lim(14)?'r':'y',txt:'«'+e.nombre+'»: '+pl(n,'trámite')+' pendiente'+(n>1?'s':''),tab:'eval',sub:'act'});
+    if(!e.fecha)L.push({lvl:'y',txt:'«'+e.nombre+'» sin fecha',tab:'mus',sub:'act'});
+    const n=pendTareas(e);if(n)L.push({lvl:e.fecha&&e.fecha<=lim(14)?'r':'y',txt:'«'+e.nombre+'»: '+pl(n,'trámite')+' pendiente'+(n>1?'s':''),tab:'mus',sub:'act'});
   });
   return L.sort((a,b)=>(a.lvl==='r'?0:1)-(b.lvl==='r'?0:1));
 }
@@ -71,7 +71,7 @@ function vPortada(p){
   let act='';
   if(!esBach(p)){
     const evs=DB.eventos.filter(e=>e.proyecto_id===p.id).sort((a,b)=>(a.fecha?0:1)-(b.fecha?0:1)||(a.fecha||'').localeCompare(b.fecha||''));
-    act=`<button type="button" class="pc ancha" data-act="ir" data-tab="eval" data-sub="act"><small>Actuaciones</small><div class="pc-l">${[1,2,3].map(n=>{const l=evs.filter(e=>+e.evaluacion===n);return `<div><i>${n}ª</i><span>${l.length?l.map(e=>esc(e.nombre)+(e.fecha?' · '+fd(e.fecha).slice(0,5):' · sin fecha')+(pendTareas(e)?' · trámites pendientes':'')).join(' · '):'<em>sin definir</em>'}</span></div>`}).join('')}</div></button>`;
+    act=`<button type="button" class="pc ancha" data-act="ir" data-tab="mus" data-sub="act"><small>Actuaciones</small><div class="pc-l">${[1,2,3].map(n=>{const l=evs.filter(e=>+e.evaluacion===n);return `<div><i>${n}ª</i><span>${l.length?l.map(e=>esc(e.nombre)+(e.fecha?' · '+fd(e.fecha).slice(0,5):' · sin fecha')+(pendTareas(e)?' · trámites pendientes':'')).join(' · '):'<em>sin definir</em>'}</span></div>`}).join('')}</div></button>`;
   }
   const L=alertas(p);
   return `<div class="pgrid">${cards.join('')}${act}</div>`+(L.length?`<div class="sec-l"><span>Lo importante ahora</span><small>${L.length}</small></div><div class="lista">${L.map(x=>`<button type="button" class="lrow alerta ${x.lvl}" data-act="ir" data-tab="${x.tab}" data-sub="${x.sub||''}"><i class="dot"></i><span style="flex:1;text-align:left">${esc(x.txt)}</span><i class="chev" aria-hidden="true">›</i></button>`).join('')}</div>`:`<div class="sig ok" style="margin-top:14px"><b>Todo en orden</b><span>No hay nada pendiente ahora mismo.</span></div>`);
@@ -82,7 +82,7 @@ export function vMus(p){
   if(YO)return vLectura(p);
   const sub=view.sub,B=esBach(p);
   const wrap=h=>`<div class="colp">${h}</div>`;
-  const cuerpo=sub==='esc'?wrap(statsLink('musical')+vEscaleta(p)):sub==='pj'?wrap(statsLink('musical')+vPersonajes(p)):sub==='guion'?wrap(statsLink('musical')+vGuion(p)):sub==='tec'?wrap(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?wrap(statsLink('dinero')+vCuentas(p)):sub==='patro'&&B?wrap(vPatro(p)):sub==='tram'&&B?wrap(vTram(p)):sub==='doc'?wrap(vDocumentos(p)):vPortada(p);
+  const cuerpo=sub==='esc'?wrap(statsLink('musical')+vEscaleta(p)):sub==='pj'?wrap(statsLink('musical')+vPersonajes(p)):sub==='guion'?wrap(statsLink('musical')+vGuion(p)):sub==='tec'?wrap(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?wrap(statsLink('dinero')+vCuentas(p)):sub==='patro'&&B?wrap(vPatro(p)):sub==='tram'&&B?wrap(vTram(p)):sub==='act'?wrap(vEventos(p)):sub==='doc'?wrap(vDocumentos(p)):vPortada(p);
   return head(p)+subtabs(subsDe('mus',p),sub,'sub')+cuerpo;
 }
 /* ---------- archivo de cursos anteriores (solo consulta) ---------- */

@@ -1,4 +1,4 @@
-import { COLORES, DB, NOMBRE_COLOR, asgEvs, calcFinal, marcaDe, reglas } from './calculo.js';
+import { COLORES, DB, NOMBRE_COLOR, asgEvs, calcFinal, colorDeNota, marcaDe, reglas } from './calculo.js';
 import { alumnosDe, cerrDia, esAdaptado, esc, fail, fmt, grupoDe, hoy, nAl, nomDe, numDe, ordAl, pct, rolesDe, titulo } from './datos.js';
 import { EMB } from './marco.js';
 import { evActual, evR, fd } from './hoy.js';
@@ -36,7 +36,7 @@ export const cursoTxt=p=>p.curso==='4ESO'?'4º ESO · Creaciones escénico-music
 export function diasEv(p,a,e){return DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.evaluacion===e&&cerrDia(s,a.grupo_id)&&!s.sin_clase).sort((x,y)=>x.fecha.localeCompare(y.fecha)).map(s=>{const k=marcaDe(s.id,a.id);return {s,c:k?k.color:'verde',motivo:k?(k.motivo||''):''}})}
 export const stripPdf=(p,it)=>it.length?`<div class="strip">${it.map(({s,c})=>`<div class="day">${c==='falta'||c==='falta_j'?`<div class="fal ${c==='falta_j'?'j':''}">${c==='falta'?'F':'J'}</div>`:pie(pct(p,c),PCOL[c],18)}${s.fecha.slice(8)}/${s.fecha.slice(5,7)}</div>`).join('')}</div>`:'<div class="mut">Todavía no hay días cerrados en esta evaluación.</div>';
 export const secVal=(p,a,ev,alu)=>`<div class="sec"><h3>Valoración de roles y actuaciones</h3>${ev.map(({e,x})=>{const rr=reglas(p);
-  const rl=x.roles.length?x.roles.map(q=>`<span class="chip" style="display:inline-flex;align-items:center;gap:5px">${esc(q.nombre)} ${q.val?pie(pct(p,q.val),PCOL[q.val],14)+(alu?'':' '+fmt(Number(rr.rubrica[q.val]))):'<span class="mut">sin valorar</span>'}</span>`).join(''):'<span class="mut">Sin roles</span>';
+  const rl=x.roles.length?x.roles.map(q=>`<span class="chip" style="display:inline-flex;align-items:center;gap:5px">${esc(q.nombre)} ${q.val?pie(q.vn*10,PCOL[colorDeNota(q.vn)],14)+(alu?'':' '+fmt(q.vn)):'<span class="mut">sin valorar</span>'}</span>`).join(''):'<span class="mut">Sin roles</span>';
   const ac=x.actItems.length?x.actItems.map(({e:en,v,c,falta,faltaJ,na,pend})=>`<span class="chip" style="display:inline-flex;align-items:center;gap:5px">${esc(en.nombre)} ${falta?'· falta':c?pie(pct(p,c),PCOL[c],14)+(alu?'':' '+fmt(v)):faltaJ?'· justificada'+(!alu&&v!==null?' '+fmt(v):''):'· sin nota'}</span>`).join(''):'<span class="mut">Sin actuación</span>';
   return `<div class="ev"><div class="evh"><span>${e}ª evaluación${x.cerrada?'':' (abierta)'}</span></div><div>${rl}</div><div style="margin-top:4px">${ac}</div></div>`}).join('')}</div>`;
 export function htmlFicha(p,a,alu){

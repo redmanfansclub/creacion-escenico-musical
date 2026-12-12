@@ -1,9 +1,14 @@
 import { DB, MK, asgEvs, reglas } from './calculo.js';
 import { P, fail, ins, num, sb, toast, uid, upd, view } from './datos.js';
 import { render } from './marco.js';
-import { evsDesde } from './hoy.js';
+import { evsDesde, sesDe, sesionSel } from './hoy.js';
+import { A } from './acciones.js';
 import { patrocinadores, urlSegura } from './produccion.js';
 export const C={
+  sinmot:async el=>{if(!el.value)return;const m=el.value;el.value='';await A.sinclase({dataset:{f:el.dataset.f,k:el.dataset.k,m}})},
+  sinmotcambia:async el=>{const s=DB.sesiones.find(x=>x.id===el.dataset.id);if(s){await upd('sesiones',s.id,{motivo:el.value});render()}},
+  noeval:async el=>{const p=P(),f=el.dataset.f,k=el.dataset.k||'clase';let s=sesDe(p,f,k);
+    if(!s){view.sel={fecha:f,clave:k};s=await sesionSel(p)}if(!s)return;await upd('sesiones',s.id,{no_eval:el.checked});toast(el.checked?'Día no evaluable: no cuenta para nadie':'Vuelve a contar');render()},
   motivo:async el=>{const kd=MK[el.dataset.k||'marca'],m=kd.arr().find(x=>x.id===el.dataset.id);if(m)await upd(kd.t,m.id,{motivo:el.value})},
   apdia:el=>{const [f,k]=el.value.split('|');view.apDia={f,k};render()},
   proftipo:async el=>{const x=DB.profesores.find(q=>q.id===el.dataset.id);if(!x)return;if(el.value==='apoyo'&&DB.grupos.some(g=>g.profesor_id===x.id)){toast('Ese profesor tiene un grupo asignado: cambia antes el profesor del grupo.',5000);render();return}await upd('profesores',x.id,{tipo:el.value});render()},
@@ -21,7 +26,7 @@ export const C={
   motamb:async el=>{const m=[...reglas(P()).motivos],i=+el.dataset.i;m[i]={...m[i],a:el.value};await guardaR({motivos:m})},
   resest:async el=>{const p=P(),eid=el.dataset.e,aid=el.dataset.a,est=el.value,cur=DB.resultados.find(x=>x.evento_id===eid&&x.alumno_id===aid);
     if(est==='participa'){if(cur){DB.resultados=DB.resultados.filter(x=>x!==cur);render();const {error}=await sb.from('pe_resultados').delete().eq('id',cur.id);if(error)fail(error)}return}
-    const row={id:cur?cur.id:uid(),proyecto_id:p.id,evento_id:eid,alumno_id:aid,estado:est,valor_manual:est==='falta_j'&&cur?cur.valor_manual:null};
+    const row={id:cur?cur.id:uid(),proyecto_id:p.id,evento_id:eid,alumno_id:aid,estado:est,valor_manual:est==='falta_j'&&cur?cur.valor_manual:null,motivo:(est==='falta_j'||est==='penalizado')&&cur?(cur.motivo||''):''};
     DB.resultados=DB.resultados.filter(x=>x!==cur);DB.resultados.push(row);render();const {error}=await sb.from('pe_resultados').upsert(row,{onConflict:'evento_id,alumno_id'});if(error)fail(error)},
   resval:async el=>{const x=DB.resultados.find(q=>q.id===el.dataset.id);if(x){await upd('resultados',x.id,{valor_manual:el.value===''?null:num(el.value)});render()}},
   tramhecho:async el=>{await upd('tramites',el.dataset.id,{hecho:el.checked});render()},

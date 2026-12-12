@@ -17,19 +17,21 @@ export function trabajables(p){
     L.filter(x=>x.escena_id===e.id).forEach(x=>out.push({k:'b:'+x.id,t:'b',acto:e.acto||1,txt:tx(x),esc:etq(e)}))
   });
   const ult=Math.max(1,...ss.map(e=>e.acto||1));
+  DB.objetos.filter(o=>o.proyecto_id===p.id&&o.taller).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es')).forEach(o=>out.push({k:'o:'+o.id,t:'o',acto:0,txt:o.nombre}));
   DB.pases.filter(q=>q.proyecto_id===p.id).sort((a,b)=>(a.orden||0)-(b.orden||0)).forEach(q=>out.push({k:'p:'+q.id,t:'p',acto:q.acto||ult,txt:q.nombre||'Pase'}));
   return out;
 }
 export const diaDe=(p,f)=>DB.diario.find(d=>d.proyecto_id===p.id&&d.fecha===f);
 const chipsDe=(p,d)=>{const m=new Map(trabajables(p).map(x=>[x.k,x]));return (d&&d.items||[]).map(k=>m.get(k)).filter(Boolean)};
 const fechaTxt=f=>DOWL[new Date(f+'T12:00:00').getDay()]+' '+fd(f);
-const chip=x=>`<span class="tw ${x.t}">${x.t==='b'?'♪ ':''}${esc(x.txt)}</span>`;
+const pre=x=>x.t==='b'?'♪ ':x.t==='o'?'🔨 ':'';
+const chip=x=>`<span class="tw ${x.t}">${pre(x)}${esc(x.txt)}</span>`;
 /* ---------- panel para marcar lo trabajado en una fecha ---------- */
 function panel(p,f){
   const L=trabajables(p),d=diaDe(p,f),on=new Set(d&&d.items||[]);
   if(!L.length)return `<div class="muted">Todavía no hay escenas. Créalas en <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="esc">Musical → Escaleta</a> o, si ya pegaste el guion, con el botón «Crear las escenas en la escaleta» de <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="guion">Musical → Guion</a>.</div>`;
-  const actos=[...new Set(L.map(x=>x.acto))];
-  return actos.map(a=>`<div class="tw-ac">${actos.length>1?`<small>Acto ${a===1?'I':a===2?'II':a}</small>`:''}<div class="tw-l">${L.filter(x=>x.acto===a).map(x=>`<button type="button" class="tw ${x.t} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${x.t==='b'?'♪ ':''}${esc(x.txt)}</button>`).join('')}</div></div>`).join('')+`<label style="display:block;margin-top:10px">Nota del día<textarea rows="2" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></label>`;
+  const actos=[...new Set(L.map(x=>x.acto))].sort((a,b)=>(a||99)-(b||99));
+  return actos.map(a=>`<div class="tw-ac">${actos.length>1?`<small>${a===0?'Escenografía (taller)':'Acto '+(a===1?'I':a===2?'II':a)}</small>`:''}<div class="tw-l">${L.filter(x=>x.acto===a).map(x=>`<button type="button" class="tw ${x.t} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${pre(x)}${esc(x.txt)}</button>`).join('')}</div></div>`).join('')+`<label style="display:block;margin-top:10px">Nota del día<textarea rows="2" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></label>`;
 }
 /* ---------- tarjeta en «Día a día» ---------- */
 export function vTrabajo(p,f){
@@ -43,7 +45,7 @@ export function vDiario(p){
   const cuenta=new Map();dias.forEach(d=>(d.items||[]).forEach(k=>{const c=cuenta.get(k)||{n:0,ult:''};c.n++;if(d.fecha>c.ult)c.ult=d.fecha;cuenta.set(k,c)}));
   const sin=L.filter(x=>!cuenta.has(x.k));
   const add=`<form data-form="diaadd" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px"><label style="flex:1;min-width:150px">Apuntar un día<input type="date" name="fecha" value="${hoy()}" required></label><button class="btn gold" type="submit">Abrir ese día</button></form>`;
-  const cob=L.length?`<div class="sec-l"><span>Lo que has trabajado</span><small>${L.length-sin.length} de ${L.length}</small></div><div class="card" style="margin-bottom:14px"><div class="tw-l">${L.map(x=>{const c=cuenta.get(x.k);return `<span class="tw ${x.t} ${c?'on':'no'}" title="${c?c.n+' vez/veces · última: '+fd(c.ult):'sin trabajar todavía'}">${x.t==='b'?'♪ ':''}${esc(x.txt)}${c?` <small>${c.n}×</small>`:''}</span>`}).join('')}</div>${sin.length?`<div class="muted" style="margin-top:8px">Sin trabajar todavía: ${sin.length}.</div>`:''}</div>`:'';
+  const cob=L.length?`<div class="sec-l"><span>Lo que has trabajado</span><small>${L.length-sin.length} de ${L.length}</small></div><div class="card" style="margin-bottom:14px"><div class="tw-l">${L.map(x=>{const c=cuenta.get(x.k);return `<span class="tw ${x.t} ${c?'on':'no'}" title="${c?c.n+' vez/veces · última: '+fd(c.ult):'sin trabajar todavía'}">${pre(x)}${esc(x.txt)}${c?` <small>${c.n}×</small>`:''}</span>`}).join('')}</div>${sin.length?`<div class="muted" style="margin-top:8px">Sin trabajar todavía: ${sin.length}.</div>`:''}</div>`:'';
   const fila=d=>{const ch=chipsDe(p,d),ab=view.trabajo===d.fecha;return `<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(d.fecha))}</b><span class="row" style="gap:6px"><button type="button" class="btn" data-act="trabajoabre" data-f="${d.fecha}">${ab?'Listo':'Editar'}</button>${ab?`<button type="button" class="btn bad" data-act="trabajodel" data-f="${d.fecha}">Borrar</button>`:''}</span></div>${ab?`<div style="margin-top:10px">${panel(p,d.fecha)}</div>`:`${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Sin escenas marcadas.</div>'}${d.nota?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}`}</div>`};
   const abiertoNuevo=view.trabajo&&!dias.some(d=>d.fecha===view.trabajo)?`<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(view.trabajo))}</b><button type="button" class="btn" data-act="trabajoabre" data-f="${view.trabajo}">Listo</button></div><div style="margin-top:10px">${panel(p,view.trabajo)}</div></div>`:'';
   return `<div class="muted" style="margin-bottom:12px">Tu diario de clase: qué escenas y bailes has trabajado cada día. Sirve para saber qué falta por ensayar y qué se trabajó en cada momento.</div>${add}${cob}<div class="sec-l"><span>Días apuntados</span><small>${dias.length}</small></div>${abiertoNuevo}${dias.map(fila).join('')||(abiertoNuevo?'':'<div class="vacia" style="padding:18px;text-align:center">Todavía no has apuntado ningún día.</div>')}`;

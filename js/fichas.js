@@ -79,7 +79,7 @@ export function vStatsClase(p){
 }
 export function detalleEv(p,a,x,e,alu){
   const r=reglas(p),forma=(c,v)=>`<i class="sh c-${c}" style="--p:${pct(p,c)}%;width:14px;height:14px"></i>`;
-  const rl=x.roles.map(q=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(q.nombre)} ${q.val?forma(q.val)+(alu?'':' '+fmt(Number(r.rubrica[q.val]))):'<span class="muted">sin valorar</span>'}</span>`).join(' ');
+  const rl=x.roles.map(q=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(q.nombre)} ${q.val?forma(q.val)+(alu?'':' '+fmt(q.vn)):'<span class="muted">sin valorar</span>'}</span>`).join(' ');
   const ac=x.actItems.map(({e:ev,v,c,falta,faltaJ,na,pend})=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(ev.nombre)} ${falta?'· falta':c?forma(c)+(alu?'':' '+fmt(v)):faltaJ?'· justificada'+(!alu&&v!==null?' '+fmt(v):''):'· sin nota'}</span>`).join(' ');
   return `${rl?`<div style="margin-top:10px"><span class="muted" style="font-size:12px">Valoración de roles:</span> ${rl}</div>`:''}${ac?`<div style="margin-top:6px"><span class="muted" style="font-size:12px">Actuación:</span> ${ac}</div>`:''}${(!alu&&x.roles.length>1&&x.ses)?`<div style="margin-top:6px"><span class="muted" style="font-size:12px">Días por rol:</span> ${x.roles.map(q=>`<span class="chip">${esc(q.nombre)} · ${q.dias}</span>`).join(' ')}</div>`:''}${alu?'':`<div class="muted" style="font-size:13px;margin-top:8px">${x.clase===null?'':`Clase ${fmt(x.clase)}`}${x.act!==null?` · Actuación ${fmt(x.act)} (${r.peso_actuacion} %)`:''}${x.cerrada?'':' · evaluación abierta: la nota es solo de clase'}</div>`}`;
 }

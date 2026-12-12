@@ -3,6 +3,7 @@ import { esc, ins, upd, del, toast, view, P, ordAl } from './datos.js';
 import { render } from './marco.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { escenasDe, etq, nomEsc, corto, CSS_ESC } from './escaleta.js';
+import { chipTaller, tallerDe, sesionesHechas } from './planifica.js';
 /* =====================================================================
    Escenografía: catálogo de objetos (escenografía y atrezo) que se reutiliza entre escenas,
    con «lo tengo», responsable y cantidad. La lista general del musical sale sola.
@@ -46,13 +47,14 @@ export async function enlazaViejos(p){
 /* ---------- vista Escenografía ---------- */
 const sinEnlazar=p=>DB.items.some(i=>i.proyecto_id===p.id&&!i.objeto_id&&String(i.texto||'').trim());
 const selResp=(o,al)=>`<select class="itc" data-chg="objresp" data-id="${o.id}" aria-label="Responsable"><option value="">Sin responsable</option>${al.map(a=>`<option value="${a.id}" ${a.id===o.alumno_id?'selected':''}>${esc(corto(a))}</option>`).join('')}</select>`;
-export const segObj=m=>`<div class="seg noprint" style="margin:0 0 12px;max-width:420px"><button type="button" class="${m==='esc'?'on':''}" data-act="objmodo" data-v="esc">Por escenas</button><button type="button" class="${m==='gen'?'on':''}" data-act="objmodo" data-v="gen">Lista general</button></div>`;
+export const segObj=m=>`<div class="seg noprint" style="margin:0 0 12px;max-width:520px"><button type="button" class="${m==='esc'?'on':''}" data-act="objmodo" data-v="esc">Por escenas</button><button type="button" class="${m==='gen'?'on':''}" data-act="objmodo" data-v="gen">Lista general</button><button type="button" class="${m==='taller'?'on':''}" data-act="objmodo" data-v="taller">Taller</button></div>`;
 export function vEscenografia(p){
-  const modo=view.objModo==='gen'?'gen':'esc';
+  const modo=view.objModo==='gen'?'gen':view.objModo==='taller'?'taller':'esc';
   const ss=escenasDe(p);
   if(!ss.length)return `<div class="card"><b>Primero hacen falta las escenas.</b><p class="muted">Créalas en la pestaña Escenas y luego añade en cada una su escenografía y su atrezo.</p></div>`;
   if(sinEnlazar(p))setTimeout(()=>enlazaViejos(p),0);
   const al=DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl),sel=(view.objSel||[]).filter(id=>ss.some(e=>e.id===id)),ver=sel.length?ss.filter(e=>sel.includes(e.id)):ss;
+  if(modo==='taller')return segObj(modo)+vTaller(p,al);
   const tot=objetosDe(p).filter(o=>usosDe(o).length),faltan=tot.filter(o=>!o.tengo).length;
   const chips=`<div class="chips noprint" style="margin-bottom:6px"><button type="button" class="tw ${sel.length?'':'on'}" data-act="objselall">Todas</button>${ss.map(e=>`<button type="button" class="tw ${sel.includes(e.id)?'on':''}" data-act="objsel" data-id="${e.id}" aria-pressed="${sel.includes(e.id)}" title="${esc(nomEsc(e))}">${esc(etq(e)||'·')}</button>`).join('')}</div>`;
   const vacias=sel.length?0:ver.filter(e=>!DB.items.some(i=>i.escena_id===e.id)).length,porEsc=(sel.length?ver:ver.filter(e=>DB.items.some(i=>i.escena_id===e.id))).map(e=>{const l=DB.items.filter(i=>i.escena_id===e.id).sort((a,b)=>(a.tipo<b.tipo?-1:a.tipo>b.tipo?1:0)||(a.orden||0)-(b.orden||0));
@@ -60,7 +62,7 @@ export function vEscenografia(p){
   const general=['escenografia','atrezo'].map(t=>{const l=objetosDe(p).filter(o=>o.tipo===t);if(!l.length)return '';
     return `<div class="sec-l"><span>${TIPO_N[t]}</span><small>${l.length}</small></div><div class="card">${l.map(o=>{const us=usosDe(o),cs=[...new Set(us.map(i=>escDe(i.escena_id)).filter(Boolean))].sort((a,b)=>ss.indexOf(a)-ss.indexOf(b));
       const otros=l.filter(q=>q.id!==o.id);
-      return `<div class="erow">${circulo(o)}<input class="itx" value="${esc(o.nombre)}" data-chg="objnom" data-id="${o.id}" aria-label="Nombre"><span class="chip" title="Cantidad que hay que llevar">×${cantMax(o)}</span><small class="muted" style="min-width:90px">${cs.length?'Esc. '+cs.map(e=>esc(etq(e)||'·')).join(', '):'sin usar'}</small>${selResp(o,al)}<select class="itc" data-chg="objunir" data-id="${o.id}" aria-label="Unir con otro" title="Si es el mismo objeto que otro, únelos"><option value="">Unir con…</option>${otros.map(q=>`<option value="${q.id}">${esc(q.nombre)}</option>`).join('')}</select><button type="button" class="ib" data-act="objdel" data-id="${o.id}" aria-label="Borrar" title="Borrar objeto">×</button></div>`}).join('')}</div>`}).join('');
+      return `<div class="erow">${circulo(o)}<input class="itx" value="${esc(o.nombre)}" data-chg="objnom" data-id="${o.id}" aria-label="Nombre"><span class="chip" title="Cantidad que hay que llevar">×${cantMax(o)}</span><small class="muted" style="min-width:90px">${cs.length?'Esc. '+cs.map(e=>esc(etq(e)||'·')).join(', '):'sin usar'}</small><label class="chk" title="Lleva trabajo artesanal: sale en el diario de clase" style="white-space:nowrap"><input type="checkbox" ${o.taller?'checked':''} data-chg="objtallertog" data-id="${o.id}"> Taller</label>${selResp(o,al)}<select class="itc" data-chg="objunir" data-id="${o.id}" aria-label="Unir con otro" title="Si es el mismo objeto que otro, únelos"><option value="">Unir con…</option>${otros.map(q=>`<option value="${q.id}">${esc(q.nombre)}</option>`).join('')}</select><button type="button" class="ib" data-act="objdel" data-id="${o.id}" aria-label="Borrar" title="Borrar objeto">×</button></div>`}).join('')}</div>`}).join('');
   return `<div class="cab-lista"><div><b>${tot.length}</b> <span class="muted">objetos distintos · ${tot.length-faltan} conseguidos${faltan?`, <b>${faltan}</b> por conseguir`:''}</span></div></div>
   <div class="muted" style="font-size:12.5px;margin-bottom:10px">Al añadir un objeto a una escena, elígelo de la lista para reutilizarlo: cuenta una sola vez aunque salga en varias escenas. El circulito marca que ya lo tienes.</div>
   ${segObj(modo)}${modo==='esc'?`<div class="row noprint" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn gold" data-act="pdfobj" data-v="sel">${sel.length?'Imprimir las escenas elegidas':'Imprimir todas las escenas'}</button></div>
@@ -84,16 +86,34 @@ export function htmlObj(p,modo){
 /* ---------- acciones ---------- */
 const guardaSel=s=>{view.objSel=s;render()};
 export const A_OBJ={
+  objtaller:async el=>{if(await upd('objetos',el.dataset.id,{taller:false}))render()},
+  objeqdel:async el=>{const o=DB.objetos.find(q=>q.id===el.dataset.id);if(!o)return;const e=(Array.isArray(o.equipo)?o.equipo:[]).filter(x=>x!==el.dataset.a);const ch={equipo:e};if(o.alumno_id===el.dataset.a)ch.alumno_id=null;if(await upd('objetos',o.id,ch))render()},
   objtengo:async el=>{const o=DB.objetos.find(q=>q.id===el.dataset.id);if(o&&await upd('objetos',o.id,{tengo:!o.tengo}))render()},
   objsel:el=>{const s=new Set(view.objSel||[]);s.has(el.dataset.id)?s.delete(el.dataset.id):s.add(el.dataset.id);guardaSel([...s])},
   objselall:()=>guardaSel([]),
-  objmodo:el=>{view.objModo=el.dataset.v==='gen'?'gen':'esc';render()},
+  objmodo:el=>{view.objModo=el.dataset.v==='gen'?'gen':el.dataset.v==='taller'?'taller':'esc';render()},
   objdel:async el=>{const o=DB.objetos.find(q=>q.id===el.dataset.id);if(!o)return;const n=usosDe(o).length;if(!confirm('¿Borrar «'+o.nombre+'»'+(n?' de las '+n+' escena(s) donde sale':'')+'?'))return;DB.items=DB.items.filter(i=>i.objeto_id!==o.id);if(await del('objetos',o.id))render()},
   objsug:async el=>{const s=view.objSug;view.objSug=null;if(!s||el.dataset.v==='no')return render();const e=escDe(s.esc),p=P();if(!e)return render();
     let o=el.dataset.v==='nuevo'?await creaObjeto(p,s.tipo,s.texto):DB.objetos.find(q=>q.id===el.dataset.v);if(o)await vincula(e,s.tipo,o);render()},
   pdfobj:el=>{const p=P();pdfDoc('Escenografía - '+p.nombre,htmlObj(p,el.dataset.v))}
 };
+/* ---------- Taller: lo que lleva trabajo y quién lo hace ---------- */
+function vTaller(p,al){
+  const l=tallerDe(p),h=sesionesHechas(p),libres=objetosDe(p).filter(o=>!o.taller);
+  const eq=o=>{const ids=[...new Set([...(Array.isArray(o.equipo)?o.equipo:[]),...(o.alumno_id?[o.alumno_id]:[])])].filter(id=>alu(id));
+    return `<div class="chips" style="margin-top:6px">${ids.map(id=>`<span class="tw on">${esc(corto(alu(id)))}<button type="button" class="ib" style="min-width:22px;min-height:22px" data-act="objeqdel" data-id="${o.id}" data-a="${id}" aria-label="Quitar" title="Quitar">×</button></span>`).join('')}<select class="itc" data-chg="objeq" data-id="${o.id}" aria-label="Añadir alumno al equipo"><option value="">+ Alumno/a</option>${al.filter(a=>!ids.includes(a.id)).map(a=>`<option value="${a.id}">${esc(corto(a))}</option>`).join('')}</select></div>`};
+  const fila=o=>{const n=h.get('o:'+o.id)||0;
+    return `<div class="card" style="margin-bottom:8px"><div class="erow">${circulo(o)}<input class="itx" value="${esc(o.nombre)}" data-chg="objnom" data-id="${o.id}" aria-label="Nombre"><span>${chipTaller(o,h)}</span><small class="muted" style="min-width:70px">${n?n+(n===1?' sesión':' sesiones'):'sin trabajar'}</small><button type="button" class="ib" data-act="objtaller" data-id="${o.id}" aria-label="Quitar del taller" title="Quitar del taller (no se borra el objeto)">×</button></div>${eq(o)}</div>`};
+  const sin=l.filter(o=>!o.tengo&&!(h.get('o:'+o.id))).length,pr=l.filter(o=>!o.tengo&&(h.get('o:'+o.id))).length,fin=l.filter(o=>o.tengo).length;
+  return `<div class="cab-lista"><div><b>${l.length}</b> <span class="muted">trabajos de taller · ${fin} terminados${pr?`, ${pr} en proceso`:''}${sin?`, ${sin} sin empezar`:''}</span></div></div>
+  <div class="muted" style="font-size:12.5px;margin-bottom:10px">Aquí van solo los objetos que se fabrican con trabajo (la batería de cartón, el cartel…). Una mesa o una silla no hace falta. Salen en el diario de clase para apuntar cuándo se trabaja en ellos; el circulito los marca como terminados.</div>
+  ${l.map(fila).join('')||'<div class="card muted">Todavía no hay trabajos de taller.</div>'}
+  <form data-form="objtaller" class="card noprint" style="margin-top:12px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label style="flex:2;min-width:180px">Nuevo trabajo de taller<input class="itx" name="nombre" placeholder="Batería de cartón" required></label><button class="btn gold" type="submit">Añadir</button></div>${libres.length?`<label style="margin-top:10px;display:block">…o marca uno que ya está en la lista<select data-chg="objtallerex"><option value="">Elegir objeto…</option>${libres.map(o=>`<option value="${o.id}">${esc(o.nombre)}</option>`).join('')}</select></label>`:''}</form>`;
+}
 export const C_OBJ={
+  objtallertog:async el=>{if(await upd('objetos',el.dataset.id,{taller:el.checked}))render()},
+  objtallerex:async el=>{if(!el.value)return;if(await upd('objetos',el.value,{taller:true}))render()},
+  objeq:async el=>{const o=DB.objetos.find(q=>q.id===el.dataset.id);if(!o||!el.value)return;const e=[...(Array.isArray(o.equipo)?o.equipo:[])];if(!e.includes(el.value))e.push(el.value);if(await upd('objetos',o.id,{equipo:e}))render()},
   itemcant:async el=>{const n=Math.max(1,Math.round(+el.value)||1);if(await upd('items',el.dataset.id,{cantidad:n}))render()},
   objresp:async el=>{if(await upd('objetos',el.dataset.id,{alumno_id:el.value||null}))render()},
   objnom:async el=>{const o=DB.objetos.find(q=>q.id===el.dataset.id),v=el.value.trim();if(!o)return;if(!v)return render();
@@ -112,6 +132,9 @@ async function A_OBJ_unir(o,t){
   await del('objetos',o.id);render();
 }
 export const F_OBJ={
+  objtaller:async d=>{const p=P(),n=String(d.nombre||'').trim();if(!n)return;const ex=objetosDe(p).find(o=>norm(o.nombre)===norm(n));
+    if(ex){if(await upd('objetos',ex.id,{taller:true}))render();return}
+    const r=await ins('objetos',{proyecto_id:p.id,nombre:n,tipo:'escenografia',tengo:false,alumno_id:null,notas:'',orden:0,taller:true,equipo:[]});if(r)render()},
   escitem:async d=>{const p=P(),e=escDe(d.escena),t=String(d.texto||'').trim();if(!e||!t)return;
     const k=norm(t),exacto=objetosDe(p).find(o=>norm(o.nombre)===k);
     if(exacto){if(await vincula(e,d.tipo,exacto)){render();const i=document.getElementById('ni-'+e.id+'-'+d.tipo);if(i)i.focus()}return}

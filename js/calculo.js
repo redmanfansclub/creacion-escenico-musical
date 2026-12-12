@@ -38,13 +38,19 @@ export const marcaDe=(sid,aid)=>{const mt=DB.marcas.find(x=>x.sesion_id===sid&&x
 export const apVal=(aid,rid,ev)=>DB.apValoraciones.find(v=>v.alumno_id===aid&&v.rol_id===rid&&Number(v.evaluacion)===ev);
 export const valEf=(aid,rid,ev)=>{const t=DB.valoraciones.find(v=>v.alumno_id===aid&&v.rol_id===rid&&Number(v.evaluacion)===ev),ap=apVal(aid,rid,ev);
   if(t)return t.elige_ap&&ap?{...t,color:ap.color,via:'apoyo'}:t;return ap?{...ap,via:'apoyo',soloAp:true}:null};
+/* Nota 0-10 de una valoración (rol o actuación de grupo); si solo tiene color, su equivalente de la rúbrica */
+export const notaDe=(p,v)=>{if(!v)return null;if(v.nota!==null&&v.nota!==undefined&&v.nota!=='')return Number(v.nota);const c=v.color;return c&&reglas(p).rubrica[c]!==undefined?Number(reglas(p).rubrica[c]):null};
+/* El color que refleja una nota (para lo que sigue usando colores) */
+export const colorDeNota=n=>n>=9?'verde':n>=7?'lima':n>=5?'amarillo':n>=3?'naranja':'rojo';
 export const evCerrada=(p,e,gid)=>DB.cierres.some(c=>c.proyecto_id===p.id&&c.grupo_id===gid&&Number(c.evaluacion)===e&&c.cerrada);
 export function valEvento(p,e,a){
   const r=reglas(p),x=DB.resultados.find(q=>q.evento_id===e.id&&q.alumno_id===a.id),es=x?x.estado:'participa';
   if(es==='falta'||es==='noaplica')return {v:0,falta:true};
   if(es==='falta_j'){const m=x.valor_manual;return (m===null||m===undefined||m==='')?{v:null,faltaJ:true,sinValor:true}:{v:Number(m),faltaJ:true}}
   if(COLORES.includes(es))return {v:Number(r.rubrica[es]),c:es};
-  const gr=DB.evGrupo.find(q=>q.evento_id===e.id&&q.grupo_id===a.grupo_id),g=gr?gr.color:null;return g&&COLORES.includes(g)?{v:Number(r.rubrica[g]),c:g}:{v:null,sinNota:true};
+  const gr=DB.evGrupo.find(q=>q.evento_id===e.id&&q.grupo_id===a.grupo_id),g=notaDe(p,gr);
+  if(es==='penalizado')return g===null?{v:null,sinNota:true,pen:true}:{v:g/2,pen:true,g};
+  return g!==null?{v:g,c:colorDeNota(g),g}:{v:null,sinNota:true};
 }
 export function calcActuacion(p,a,ev){
   const evs=DB.eventos.filter(e=>e.proyecto_id===p.id&&Number(e.evaluacion)===ev);let sw=0,sv=0;
@@ -54,9 +60,9 @@ export function calcActuacion(p,a,ev){
 export const rolesActivos=(m,roles)=>{if(m&&Array.isArray(m.roles_dia)&&m.roles_dia.length){const a=roles.filter(x=>m.roles_dia.includes(x.rolId));if(a.length)return a}return roles};
 export function calcEval(p,a,ev){
   const r=reglas(p);
-  const ses=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.evaluacion===ev&&cerrDia(s,a.grupo_id)&&!s.sin_clase);
+  const ses=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.evaluacion===ev&&cerrDia(s,a.grupo_id)&&!s.sin_clase&&!s.no_eval);
   const pd=Math.max(0,Math.min(100,Number(r.peso_diaria)))/100,pr=1-pd;
-  const roles=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(ev)).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{};const ad=x.valor_adaptado!==null&&x.valor_adaptado!==undefined;const va=valEf(a.id,x.rol_id,ev);return {nombre:ro.nombre||'(rol borrado)',rolId:x.rol_id,valor:Number(ad?x.valor_adaptado:(ro['v'+ev]||0))*Number(x.factor??1),adaptado:ad,val:va?va.color:null,dias:0}});
+  const roles=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(ev)).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{};const ad=x.valor_adaptado!==null&&x.valor_adaptado!==undefined;const va=valEf(a.id,x.rol_id,ev);return {nombre:ro.nombre||'(rol borrado)',rolId:x.rol_id,valor:Number(ad?x.valor_adaptado:(ro['v'+ev]||0))*Number(x.factor??1),adaptado:ad,val:va?va.color:null,vn:va?notaDe(p,va):null,dias:0}});
   let sum=0,n=0,fsj=0,fsjW=0,fj=0;const Dr={};roles.forEach(x=>Dr[x.rolId]=0);
   ses.forEach(s=>{
     const w=Number(s.peso??1);
@@ -68,10 +74,10 @@ export function calcEval(p,a,ev){
   });
   const media=n?sum/n:10;
   const base=roles.reduce((t,x)=>t+x.valor,0);
-  const bruto=roles.reduce((t,x)=>{const d=n?Dr[x.rolId]/n:x.valor;return t+(x.val?pd*d+pr*x.valor*Number(r.rubrica[x.val])/10:d)},0);
+  const bruto=roles.reduce((t,x)=>{const d=n?Dr[x.rolId]/n:x.valor;return t+(x.val?pd*d+pr*x.valor*x.vn/10:d)},0);
   const pen=fsjW*r.falta_sj_resta+penalJust(fj,r);
   const real=Math.max(0,bruto-pen);
-  const dSum=roles.reduce((t,x)=>t+(n?Dr[x.rolId]/n:x.valor),0),rSum=roles.reduce((t,x)=>t+(x.val?x.valor*Number(r.rubrica[x.val])/10:0),0),pendV=roles.filter(x=>!x.val).length;
+  const dSum=roles.reduce((t,x)=>t+(n?Dr[x.rolId]/n:x.valor),0),rSum=roles.reduce((t,x)=>t+(x.val?x.valor*x.vn/10:0),0),pendV=roles.filter(x=>!x.val).length;
   const diaScore=ses.length?Math.min(10,Math.max(0,(pendV?bruto:dSum)-pen)):null,rolScore=roles.length&&!pendV?Math.min(10,rSum):null;
   const clase=ses.length?Math.min(10,real):null;
   const ac=calcActuacion(p,a,ev),cerrada=evCerrada(p,ev,a.grupo_id),wA=Math.max(0,Math.min(100,Number(r.peso_actuacion)))/100;
