@@ -74,11 +74,13 @@ export function calcEval(p,a,ev){
   });
   const media=n?sum/n:10;
   const base=roles.reduce((t,x)=>t+x.valor,0);
-  const bruto=roles.reduce((t,x)=>{const d=n?Dr[x.rolId]/n:x.valor;return t+(x.val?pd*d+pr*x.valor*x.vn/10:d)},0);
+  /* Las faltas y la actitud del día solo bajan la parte del día a día; la nota de rol es independiente de ellas */
+  let dayP=0,rolP=0;roles.forEach(x=>{const d=n?Dr[x.rolId]/n:x.valor;if(x.val){dayP+=pd*d;rolP+=pr*x.valor*x.vn/10}else dayP+=d});
+  const bruto=dayP+rolP;
   const pen=fsjW*r.falta_sj_resta+penalJust(fj,r);
-  const real=Math.max(0,bruto-pen);
+  const real=Math.max(0,dayP-pen)+rolP;
   const dSum=roles.reduce((t,x)=>t+(n?Dr[x.rolId]/n:x.valor),0),rSum=roles.reduce((t,x)=>t+(x.val?x.valor*x.vn/10:0),0),pendV=roles.filter(x=>!x.val).length;
-  const diaScore=ses.length?Math.min(10,Math.max(0,(pendV?bruto:dSum)-pen)):null,rolScore=roles.length&&!pendV?Math.min(10,rSum):null;
+  const diaScore=ses.length?Math.min(10,Math.max(0,pendV?Math.max(0,dayP-pen)+rolP:dSum-(pd>0?pen/pd:pen))):null,rolScore=roles.length&&!pendV?Math.min(10,rSum):null;
   const clase=ses.length?Math.min(10,real):null;
   const ac=calcActuacion(p,a,ev),cerrada=evCerrada(p,ev,a.grupo_id),wA=Math.max(0,Math.min(100,Number(r.peso_actuacion)))/100;
   let nota=clase;if(clase!==null&&cerrada&&ac.nota!==null)nota=Math.min(10,(1-wA)*clase+wA*ac.nota);

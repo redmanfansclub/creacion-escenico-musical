@@ -36,6 +36,8 @@ export const PUEDE_ROLES=()=>ES_JEFE||!!YO;
 export const gruposDe=p=>DB.grupos.filter(g=>g.proyecto_id===p.id).sort((a,b)=>(a.orden??0)-(b.orden??0)||String(a.nombre).localeCompare(String(b.nombre),'es'));
 export const profDe=g=>DB.profesores.find(x=>x.id===g.profesor_id);
 export const grupoDe=a=>DB.grupos.find(g=>g.id===a.grupo_id);
+/* ¿Este grupo es mío? El del profesor que lo tiene asignado (el jefe, también los que no tienen profesor) */
+export const esMio=g=>!!g&&(YO?(YO.tipo==='musica'&&g.profesor_id===YO.id):(!profDe(g)||!!profDe(g).es_jefe));
 export const misGrupos=p=>YO&&YO.tipo==='musica'?gruposDe(p).filter(g=>g.profesor_id===YO.id):gruposDe(p);
 export const alumnosVis=p=>YO&&YO.tipo==='musica'?alumnosDe(p).filter(a=>misGrupos(p).some(g=>g.id===a.grupo_id)):alumnosDe(p);
 export const puedeFicha=a=>!YO||YO.tipo==='apoyo'||misGrupos(P()).some(g=>g.id===a.grupo_id);

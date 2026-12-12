@@ -1,6 +1,6 @@
 import { DB, HOJA_DEF, MK, apDe, apVal, calcFinal, evCerrada, pendMotivo, pendMotivoRol, pendRol, reglas, rolesPorDefecto } from './calculo.js';
 import { RED } from './red.js';
-import { GID, P, PUEDE_ROLES, TBL, YO, alumnosDe, alumnosVis, auth, cerrDia, cerradaAlgunGrupo, del, fail, grupoDe, gruposDe, hoy, ins, modoAlumno, nomDe, numDe, puedeFicha, sb, setCierreDia, set_modoAlumno, set_view, tit, toast, uid, upd, view } from './datos.js';
+import { GID, P, PUEDE_ROLES, TBL, YO, alumnosDe, alumnosVis, auth, cerrDia, cerradaAlgunGrupo, del, fail, grupoDe, gruposDe, hoy, ins, modoAlumno, nomDe, numDe, puedeFicha, sb, setCierreDia, set_modoAlumno, set_view, tit, toast, uid, upd, view , esMio} from './datos.js';
 import { init, renderLogin } from './sesion.js';
 import { SUB0, render } from './marco.js';
 import { agenda, diasSinCerrar, estadoDe, evActual, evDeSeguro, fd, horarioDe, listaEval, selActual, sesDe, sesionSel } from './hoy.js';
@@ -74,7 +74,7 @@ export const A={
     if(n||nm||nr){view.cerrando=true;toast(`${n?`Faltan ${n} alumno(s) por marcar. `:''}${nm?`Falta el motivo en ${nm} marca(s). `:''}${nr?`Falta elegir el rol de ${nr} alumno(s). `:''}El día no se cierra hasta completarlo.`,6500);render();return}
     if(confirm(`Todo completo. ¿Cerrar el ${fd(d.fecha)}?`)){await setCierreDia(s.id,GID(),true);view.cerrando=false;view.sel=null;view.evTab=null;toast('Día cerrado');render()}},
   vertodos:()=>{view.cerrando=false;render()},
-  reabrir:async()=>{const p=P(),d=selActual(p,agenda(p));if(d&&d.ses){await setCierreDia(d.ses.id,GID(),false);render()}},
+  reabrir:async()=>{const p=P(),d=selActual(p,agenda(p));if(d&&d.ses){if(evCerrada(p,d.ses.evaluacion,GID()))return toast('La evaluación está cerrada: no se pueden cambiar sus días.');await setCierreDia(d.ses.id,GID(),false);render()}},
   gsel:el=>{view.gid=el.dataset.id;view.sel=null;render()},
   evfin:el=>{view.evFin=+el.dataset.v;render()},
   rolcolor:async el=>{const p=P(),sel=selActual(p,agenda(p)),s=sel&&sel.ses;if(!s)return;if(cerrDia(s,GID()))return toast('Día cerrado: pulsa Reabrir para cambiar.');
@@ -110,12 +110,12 @@ export const A={
     const row={id:cur?cur.id:uid(),proyecto_id:p.id,alumno_id:aid,rol_id:rid,evaluacion:e,color:c,motivos:nn?(eraNn&&Array.isArray(cur.motivos)?cur.motivos:[]):null,comentario:cur?(cur.comentario||''):''};
     DB.valoraciones=DB.valoraciones.filter(v=>v!==cur);DB.valoraciones.push(row);if(nn&&!eraNn)view.motivo={kind:'val',mid:row.id};render();
     const {error}=await sb.from('pe_valoraciones').upsert(row,{onConflict:'alumno_id,rol_id,evaluacion'});if(error)fail(error)},
-  cerrarval:async()=>{const p=P(),e=view.evFin||evActual(p),gid=GID(),dsc=diasSinCerrar(p,e);if(dsc.length)return toast(`No se puede cerrar la ${e}ª evaluación: faltan por cerrar ${dsc.length} día(s) (${dsc.slice(0,6).map(d=>fd(d.fecha).slice(0,5)).join(', ')}${dsc.length>6?'…':''}). Cada día debe estar cerrado o marcado como sin clase.`,9000);const 
+  cerrarval:async()=>{const p=P(),e=view.evFin||evActual(p),gid=GID(),dsc=diasSinCerrar(p,e);if(!esMio(DB.grupos.find(g=>g.id===gid)))return toast('Cada profesor cierra la evaluación de sus propios grupos.');if(dsc.length)return toast(`No se puede cerrar la ${e}ª evaluación: faltan por cerrar ${dsc.length} día(s) (${dsc.slice(0,6).map(d=>fd(d.fecha).slice(0,5)).join(', ')}${dsc.length>6?'…':''}). Cada día debe estar cerrado o marcado como sin clase.`,9000);const 
       idsG=new Set(alumnosDe(p,gid).map(a=>a.id)),pm=DB.valoraciones.filter(v=>v.proyecto_id===p.id&&Number(v.evaluacion)===e&&idsG.has(v.alumno_id)&&pendMotivo(v)).length;
     if(pm)return toast(`Falta el motivo en ${pm} valoración(es) en naranja o rojo. La evaluación no se cierra hasta completarlo.`,7000);
     const fv=pendientesVal(p,e,gid);if(!confirm(fv?`Quedan ${fv} rol(es) sin valorar: se calcularán solo con la media diaria. ¿Cerrar la ${e}ª evaluación?`:`¿Cerrar la ${e}ª evaluación? A partir de ahora su nota incluye la actuación.`))return;
     const ex=DB.cierres.find(c=>c.proyecto_id===p.id&&c.grupo_id===gid&&Number(c.evaluacion)===e);if(ex)await upd('cierres',ex.id,{cerrada:true});else await ins('cierres',{proyecto_id:p.id,grupo_id:gid,evaluacion:e,cerrada:true,fecha:hoy()});toast('Evaluación cerrada');render()},
-  reabrirval:async()=>{const p=P(),e=view.evFin||evActual(p),ex=DB.cierres.find(c=>c.proyecto_id===p.id&&c.grupo_id===GID()&&Number(c.evaluacion)===e);if(ex){await upd('cierres',ex.id,{cerrada:false});toast('Evaluación reabierta');render()}},
+  reabrirval:async()=>{const p=P(),e=view.evFin||evActual(p);if(!esMio(DB.grupos.find(g=>g.id===GID())))return toast('Solo el profesor del grupo puede reabrir su evaluación.');const ex=DB.cierres.find(c=>c.proyecto_id===p.id&&c.grupo_id===GID()&&Number(c.evaluacion)===e);if(ex){await upd('cierres',ex.id,{cerrada:false});toast('Evaluación reabierta');render()}},
   evgrupo:async el=>{const p=P(),eid=el.dataset.id,gid=el.dataset.g,c=el.dataset.c,ex=DB.evGrupo.find(x=>x.evento_id===eid&&x.grupo_id===gid);
     if(ex&&ex.color===c){DB.evGrupo=DB.evGrupo.filter(x=>x!==ex);render();const {error}=await sb.from('pe_ev_grupo').delete().eq('id',ex.id);if(error)fail(error);return}
     const row={id:ex?ex.id:uid(),proyecto_id:p.id,evento_id:eid,grupo_id:gid,color:c};DB.evGrupo=DB.evGrupo.filter(x=>x!==ex);DB.evGrupo.push(row);render();
@@ -143,6 +143,7 @@ export const A={
   patpdf:()=>{const p=P();pdfDoc('Patrocinadores - '+p.nombre,htmlPatro(p))},
   patcopiar:async()=>{const p=P(),pats=patrocinadores(p),st=nv=>{const n=ESTR[nv]??0;return n?'★'.repeat(n):'·'},t='Patrocinadores · '+p.nombre+'\n(★★★ logo grande · ★★ mediano · ★ pequeño · · mínimo)\n\n'+pats.map(x=>st(x.nivel)+'  '+x.nombre+(x.logo?'':'  (falta el logo)')).join('\n');try{await navigator.clipboard.writeText(t);toast('Listado copiado')}catch(e){prompt('Copia el listado:',t)}},
   evroles:el=>{view.evRoles=+el.dataset.v;render()},
+  evtodos:el=>{view.verTodos=el.dataset.v==='1';render()},
   eveval:el=>{view.evq=+el.dataset.v;view.evFin=view.evq;render()},
   rolespanel:el=>{if(!PUEDE_ROLES())return;view.panel={aid:el.dataset.id};render()},
   cerrarpanel:()=>{view.panel=null;render()},

@@ -6,8 +6,8 @@ import { vRecs } from './musical.js';
 import { vDiario, vTrabajo } from './diario.js';
 export function vDia(p){
   const ap=YO&&YO.tipo==='apoyo';
-  if(!ap&&!YO&&view.sub==='diario')return head(p)+subtabs([['hoy','Hoy'],['diario','Diario']],'diario','sub')+vDiario(p);
-  return head(p)+(ap||YO?'':subtabs([['hoy','Hoy'],['diario','Diario']],'hoy','sub'))+vRecs(p)+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
+  if(view.sub==='diario')return head(p)+subtabs([['hoy','Hoy'],['diario','Diario']],'diario','sub')+vDiario(p);
+  return head(p)+subtabs([['hoy','Hoy'],['diario','Diario']],'hoy','sub')+vRecs(p)+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
 }
 /* ---------- calendario ---------- */
 export const DOW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],DOWL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -89,11 +89,11 @@ export function vHoy(p){
   if(est==='sinclase')return `<div class="phone">${cab}<div class="card"><b>Sin clase${sel.ses&&sel.ses.motivo?': '+esc(sel.ses.motivo):''}</b><p class="muted">No cuenta para la nota de nadie.</p>${YO?'':`<label>Motivo<select data-chg="sinmotcambia" data-id="${sel.ses.id}">${optsMotivoSC(sel.ses.motivo||'Otro')}</select></label><button class="btn gold" style="margin-top:10px" data-act="convertir" data-f="${sel.fecha}" data-k="${sel.clave}">Convertir en día de clase</button>`}</div>${extra}</div>`;
   const lstE=listaEval(p,ag,ev).filter(d=>d.tipo==='clase'&&!['festivo','sinclase'].includes(estadoDe(p,d))),ult=lstE.slice(-2),pv=pendientesVal(p,ev,GID());
   const finBanner=(!evCerrada(p,ev,GID())&&ult.length&&sel.fecha>=ult[0].fecha&&pv>0)?`<div class="warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Últimos días de la ${ev}ª evaluación: faltan ${pv} valoración(es) de roles.</span><button class="btn sm" data-act="irfin" data-e="${ev}">Ir a Fin de evaluación</button></div>`:'';
-  const locked=est==='cerrado',cierre=!!view.cerrando&&!locked,lista=cierre?als.filter(a=>pend.includes(a)||falMot.includes(a)||falRol.includes(a)):als,r=reglas(p);
+  const evC=evCerrada(p,ev,GID()),locked=est==='cerrado'||evC,cierre=!!view.cerrando&&!locked,lista=cierre?als.filter(a=>pend.includes(a)||falMot.includes(a)||falRol.includes(a)):als,r=reglas(p);
   return `<div class="phone">${cab}
   <div class="row" style="margin-bottom:8px"><span class="stchip ${locked?'fill':''}" style="--k:${stCol[est]}">${stIc[est]}${stTxt[est]}${est==='curso'||est==='pend'?' · '+(als.length-pend.length)+' de '+als.length:''}</span>${sel.tipo==='clase'?`<span class="muted" style="font-size:13px">Quedan ${rest} clase(s) por delante</span>`:''}<button class="ib" data-act="hoja" style="margin-left:auto;font-weight:800" title="Qué significa cada color" aria-label="Qué significa cada color">?</button></div>
   <div class="prog"><i style="width:${als.length?(als.length-pend.length)*100/als.length:0}%"></i></div>${finBanner}${otrosPend.length?`<div class="warn">Tienes ${otrosPend.length} día${otrosPend.length>1?'s':''} anterior${otrosPend.length>1?'es':''} sin cerrar: ${otrosPend.map(d=>`<button class="btn sm" style="margin:2px 4px 2px 0" data-act="irdia" data-f="${d.fecha}" data-k="${d.clave}">${DOW[new Date(d.fecha+'T12:00:00').getDay()].slice(0,3)} ${fd(d.fecha).slice(0,5)}</button>`).join('')}</div>`:''}
-  ${locked?'<div class="lockbar"><span>Día cerrado: no se puede cambiar.</span><button class="btn" data-act="reabrir" style="margin-left:auto">Reabrir</button></div>':''}
+  ${locked?(evC?`<div class="lockbar"><span>La ${ev}ª evaluación de este grupo está cerrada: ya no se pueden cambiar sus días.</span></div>`:'<div class="lockbar"><span>Día cerrado: no se puede cambiar.</span><button class="btn" data-act="reabrir" style="margin-left:auto">Reabrir</button></div>'):''}
   ${cierre?((pend.length||falMot.length||falRol.length)?`<div class="warn r">${pend.length?`Faltan ${pend.length} alumno(s) por marcar. `:''}${falMot.length?`Falta el motivo de ${falMot.length} alumno(s) en naranja o rojo. `:''}${falRol.length?`Falta elegir el rol de ${falRol.length} alumno(s). `:''}El día no se cierra hasta completarlo.</div>`:'<div class="warn" style="background:var(--ok);color:#fff">Todo completo. Ya puedes cerrar el día.</div>'):''}
   <div class="${locked?'locked':''}"><div class="cards lista-hoy">${lista.length?lista.map(a=>{const m=marks.find(x=>x.alumno_id===a.id),ap=s?apDe(s.id,a.id):null,c=m?m.color:null,has=!!c||!!ap,col=COLORES.includes(c)?`var(--c-${c})`:c==='falta'?'var(--f-bd)':c==='falta_j'?'var(--j-bg)':'var(--line)';
     const cv=calcEval(p,a,ev),rls=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(ev)).map(x=>DB.roles.find(q=>q.id===x.rol_id)).filter(Boolean);

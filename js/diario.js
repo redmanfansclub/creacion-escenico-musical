@@ -2,7 +2,7 @@ import { DB } from './calculo.js';
 import { P, YO, del, esc, hoy, ins, toast, upd, view } from './datos.js';
 import { render, subtabs } from './marco.js';
 import { escenasDe, numerosDe, etq, nomEsc } from './escaleta.js';
-import { DOWL, fd } from './hoy.js';
+import { DOWL, evDeSeguro, fd } from './hoy.js';
 /* =====================================================================
    Diario de clase: qué escenas y bailes se han trabajado cada día.
    Sirve de recordatorio y de histórico; se puede rellenar de días pasados.
@@ -20,6 +20,15 @@ export function trabajables(p){
   DB.objetos.filter(o=>o.proyecto_id===p.id&&o.taller).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es')).forEach(o=>out.push({k:'o:'+o.id,t:'o',acto:0,txt:o.nombre}));
   DB.pases.filter(q=>q.proyecto_id===p.id).sort((a,b)=>(a.orden||0)-(b.orden||0)).forEach(q=>out.push({k:'p:'+q.id,t:'p',acto:q.acto||ult,txt:q.nombre||'Pase'}));
   return out;
+}
+/* Resumen de lo trabajado en una evaluación (para el Resumen de Evaluación; solo lectura) */
+export function vTrabajado(p,e){
+  const evD=f=>{const s=DB.sesiones.find(x=>x.proyecto_id===p.id&&x.fecha===f);return s?Number(s.evaluacion):evDeSeguro(p,f)};
+  const dias=DB.diario.filter(d=>d.proyecto_id===p.id&&(d.items||[]).length&&evD(d.fecha)===e).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const sin=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.sin_clase&&Number(s.evaluacion)===e).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const noev=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.no_eval&&Number(s.evaluacion)===e);
+  if(!dias.length&&!sin.length)return '';
+  return `<details class="card noprint" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600;color:var(--gold)">Lo trabajado en clase en la ${e}ª evaluación (${dias.length} ${dias.length===1?'día':'días'})</summary><div style="margin-top:10px">${dias.map(d=>{const ch=chipsDe(p,d);return `<div class="erow"><div class="enom"><b>${esc(fechaTxt(d.fecha))}</b>${noev.some(s=>s.fecha===d.fecha)?' <span class="chip y">no evaluable</span>':''}</div><div class="tw-l">${ch.map(chip).join('')}</div></div>`}).join('')||'<div class="muted">Todavía no hay días apuntados en el diario.</div>'}${sin.length?`<div class="muted" style="margin-top:10px">Sin clase: ${sin.map(s=>fechaTxt(s.fecha)+' ('+esc(s.motivo||'sin clase')+')').join(' · ')}</div>`:''}</div></details>`;
 }
 export const diaDe=(p,f)=>DB.diario.find(d=>d.proyecto_id===p.id&&d.fecha===f);
 const chipsDe=(p,d)=>{const m=new Map(trabajables(p).map(x=>[x.k,x]));return (d&&d.items||[]).map(k=>m.get(k)).filter(Boolean)};
@@ -44,11 +53,14 @@ export function vDiario(p){
   const L=trabajables(p),dias=DB.diario.filter(d=>d.proyecto_id===p.id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   const cuenta=new Map();dias.forEach(d=>(d.items||[]).forEach(k=>{const c=cuenta.get(k)||{n:0,ult:''};c.n++;if(d.fecha>c.ult)c.ult=d.fecha;cuenta.set(k,c)}));
   const sin=L.filter(x=>!cuenta.has(x.k));
-  const add=`<form data-form="diaadd" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px"><label style="flex:1;min-width:150px">Apuntar un día<input type="date" name="fecha" value="${hoy()}" required></label><button class="btn gold" type="submit">Abrir ese día</button></form>`;
+  const ro=!!YO;
+  const add=ro?'':`<form data-form="diaadd" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px"><label style="flex:1;min-width:150px">Apuntar un día<input type="date" name="fecha" value="${hoy()}" required></label><button class="btn gold" type="submit">Abrir ese día</button></form>`;
   const cob=L.length?`<div class="sec-l"><span>Lo que has trabajado</span><small>${L.length-sin.length} de ${L.length}</small></div><div class="card" style="margin-bottom:14px"><div class="tw-l">${L.map(x=>{const c=cuenta.get(x.k);return `<span class="tw ${x.t} ${c?'on':'no'}" title="${c?c.n+' vez/veces · última: '+fd(c.ult):'sin trabajar todavía'}">${pre(x)}${esc(x.txt)}${c?` <small>${c.n}×</small>`:''}</span>`}).join('')}</div>${sin.length?`<div class="muted" style="margin-top:8px">Sin trabajar todavía: ${sin.length}.</div>`:''}</div>`:'';
-  const fila=d=>{const ch=chipsDe(p,d),ab=view.trabajo===d.fecha;return `<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(d.fecha))}</b><span class="row" style="gap:6px"><button type="button" class="btn" data-act="trabajoabre" data-f="${d.fecha}">${ab?'Listo':'Editar'}</button>${ab?`<button type="button" class="btn bad" data-act="trabajodel" data-f="${d.fecha}">Borrar</button>`:''}</span></div>${ab?`<div style="margin-top:10px">${panel(p,d.fecha)}</div>`:`${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Sin escenas marcadas.</div>'}${d.nota?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}`}</div>`};
-  const abiertoNuevo=view.trabajo&&!dias.some(d=>d.fecha===view.trabajo)?`<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(view.trabajo))}</b><button type="button" class="btn" data-act="trabajoabre" data-f="${view.trabajo}">Listo</button></div><div style="margin-top:10px">${panel(p,view.trabajo)}</div></div>`:'';
-  return `<div class="muted" style="margin-bottom:12px">Tu diario de clase: qué escenas y bailes has trabajado cada día. Sirve para saber qué falta por ensayar y qué se trabajó en cada momento.</div>${add}${cob}<div class="sec-l"><span>Días apuntados</span><small>${dias.length}</small></div>${abiertoNuevo}${dias.map(fila).join('')||(abiertoNuevo?'':'<div class="vacia" style="padding:18px;text-align:center">Todavía no has apuntado ningún día.</div>')}`;
+  const fila=d=>{const ch=chipsDe(p,d),ab=view.trabajo===d.fecha;return `<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(d.fecha))}</b><span class="row" style="gap:6px">${ro?'':`<button type="button" class="btn" data-act="trabajoabre" data-f="${d.fecha}">${ab?'Listo':'Editar'}</button>`}${ab&&!ro?`<button type="button" class="btn bad" data-act="trabajodel" data-f="${d.fecha}">Borrar</button>`:''}</span></div>${ab&&!ro?`<div style="margin-top:10px">${panel(p,d.fecha)}</div>`:`${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Sin escenas marcadas.</div>'}${d.nota&&!ro?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}`}</div>`};
+  const sinClase=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.sin_clase).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const sc=sinClase.length?`<div class="sec-l"><span>Días sin clase</span><small>${sinClase.length}</small></div><div class="card">${sinClase.map(s=>`<div class="erow"><div class="enom"><b>${esc(fechaTxt(s.fecha))}</b><small>${esc(s.motivo||'Sin clase')}</small></div></div>`).join('')}</div>`:'';
+  const abiertoNuevo=!ro&&view.trabajo&&!dias.some(d=>d.fecha===view.trabajo)?`<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(view.trabajo))}</b><button type="button" class="btn" data-act="trabajoabre" data-f="${view.trabajo}">Listo</button></div><div style="margin-top:10px">${panel(p,view.trabajo)}</div></div>`:'';
+  return `<div class="muted" style="margin-bottom:12px">${ro?'Diario de clase (solo lectura): qué escenas, bailes y trabajos de escenografía se han trabajado cada día.':'Tu diario de clase: qué escenas, bailes y trabajos de escenografía has trabajado cada día. Sirve para saber qué falta por ensayar y qué se trabajó en cada momento.'}</div>${add}${cob}<div class="sec-l"><span>Días apuntados</span><small>${dias.length}</small></div>${abiertoNuevo}${dias.map(fila).join('')||(abiertoNuevo?'':'<div class="vacia" style="padding:18px;text-align:center">Todavía no se ha apuntado ningún día.</div>')}${sc}`;
 }
 const asegura=async(p,f)=>{let d=diaDe(p,f);if(d)return d;const r=await ins('diario',{proyecto_id:p.id,fecha:f,items:[],nota:''});return r?r[0]:null};
 export const A_DIA={

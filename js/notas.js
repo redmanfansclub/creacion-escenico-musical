@@ -1,5 +1,5 @@
 import { DB, apVal, colorDeNota, evCerrada, notaDe } from './calculo.js';
-import { P, YO, fail, sb, toast, uid, view } from './datos.js';
+import { P, YO, esMio, fail, sb, toast, uid, view } from './datos.js';
 import { render } from './marco.js';
 /* =====================================================================
    Notas numéricas de 0 a 10 (enteras) de los roles y de las actuaciones de grupo.
@@ -10,6 +10,7 @@ const bajo=c=>c==='naranja'||c==='rojo';
 export const C_NOT={
   /* nota de un rol en una evaluación (profesor de música) */
   notarol:async el=>{const p=P(),e=+el.dataset.e,aid=el.dataset.a,rid=el.dataset.r,alv=DB.alumnos.find(x=>x.id===aid);
+    if(alv&&!esMio(DB.grupos.find(g=>g.id===alv.grupo_id))){toast('La nota de rol la pone el profesor de ese grupo.');return render()}
     if(alv&&evCerrada(p,e,alv.grupo_id)){toast('Evaluación cerrada: pulsa Reabrir para cambiar una nota.');return render()}
     const n=parse(el.value),cur=DB.valoraciones.find(v=>v.alumno_id===aid&&v.rol_id===rid&&Number(v.evaluacion)===e);
     if(Number.isNaN(n))return render();
@@ -29,6 +30,7 @@ export const C_NOT={
     const {error}=await sb.from('pe_ap_valoraciones').upsert(row,{onConflict:'alumno_id,rol_id,evaluacion,prof_id'});if(error)fail(error)},
   /* nota de grupo de una actuación: se escribe en cualquier alumno y vale para todo su grupo */
   notagrupo:async el=>{const p=P(),eid=el.dataset.ev,gid=el.dataset.g,n=parse(el.value),ex=DB.evGrupo.find(x=>x.evento_id===eid&&x.grupo_id===gid);
+    if(YO&&!esMio(DB.grupos.find(g=>g.id===gid))){toast('Esa nota la pone el profesor del grupo.');return render()}
     const ev=DB.eventos.find(x=>x.id===eid);if(ev&&DB.alumnos.some(a=>a.grupo_id===gid&&evCerrada(p,Number(ev.evaluacion),gid))){toast('Evaluación cerrada: pulsa Reabrir para cambiar la nota.');return render()}
     if(Number.isNaN(n))return render();
     if(n===''){if(ex){DB.evGrupo=DB.evGrupo.filter(x=>x!==ex);render();const {error}=await sb.from('pe_ev_grupo').delete().eq('id',ex.id);if(error)fail(error)}return render()}
@@ -39,6 +41,13 @@ export const C_NOT={
   resmot:async el=>{const x=DB.resultados.find(q=>q.id===el.dataset.id);if(!x)return;x.motivo=el.value.trim();render();const {error}=await sb.from('pe_resultados').update({motivo:x.motivo}).eq('id',x.id);if(error)fail(error)}
 };
 export const A_NOT={
+  /* el jefe iguala la nota de actuación de todos los grupos a la suya */
+  actigualar:async el=>{const p=P(),eid=el.dataset.ev,n=Number(el.dataset.n);if(YO||!Number.isFinite(n))return;
+    for(const g of DB.grupos.filter(x=>x.proyecto_id===p.id)){const ex=DB.evGrupo.find(x=>x.evento_id===eid&&x.grupo_id===g.id);if(ex&&Number(ex.nota)===n)continue;
+      if(!DB.alumnos.some(a=>a.grupo_id===g.id))continue;
+      const row={id:ex?ex.id:uid(),proyecto_id:p.id,evento_id:eid,grupo_id:g.id,color:colorDeNota(n),nota:n};
+      DB.evGrupo=DB.evGrupo.filter(x=>x!==ex);DB.evGrupo.push(row);const {error}=await sb.from('pe_ev_grupo').upsert(row,{onConflict:'evento_id,grupo_id'});if(error)fail(error)}
+    toast('Misma nota en todos los grupos');render()},
   /* atajos de la falta justificada: nota del grupo, la mitad o el 70 % */
   resatajo:async el=>{const p=P(),x=DB.resultados.find(q=>q.id===el.dataset.id);if(!x)return;const a=DB.alumnos.find(z=>z.id===x.alumno_id),gr=a&&DB.evGrupo.find(q=>q.evento_id===x.evento_id&&q.grupo_id===a.grupo_id),g=notaDe(p,gr);
     if(g===null)return toast('Primero pon la nota del grupo.');
