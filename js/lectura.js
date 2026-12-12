@@ -1,14 +1,14 @@
 import { DB } from './calculo.js';
-import { esc, view, P, puedeFicha, ordAl, hoy } from './datos.js';
+import { esc, view, P, puedeFicha, ordAl, hoy, PUEDE_MUS, YO } from './datos.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { head, subtabs } from './marco.js';
 import { simple, escenasDe, etq, nomEsc, corto, nomLargo, elencoDe, personajesDe, microDe, actorDe, microsCfg, numerosDe, micChip, micEtq, esMano, pistaHtml, CSS_ESC, itemsDe, comoTxt, cantaTxt, necesitaMic, pctTxt, TIPO_PJ, tipoPj, extrasDe, exTxt, nExtras } from './escaleta.js';
 import { pesoPj } from './guion.js';
-import { objetosDe, objDe, segObj } from './escenografia.js';
+import { objetosDe, objDe, segObj, eqObj } from './escenografia.js';
 import { microsReales } from './canciones.js';
 import { vProd } from './produccion.js';
 import { vEstadCuerpo } from './estadisticas.js';
-import { plan, chipDe, tallerDe, sesionesHechas, chipTaller } from './planifica.js';
+import { plan, chipDe, tallerDe, sesionesHechas, chipTaller, estTaller } from './planifica.js';
 import { fd } from './hoy.js';
 /* =====================================================================
    Vista de lectura para los compañeros: todo lo técnico del musical, sin editar.
@@ -45,15 +45,22 @@ function lEsc(p){
   return imp('esc')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Escena</th><th>Pies y pistas</th><th>Luces y sonido</th><th>Micros</th><th>Extras</th><th>Notas</th></tr></thead><tbody>${filas}</tbody></table></div>`;
 }
 /* ---------- Canciones ---------- */
+/* quién baila o participa: los compañeros de música también lo ponen y lo quitan */
+function editBai(p,x){
+  const nom=(x.bailarines||[]).map(id=>esc(nombreAl(alu(id)))).join(', '),open=view.numOpen===x.id;
+  if(!open)return `<div class="mut">${nom||'—'}</div><button type="button" class="btn sm noprint" data-act="numabre" data-id="${x.id}">${nom?'Cambiar':'Apuntar'}</button>`;
+  const al=DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl),en=new Set(x.bailarines||[]),otros=numerosDe(p).filter(o=>o.id!==x.id&&(o.bailarines||[]).length);
+  return `<div class="chips" style="min-width:240px">${al.map(a=>`<button type="button" class="tw ${en.has(a.id)?'on':''}" data-act="numtoga" data-id="${x.id}" data-a="${a.id}">${esc(corto(a))}</button>`).join('')}</div><div class="row noprint" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="todos">Todos</button><button class="btn sm" data-act="numatajo" data-id="${x.id}" data-v="nadie">Ninguno</button>${otros.length?`<select data-chg="numcopia" data-id="${x.id}" aria-label="Copiar de otro número"><option value="">Copiar de…</option>${otros.map(o=>`<option value="${o.id}">${o.n} · ${esc(o.titulo)}</option>`).join('')}</select>`:''}<button class="btn sm gold" data-act="numabre" data-id="${x.id}">Listo</button></div>`;
+}
 function lCan(p){
   const L=numerosDe(p);if(!L.length)return '<div class="card muted">Todavía no hay canciones.</div>';
-  return imp('can')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Pista</th><th>Canción</th><th>Escena</th><th>Tipo</th><th>Cómo</th><th style="min-width:260px">Quién</th><th>Bailan o participan</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.enlace?` <a href="${esc(x.enlace)}" target="_blank" rel="noopener noreferrer">♪</a>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${esc(TIPO_N[x.tipo]||'')}</td><td>${esc(comoTxt(x))}${necesitaMic(x)?`<div class="mut">${esc(necesitaMic(x))}</div>`:''}</td><td>${esc([x.interpretes,cantaTxt(x,true)].filter(Boolean).join(' · '))}</td><td class="mut">${(x.bailarines||[]).map(id=>esc(nombreAl(alu(id)))).join(', ')}</td></tr>`}).join('')}</tbody></table></div>`;
+  return imp('can')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Pista</th><th>Canción</th><th>Escena</th><th>Tipo</th><th>Cómo</th><th style="min-width:260px">Quién</th><th>Bailan o participan</th></tr></thead><tbody>${L.map(x=>{const e=DB.escenas.find(q=>q.id===x.escena_id);return `<tr><td><b>${x.n}</b></td><td>${esc(x.titulo)}${x.version?` <span class="mut">(${esc(x.version)})</span>`:''}${x.enlace?` <a href="${esc(x.enlace)}" target="_blank" rel="noopener noreferrer">♪</a>`:''}</td><td>${esc(e?etq(e)||e.nombre:'')}</td><td>${esc(TIPO_N[x.tipo]||'')}</td><td>${esc(comoTxt(x))}${necesitaMic(x)?`<div class="mut">${esc(necesitaMic(x))}</div>`:''}</td><td>${esc([x.interpretes,cantaTxt(x,true)].filter(Boolean).join(' · '))}</td><td class="${PUEDE_MUS()?'':'mut'}">${PUEDE_MUS()?editBai(p,x):(x.bailarines||[]).map(id=>esc(nombreAl(alu(id)))).join(', ')}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 /* ---------- Escenografía ---------- */
 function lTaller(p){
   const l=tallerDe(p),h=sesionesHechas(p);if(!l.length)return '<div class="card muted">Todavía no hay trabajos de taller.</div>';
   return `<div class="card rt-card">${l.map(o=>{const ids=[...new Set([...(Array.isArray(o.equipo)?o.equipo:[]),...(o.alumno_id?[o.alumno_id]:[])])].filter(id=>alu(id)),n=h.get('o:'+o.id)||0;
-    return `<div class="erow"><div class="enom"><b>${esc(o.nombre)}</b><small>${ids.length?ids.map(id=>esc(corto(alu(id)))).join(', '):'sin equipo asignado'} · ${n?n+(n===1?' sesión':' sesiones'):'sin trabajar'}</small></div>${chipTaller(o,h)}</div>`}).join('')}</div>`;
+    return PUEDE_MUS()?`<div class="card" style="margin-bottom:8px"><div class="erow"><div class="enom"><b>${esc(o.nombre)}</b><small>${n?n+(n===1?' sesión':' sesiones'):'sin trabajar'}</small></div><div class="tsel" role="group" aria-label="Estado del trabajo">${[['sin','Sin empezar'],['medias','En proceso'],['pulida','Terminado']].map(([k,l])=>`<button type="button" class="${estTaller(o,h).est===k?'on '+k:''}" data-act="objestado" data-id="${o.id}" data-v="${k}">${l}</button>`).join('')}</div></div>${eqObj(o,DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl))}</div>`:`<div class="erow"><div class="enom"><b>${esc(o.nombre)}</b><small>${ids.length?ids.map(id=>esc(corto(alu(id)))).join(', '):'sin equipo asignado'} · ${n?n+(n===1?' sesión':' sesiones'):'sin trabajar'}</small></div>${chipTaller(o,h)}</div>`}).join('')}</div>`;
 }
 function lObj(p){
   const ss=escenasDe(p),objs=objetosDe(p).filter(o=>DB.items.some(i=>i.objeto_id===o.id)),modo=view.objModo==='gen'?'gen':view.objModo==='taller'?'taller':'esc';

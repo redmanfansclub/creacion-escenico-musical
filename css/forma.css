@@ -586,7 +586,7 @@ body:not(.light) .chip.pj-prota{color:#1a0a10}
   body.sb .tabbar button[data-v] svg{color:color-mix(in srgb,var(--k) 55%,#fff)}
   body.sb.light{--frame:#862f4f}
   body.sb.light .tabbar{background:linear-gradient(180deg,#8f3a58,#742a47)}
-  body.sb .tabbar button[data-v=mus]{--k:#ff7fa6}
+  body.sb .tabbar button[data-v=mus]{--kl:#ff7fa6}
   body.sb .tabbar button[data-v].on{box-shadow:inset 6px 0 0 var(--k),0 3px 10px rgba(0,0,0,.25)}
 }
 
@@ -607,3 +607,27 @@ table.comp th:last-child{color:var(--ink);font-weight:800}
 /* cuentas, trámites, documentos, actuaciones, hoja de ruta: menos apagados */
 .hero{border-bottom:5px solid var(--s-eva)}
 .lrow.alerta.r{border-left:6px solid var(--bad)}.lrow.alerta.y{border-left:6px solid var(--mid)}
+
+/* =====================================================================
+   7.14.4 · cada apartado con su color: título, pestañas y botones del menú
+   ===================================================================== */
+.titulo{border:2.5px solid var(--k);background:color-mix(in srgb,var(--k) 16%,var(--card));box-shadow:0 3px 0 color-mix(in srgb,var(--k) 55%,transparent)}
+.titulo h1{color:color-mix(in srgb,var(--k) 75%,var(--ink));font-size:34px!important}
+body:not(.light) .titulo h1{color:color-mix(in srgb,var(--k) 70%,#fff)}
+.sub button{border-color:color-mix(in srgb,var(--k) 40%,var(--line))}
+.sub button.on{background:color-mix(in srgb,var(--k) 16%,var(--card));font-weight:700}
+.sec-l{border-bottom:2px solid color-mix(in srgb,var(--k) 35%,transparent)}
+@media (min-width:1181px){
+  /* botones del menú lateral: se ve el botón entero, no solo la franja */
+  body.sb .tabbar button[data-v]{background:color-mix(in srgb,var(--kl,var(--k)) 24%,transparent);border:1.5px solid color-mix(in srgb,var(--kl,var(--k)) 70%,transparent);border-left-color:var(--kl,var(--k));border-left-width:6px;border-radius:14px;box-shadow:none}
+  body.sb .tabbar button[data-v]:hover{background:color-mix(in srgb,var(--kl,var(--k)) 38%,transparent)}
+  body.sb .tabbar button[data-v].on{background:var(--crema);border-color:var(--kl,var(--k));border-left-width:6px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+  body.sb .tabbar button[data-v=mus]{--kl:#ff7fa6}
+  body.sb .tabbar button[data-v=alumnos]{--kl:#7f9cf0}
+  body.sb .tabbar button[data-v=dia]{--kl:#4fcfae}
+  body.sb .tabbar button[data-v=stats]{--kl:#b99cff}
+  body.sb .tabbar button[data-v=eval]{--kl:#ffd24a}
+  body.sb .tabbar{gap:6px}
+  body.sb .tabbar button[data-v] svg{color:var(--kl,var(--k))}
+  body.sb .tabbar button[data-v].on svg{color:var(--k)}
+}

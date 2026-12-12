@@ -32,6 +32,7 @@ export const pct=(p,c)=>Math.max(0,Math.min(100,Number(reglas(p).rubrica[c])*10)
 export const ordAl=(x,y)=>(numDe(x)??1e9)-(numDe(y)??1e9)||nomDe(x).localeCompare(nomDe(y),'es');
 export const esAdaptado=a=>DB.asignaciones.some(x=>x.alumno_id===a.id&&x.valor_adaptado!==null&&x.valor_adaptado!==undefined);
 export const alumnosDe=(p,gid)=>DB.alumnos.filter(a=>a.proyecto_id===p.id&&(!gid||a.grupo_id===gid)).sort(ordAl);
+export const PUEDE_MUS=()=>!YO||YO.tipo==='musica';
 export const PUEDE_ROLES=()=>ES_JEFE||!!YO;
 export const gruposDe=p=>DB.grupos.filter(g=>g.proyecto_id===p.id).sort((a,b)=>(a.orden??0)-(b.orden??0)||String(a.nombre).localeCompare(String(b.nombre),'es'));
 export const profDe=g=>DB.profesores.find(x=>x.id===g.profesor_id);

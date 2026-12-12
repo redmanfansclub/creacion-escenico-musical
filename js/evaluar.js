@@ -1,4 +1,4 @@
-import { DB, rolClase, apDe, apVal, asgEvs, calcEval, calcFinal, calcVico, evCerrada, marcaDe, notaDe, pendMotivo, reglas, valEf, valEvento } from './calculo.js';
+import { DB, rolClase, esTeatro, apDe, apVal, asgEvs, calcEval, calcFinal, calcVico, evCerrada, marcaDe, notaDe, pendMotivo, reglas, valEf, valEvento } from './calculo.js';
 import { YO, GID, PUEDE_ROLES, esMio, alumnosDe, alumnosVis, cerrDia, esAdaptado, esc, fmt, grupoDe, gruposDe, hoy, misGrupos, modoAlumno, nAl, ordAl, pct, profDe, puedeFicha, rolesDe, view } from './datos.js';
 import { grupoSel, head, plegable, subsDe, subtabs } from './marco.js';
 import { DOW, IC, agenda, colorBtns, diasSinCerrar, evActual, evDeSeguro, evR, fd } from './hoy.js';
@@ -23,14 +23,14 @@ export function vHoyAp(p){
   const opts=[...ag].reverse().map(d=>`<option value="${d.fecha}|${d.clave}" ${d===cur?'selected':''}>${DOW[new Date(d.fecha+'T12:00:00').getDay()]} ${fd(d.fecha)}${d.hora?' · '+d.hora:''}</option>`).join('');
   const ev=s?s.evaluacion:evDeSeguro(p,cur.fecha);
   return `<div class="phone"><div class="muted" style="margin-bottom:10px">Valora el trabajo del día de los alumnos que quieras. Si el profesor de música valora a la vez, él decide cuál se queda.</div><label style="margin-bottom:12px">Día<select data-chg="apdia">${opts}</select></label>${vTrabajo(p,cur.fecha)}
-  ${gs.map(g=>{const act=alumnosDe(p,g.id).filter(a=>DB.asignaciones.some(q=>q.alumno_id===a.id&&asgEvs(q).includes(ev)&&(DB.roles.find(z=>z.id===q.rol_id)||{}).bloque==='Escena'));return act.length?`<h3 style="font-size:16px;margin:16px 0 8px">${esc(g.nombre)}</h3><div class="cards lista-hoy">${act.map(a=>{const m=s?apDe(s.id,a.id):null,c=m?m.color:null;
+  ${gs.map(g=>{const act=alumnosDe(p,g.id).filter(a=>DB.asignaciones.some(q=>q.alumno_id===a.id&&asgEvs(q).includes(ev)&&esTeatro(DB.roles.find(z=>z.id===q.rol_id))));return act.length?`<h3 style="font-size:16px;margin:16px 0 8px">${esc(g.nombre)}</h3><div class="cards lista-hoy">${act.map(a=>{const m=s?apDe(s.id,a.id):null,c=m?m.color:null;
     const mc=m&&(c==='naranja'||c==='rojo')?(Array.isArray(m.motivos)&&m.motivos.length?`<span class="chip" style="cursor:pointer" data-act="motivosel" data-k="apm" data-id="${m.id}">${esc(m.motivos[0])}${m.motivos.length>1?' +'+(m.motivos.length-1):''}</span>`:`<span class="chip y" style="cursor:pointer" data-act="motivosel" data-k="apm" data-id="${m.id}">añadir motivo</span>`):'';
     return `<div class="tj ${c?'has':''}" style="--k:${c?`var(--c-${c})`:'var(--line)'}"><div class="who"><b><a href="#" class="lnk" data-act="ficha" data-id="${a.id}">${nAl(a)}</a></b><span class="sub2">${rolesDeAl(a,ev).map(x=>`<span class="rolchip">${esc(x.n)}</span>`).join('')}${mc}</span></div>${colorBtns(c,'apmark',`data-a="${a.id}"`,false,null,true)}<div class="acts"><button class="ib" data-act="rolespanel" data-id="${a.id}" aria-label="Cambiar roles" title="Cambiar roles">${IC.edit}</button><button class="ib" data-act="nota" data-id="${a.id}" aria-label="Nota rápida" title="Nota rápida">${IC.nota}</button></div></div>`}).join('')}</div>`:''}).join('')}</div>`;
 }
 export function vFinEvalAp(p){
   const e=view.evFin||evActual(p),gs=gruposDe(p);
   const seg=`<div class="seg noprint" style="max-width:520px">${[1,2,3].map(x=>`<button class="${e===x?'on':''}" data-act="evfin" data-v="${x}">${x}ª evaluación</button>`).join('')}</div>`;
-  const rows=gs.map(g=>{const h=alumnosDe(p,g.id).map(a=>{const as=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(e)&&((DB.roles.find(q=>q.id===x.rol_id)||{}).bloque==='Escena'));if(!as.length)return '';
+  const rows=gs.map(g=>{const h=alumnosDe(p,g.id).map(a=>{const as=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(e)&&(esTeatro(DB.roles.find(q=>q.id===x.rol_id))));if(!as.length)return '';
       return `<div class="al"><div class="t"><b><a href="#" class="lnk" data-act="ficha" data-id="${a.id}">${nAl(a)}</a></b></div>${as.map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{},v=apVal(a.id,x.rol_id,e),nn=v&&(v.color==='naranja'||v.color==='rojo');
         const mc=nn?(Array.isArray(v.motivos)&&v.motivos.length?`<span class="chip" style="cursor:pointer" data-act="motivosel" data-k="apv" data-id="${v.id}">${esc(v.motivos[0])}${v.motivos.length>1?' +'+(v.motivos.length-1):''}</span>`:`<span class="chip y" style="cursor:pointer" data-act="motivosel" data-k="apv" data-id="${v.id}">añadir motivo</span>`):'';
         return `<div class="vr"><span class="rol ${rolClase(ro)}" style="margin:0">${esc(ro.nombre||'?')}</span>${notaIn(v?notaDe(p,v):null,'notaap',`data-a="${a.id}" data-r="${x.rol_id}" data-e="${e}"`,false)}${mc}</div>`}).join('')}</div>`}).join('');
@@ -65,7 +65,7 @@ export function vVico(p){
 export const notaIn=(n,act,extra,off)=>`<input class="nt ${n===null||n===undefined?'vacia':''}" type="number" inputmode="numeric" min="0" max="10" step="1" value="${n===null||n===undefined?'':n}" data-chg="${act}" ${extra||''} ${off?'disabled':''} style="--n:${n===null||n===undefined?5:n}" aria-label="Nota de 0 a 10" placeholder="–">`;
 const ESTADOS=[['participa','Participa'],['falta','Falta'],['falta_j','Falta justificada'],['penalizado','Penalizado']];
 export function evComp(p,todos0,e){
-  const esAp=!!YO&&YO.tipo==='apoyo',esc_=a=>DB.asignaciones.some(q=>q.alumno_id===a.id&&asgEvs(q).includes(e)&&(DB.roles.find(z=>z.id===q.rol_id)||{}).bloque==='Escena');
+  const esAp=!!YO&&YO.tipo==='apoyo',esc_=a=>DB.asignaciones.some(q=>q.alumno_id===a.id&&asgEvs(q).includes(e)&&esTeatro(DB.roles.find(z=>z.id===q.rol_id)));
   /* la profesora de apoyo solo ve a los alumnos con un rol de teatro (actores) */
   const todos=esAp?todos0.filter(esc_):todos0;
   const hayOtros=todos.some(a=>esMio(grupoDe(a)))&&todos.some(a=>!esMio(grupoDe(a))),verTodos=!!view.verTodos,als=hayOtros&&!verTodos?todos.filter(a=>esMio(grupoDe(a))):todos;
@@ -79,7 +79,7 @@ export function evComp(p,todos0,e){
     const as=DB.asignaciones.filter(q=>q.alumno_id===a.id&&asgEvs(q).includes(e));
     if(!as.length)return '<span class="chip y" title="Asígnale un rol en Alumnos → Roles">sin rol</span>';
     const off=cerr||!editable(a);
-    if(esAp){const aes=as.filter(q=>((DB.roles.find(z=>z.id===q.rol_id)||{}).bloque==='Escena'));
+    if(esAp){const aes=as.filter(q=>(esTeatro(DB.roles.find(z=>z.id===q.rol_id))));
       return aes.map(q=>{const ro=DB.roles.find(z=>z.id===q.rol_id)||{},v=DB.valoraciones.find(z=>z.alumno_id===a.id&&z.rol_id===q.rol_id&&Number(z.evaluacion)===e),ap=DB.apValoraciones.find(z=>z.alumno_id===a.id&&z.rol_id===q.rol_id&&Number(z.evaluacion)===e&&(!YO||z.prof_id===YO.id)),apn=ap?notaDe(p,ap):null,bajo=ap&&(ap.color==='naranja'||ap.color==='rojo');
         const mc=bajo?(Array.isArray(ap.motivos)&&ap.motivos.length?`<span class="chip" style="cursor:pointer" data-act="motivosel" data-k="apv" data-id="${ap.id}">${esc(ap.motivos[0])}${ap.motivos.length>1?' +'+(ap.motivos.length-1):''}</span>`:`<span class="chip r" style="cursor:pointer" data-act="motivosel" data-k="apv" data-id="${ap.id}">Falta el motivo</span>`):'';
         return `<div class="rr"><span class="rol ${rolClase(ro)}" style="margin:0">${esc(ro.nombre||'?')}</span>${notaIn(apn,'notaap',`data-a="${a.id}" data-r="${q.rol_id}" data-e="${e}"`,cerr)}${mc}${v?`<span class="chip" title="Nota del profesor de música">Música ${notaDe(p,v)}</span>`:''}</div>`}).join('')}

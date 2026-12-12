@@ -45,7 +45,7 @@ export async function enlazaViejos(p){
   }finally{enlazando=false}
   render();
 }
-const eqObj=(o,al)=>{const ids=[...new Set([...(Array.isArray(o.equipo)?o.equipo:[]),...(o.alumno_id?[o.alumno_id]:[])])].filter(id=>alu(id));
+export const eqObj=(o,al)=>{const ids=[...new Set([...(Array.isArray(o.equipo)?o.equipo:[]),...(o.alumno_id?[o.alumno_id]:[])])].filter(id=>alu(id));
     return `<div class="chips" style="margin-top:6px">${ids.map(id=>`<span class="eqc">${esc(corto(alu(id)))}<button type="button" class="eqx" data-act="objeqdel" data-id="${o.id}" data-a="${id}" aria-label="Quitar a ${esc(corto(alu(id)))}" title="Quitar">×</button></span>`).join('')}<select class="itc" data-chg="objeq" data-id="${o.id}" aria-label="Añadir alumno al equipo"><option value="">+ Alumno/a</option>${al.filter(a=>!ids.includes(a.id)).map(a=>`<option value="${a.id}">${esc(nomLargo(a))}</option>`).join('')}</select></div>`};
 const tallerChk=o=>`<label class="chk" title="Lleva trabajo (cartón, pintura…): sale en el diario de clase y se le asignan varios alumnos" style="white-space:nowrap"><input type="checkbox" ${o.taller?'checked':''} data-chg="objtallertog" data-id="${o.id}"> Taller</label>`;
 /* ---------- vista Escenografía ---------- */
