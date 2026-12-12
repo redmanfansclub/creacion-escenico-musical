@@ -1,4 +1,4 @@
-import { COLORES, DB, MK, NOMBRE_COLOR, asgEvs, calcFinal, marcaDe, reglas } from './calculo.js';
+import { COLORES, DB, MK, NOMBRE_COLOR, asgEvs, calcFinal, marcaDe, reglas , rolClase} from './calculo.js';
 import { $, ES_JEFE, P, PUEDE_ROLES, alumnosDe, alumnosVis, cerrDia, cerradaAlgunGrupo, esc, fmt, hoy, modoAlumno, nAl, nomDe, numDe, pct, rolesDe, view } from './datos.js';
 import { agenda, estadoDe, fd } from './hoy.js';
 import { rolesDeAl } from './evaluar.js';
@@ -97,7 +97,7 @@ export function panelRoles(p){
   <div class="pr-head"><div><div class="muted" style="font-size:12px">Roles de</div><h2>${nAl(a)}</h2></div><button class="btn sm" data-act="cerrarpanel">Cerrar</button></div>
   <div class="muted" style="font-size:13px;margin:8px 0 4px">Marca en qué evaluaciones cuenta cada rol. Las evaluaciones que no marques no cambian.</div>
   ${as.length?as.map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{},ad=x.valor_adaptado!==null&&x.valor_adaptado!==undefined;
-    return `<div class="pr-item"><div class="row" style="justify-content:space-between"><span class="rol">${esc(ro.nombre||'?')} <small>${fmt(ad?x.valor_adaptado:ro.v1)}${ad?' · adaptado':''}</small></span><span class="row" style="gap:6px">${ad&&ES_JEFE?`<button class="btn sm" data-act="quitaad" data-id="${x.id}">Quitar adaptado</button>`:''}<button class="btn sm red" data-act="delasg" data-id="${x.id}">Quitar rol</button></span></div>
+    return `<div class="pr-item"><div class="row" style="justify-content:space-between"><span class="rol ${rolClase(ro)}">${esc(ro.nombre||'?')} <small>${fmt(ad?x.valor_adaptado:ro.v1)}${ad?' · adaptado':''}</small></span><span class="row" style="gap:6px">${ad&&ES_JEFE?`<button class="btn sm" data-act="quitaad" data-id="${x.id}">Quitar adaptado</button>`:''}<button class="btn sm red" data-act="delasg" data-id="${x.id}">Quitar rol</button></span></div>
     <label style="margin-top:8px">Personaje o tarea (opcional)<input value="${esc(x.personaje||'')}" data-chg="personaje" data-id="${x.id}" placeholder="Tess, Jai, luces de la escena 3…"></label>
     <div class="fg"><label>Intensidad<select data-chg="factor" data-id="${x.id}">${[[1,'Principal ×1'],[0.6,'Secundario ×0,6'],[0.3,'Puntual ×0,3']].map(([v,l])=>`<option value="${v}" ${Number(x.factor)===v?'selected':''}>${l}</option>`).join('')}</select></label>${ES_JEFE?`<label>Valor adaptado<input type="number" step="0.5" min="0" max="10" placeholder="como el rol" value="${ad?x.valor_adaptado:''}" data-chg="adapt" data-id="${x.id}"></label>`:''}</div>${evChecks(x)}</div>`}).join(''):'<div class="chip r" style="margin:10px 0">Sin ningún rol</div>'}
   <label style="margin-top:6px">Añadir un rol<select data-chg="addrol" data-a="${a.id}"><option value="">+ Elegir rol…</option>${rs.filter(r=>!as.some(x=>x.rol_id===r.id)).map(r=>`<option value="${r.id}">${esc(r.nombre)} (${fmt(r.v1)})</option>`).join('')}</select></label>

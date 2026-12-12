@@ -113,3 +113,7 @@ export function calcFinal(p,a){
   return {ev,clase,final,vico,tope,vicoPend};
 }
 /*</calc>*/
+
+/* clase de color de un rol: por bloque (escena, danza, música…) y por categoría (principal, secundario, extra) */
+const BLQ={'Escena':'esc','Danza':'dan','Música':'mus','Diseño y construcción':'dis','Función':'fun','Producción':'pro','Comunicación':'com','Libre':'lib'};
+export const rolClase=ro=>{if(!ro)return '';const n=String(ro.nombre||''),t=/principal/i.test(n)?'t1':/secundari/i.test(n)?'t2':/extra/i.test(n)?'t3':'';return 'rc b-'+(BLQ[ro.bloque]||'lib')+(t?' '+t:'')};

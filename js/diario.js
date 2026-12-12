@@ -44,7 +44,8 @@ function panel(p,f){
 }
 /* ---------- tarjeta en «Día a día» ---------- */
 export function vTrabajo(p,f){
-  if(YO||!p||!f)return '';
+  if(!p||!f)return '';
+  if(YO){const d=diaDe(p,f),ch=chipsDe(p,d);return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b></div>${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Todavía no se ha apuntado lo trabajado este día.</div>'}</div>`}
   const d=diaDe(p,f),ch=chipsDe(p,d),abierto=view.trabajo===f;
   return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b><button type="button" class="btn ${ch.length?'':'gold'}" data-act="trabajoabre" data-f="${f}">${abierto?'Listo':ch.length?'Cambiar':'Apuntar'}</button></div>${ch.length&&!abierto?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:''}${!ch.length&&!abierto?'<div class="muted" style="margin-top:6px">Escenas y bailes que has trabajado en esta clase.</div>':''}${d&&d.nota&&!abierto?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}${abierto?`<div style="margin-top:10px">${panel(p,f)}</div>`:''}</div>`;
 }

@@ -16,15 +16,16 @@ import { vDinero } from './produccion.js';
 export const subsEst=p=>[['musical','Musical'],['eval','Evaluación']].concat(!YO&&esBach(p)?[['dinero','Dinero']]:[]);
 export const statsLink=v=>`<div class="stlink noprint"><button type="button" class="btn sm" data-act="irstats" data-v="${v}">${TI.stats}<span>Ver estadísticas</span></button></div>`;
 const pl=(n,s,p2)=>n+' '+(n===1?s:(p2||s+'s'));
-const kpi=(n,l)=>`<div class="card" style="text-align:center;margin:0"><div class="big">${n}</div><div class="muted">${l}</div></div>`;
-const sec=(t,h)=>`<div class="card" style="margin:0 0 12px"><h3 style="font-size:19px;margin-bottom:10px">${t}</h3>${h}</div>`;
+const kpi=(n,l,k)=>`<div class="card kpi" style="--sk:${k||'var(--k)'}"><div class="big">${n}</div><div class="kl">${l}</div></div>`;
+const SK={'Lo trabajado y lo que falta':'var(--s-dia)','Pases y ensayo general':'var(--tec)','Quién habla más':'var(--s-mus)','Cómo suena la música':'var(--vocal)','Escenografía y atrezo':'var(--taller)','Micros':'var(--s-al)','Extras':'var(--escena)'};
+const sec=(t,h,k)=>`<div class="card st-sec" style="--sk:${k||SK[t]||'var(--k)'}"><h3>${t}</h3>${h}</div>`;
 const bar=(l,n,max,c,extra='')=>`<div style="margin:7px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>${l}</span><b>${n}${extra}</b></div><div class="bar"><i style="width:${max?Math.min(100,n*100/max):0}%;background:${c||'var(--gold)'}"></i></div></div>`;
 /* barra apilada del semáforo */
-const COLS={pulida:'#2f8f5b',repasar:'#d9761c',medias:'#d9a521',sin:'#9a8d94'};
-function semaforo(t,c,T){
+const COLS={pulida:'var(--ok)',repasar:'var(--escena)',medias:'#e0b020',sin:'color-mix(in srgb,var(--mut) 55%,transparent)'};
+function semaforo(t,c,T,k){
   if(!c.tot)return '';
   const seg=k=>c[k]?`<i title="${EST[k]}: ${c[k]}" style="width:${c[k]*100/c.tot}%;background:${COLS[k]}"></i>`:'';
-  return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>${t}</span><b>${c.pulida} ${T?'terminados':'pulidas'} de ${c.tot}</b></div><div class="stk">${['pulida','repasar','medias','sin'].map(seg).join('')}</div><div class="muted" style="font-size:12px;margin-top:3px">${[c.repasar?c.repasar+' a repasar':'',c.medias?c.medias+(T?' en proceso':' a medias'):'',c.sin?c.sin+(T?' sin empezar':' sin ver'):''].filter(Boolean).join(' · ')||(T?'Todo terminado':'Todo pulido')}</div></div>`;
+  return `<div style="margin:12px 0;--sk:${k||'var(--k)'}"><div class="row" style="justify-content:space-between;font-size:13.5px"><span class="stl">${t}</span><b>${c.pulida} ${T?'terminados':'pulidas'} de ${c.tot}</b></div><div class="stk">${['pulida','repasar','medias','sin'].map(seg).join('')}</div><div class="muted" style="font-size:12px;margin-top:3px">${[c.repasar?c.repasar+' a repasar':'',c.medias?c.medias+(T?' en proceso':' a medias'):'',c.sin?c.sin+(T?' sin empezar':' sin ver'):''].filter(Boolean).join(' · ')||(T?'Todo terminado':'Todo pulido')}</div></div>`;
 }
 function planCard(p){
   const R=plan(p);
@@ -34,7 +35,7 @@ function planCard(p){
   const sigue=!YO?R.vivos.filter(e=>e.pend>0).slice(0,Math.max(1,Math.min(4,Math.ceil(R.ritmo)))):[];
   const faltan=['repasar','medias','sin'].map(k=>[k,R.vivos.filter(e=>e.est===k&&e.kind!=='p')]).filter(([,l])=>l.length);
   const pases=pasesDe(p);
-  return sec('Lo trabajado y lo que falta',`${sel}${aviso}${!YO?`<div style="margin-bottom:10px">${esc(planTxt(R))}</div>`:''}${semaforo('Escenas',R.escenas)}${semaforo('Bailes y números',R.bailes)}${semaforo('Pases y ensayo general',R.pases)}${semaforo('Escenografía de taller',tallerCuenta(p),true)}
+  return sec('Lo trabajado y lo que falta',`${sel}${aviso}${!YO?`<div style="margin-bottom:10px">${esc(planTxt(R))}</div>`:''}${semaforo('Escenas',R.escenas,false,'var(--escena)')}${semaforo('Bailes y números',R.bailes,false,'var(--baile)')}${semaforo('Pases y ensayo general',R.pases,false,'var(--tec)')}${semaforo('Escenografía de taller',tallerCuenta(p),true,'var(--taller)')}
   ${!YO&&sigue.length?`<div class="sec-l"><span>Lo siguiente por trabajar</span></div><div class="chips">${sigue.map(e=>`<span class="tw ${e.kind==='b'?'b':'e'}">${e.kind==='b'?'♪ ':''}${esc(e.nombre)}</span>`).join('')}</div>`:''}
   ${!YO&&R.viejas.length?`<div class="chip y" style="margin-top:10px;white-space:normal">${pl(R.viejas.length,'pulida')} hace más de 3 semanas: ¿conviene repasar? (${R.viejas.slice(0,4).map(e=>esc(e.nombre)).join(', ')}${R.viejas.length>4?'…':''})</div>`:''}
   ${faltan.length?`<details style="margin-top:10px"><summary>Qué falta, escena por escena</summary>${faltan.map(([k,l])=>`<div class="sec-l"><span>${EST[k]}</span><small>${l.length}</small></div><div class="chips">${l.map(e=>`<span class="tw ${e.kind==='b'?'b':'e'}" style="--k:${COLS[k]}">${e.kind==='b'?'♪ ':''}${esc(e.nombre)}</span>`).join('')}</div>`).join('')}</details>`:''}`)+pasesCard(p,pases);
@@ -52,10 +53,10 @@ function musical(p){
   const ex=ss.reduce((t,e)=>t+nExtras(e),0),exAl=new Set(DB.elenco.filter(x=>x.proyecto_id===p.id&&x.tipo==='extra'&&x.alumno_id).map(x=>x.alumno_id)).size;
   const top=pjs.map(x=>({x,w:pesoPj(p,x.nombre)})).filter(o=>o.w!==null).slice(0,10),mx=Math.max(1,...top.map(o=>o.w));
   const obj=objetosDe(p).filter(o=>DB.items.some(i=>i.objeto_id===o.id)),tengo=obj.filter(o=>o.tengo).length;
-  const kp=`<div class="grid3" style="margin-bottom:12px">${kpi(ss.filter(e=>e.cuenta!==false).length,'escenas')}${kpi(L.length,'canciones y números')}${kpi(pjs.length,'personajes')}${kpi(al.length,'alumnos')}${kpi(ex||'—','extras')}${kpi(cr||'—','cambios rápidos')}</div>`;
-  const reparto=top.length?sec('Quién habla más',top.map(o=>bar(esc(o.x.nombre)+` <small class="muted">${TIPO_PJ[tipoPj(p,o.x)]||''}</small>`,pctTxt(o.w).replace(' %',''),mx,'var(--gold)',' %')).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">Porcentaje de las palabras del guion.</div>`):'';
-  const musica=L.length?sec('Cómo suena la música',[['playback','Playback'],['karaoke','Karaoke'],['coro_karaoke','Coro con karaoke'],['coro_orquesta','Coro con orquesta'],['orquesta','Orquesta'],['acapella','A cappella']].filter(([k])=>cn(k)).map(([k,l])=>bar(l,cn(k),L.length)).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">${L.filter(x=>x.tipo==='baile').length} de baile y ${L.filter(x=>x.tipo==='vocal').length} vocales.</div>`):'';
-  const prod=obj.length?sec('Escenografía y atrezo',bar('Objetos conseguidos',tengo,obj.length,'#2f8f5b',' de '+obj.length)+`<div class="muted" style="font-size:12px">${pl(obj.filter(o=>o.tipo==='atrezo').length,'objeto')} de atrezo y ${pl(obj.filter(o=>o.tipo!=='atrezo').length,'elemento')} de escenografía.</div>`):'';
+  const kp=`<div class="grid3" style="margin-bottom:12px">${kpi(ss.filter(e=>e.cuenta!==false).length,'escenas','var(--escena)')}${kpi(L.length,'canciones y números','var(--vocal)')}${kpi(pjs.length,'personajes','var(--s-mus)')}${kpi(al.length,'alumnos','var(--s-al)')}${kpi(ex||'—','extras','var(--tec)')}${kpi(cr||'—','cambios rápidos','var(--s-dia)')}</div>`;
+  const reparto=top.length?sec('Quién habla más',top.map(o=>bar(esc(o.x.nombre)+` <small class="muted">${TIPO_PJ[tipoPj(p,o.x)]||''}</small>`,pctTxt(o.w).replace(' %',''),mx,tipoPj(p,o.x)==='prota'?'var(--s-mus)':tipoPj(p,o.x)==='secundario'?'var(--s-dia)':'var(--tec)',' %')).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">Porcentaje de las palabras del guion.</div>`):'';
+  const musica=L.length?sec('Cómo suena la música',[['playback','Playback'],['karaoke','Karaoke'],['coro_karaoke','Coro con karaoke'],['coro_orquesta','Coro con orquesta'],['orquesta','Orquesta'],['acapella','A cappella']].filter(([k])=>cn(k)).map(([k,l],i)=>bar(l,cn(k),L.length,['var(--baile)','var(--vocal)','var(--s-al)','var(--escena)','var(--tec)','var(--s-est)'][i%6])).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">${L.filter(x=>x.tipo==='baile').length} de baile y ${L.filter(x=>x.tipo==='vocal').length} vocales.</div>`):'';
+  const prod=obj.length?sec('Escenografía y atrezo',bar('Objetos conseguidos',tengo,obj.length,'var(--taller)',' de '+obj.length)+`<div class="muted" style="font-size:12px">${pl(obj.filter(o=>o.tipo==='atrezo').length,'objeto')} de atrezo y ${pl(obj.filter(o=>o.tipo!=='atrezo').length,'elemento')} de escenografía.</div>`):'';
   let mic='';if(microsOn(p)&&!simple(p)){try{const R=microsReales(p),cfg=microsCfg(p);mic=sec('Micros',`<div>Como mucho ${R.max} diademas a la vez, de ${cfg.dia} disponibles · ${pl(R.relevos.length,'relevo')} de micro</div>`)}catch{}}
   const extras=ex?sec('Extras',`${pl(ex,'extra')} en total en ${pl(ss.filter(e=>nExtras(e)).length,'escena')} · ${pl(exAl,'alumno')} con nombre.`):'';
   return kp+planCard(p)+reparto+musica+prod+mic+extras;
