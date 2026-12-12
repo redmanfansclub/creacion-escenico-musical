@@ -1,5 +1,5 @@
 import { DB } from './calculo.js';
-import { esc, ins, upd, del, toast, uid, view, P, ordAl, nomDe } from './datos.js';
+import { set_YO, esc, ins, upd, del, toast, uid, view, P, ordAl, nomDe } from './datos.js';
 import { render } from './marco.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { urlSegura } from './produccion.js';
@@ -44,7 +44,7 @@ function cuerpoNum(p,x){
 const pjPorNombre=(pjs,n)=>{const k=norm(n);return pjs.find(x=>norm(x.nombre)===k)||pjs.find(x=>norm(x.nombre).split(' ')[0]===k.split(' ')[0]&&k.length>2)};
 const MINP=6;   // menos de 6 palabras en una escena: un grito, no necesita diadema
 const MEMO=new Map();
-const datosGuion=g=>{if(g.datos&&g.datos.v===2)return g.datos;const k=g.id+'|'+(g.texto||'').length;if(!MEMO.has(k))MEMO.set(k,parseGuion(g.texto));return MEMO.get(k)};
+const datosGuion=g=>{if(g.datos&&g.datos.v===3)return g.datos;const k=g.id+'|'+(g.texto||'').length;if(!MEMO.has(k))MEMO.set(k,parseGuion(g.texto));return MEMO.get(k)};
 function escGuion(p,e){const g=guionDe(p);if(!g||!g.datos)return null;const l=datosGuion(g).escenas||[];return l.find(x=>e.gk&&(x.acto+'.'+x.k.split('.').slice(1).join('.'))===e.gk)||l.find(x=>x.k===e.gk)||l.find(x=>norm(x.titulo)===norm(e.nombre))||null}
 export function calcPlan(p){
   const cfg=microsCfg(p),ss=escenasDe(p),pjs=personajesDe(p);
@@ -184,6 +184,8 @@ export async function sincroniza(p,datos){
 /* ---------- acciones ---------- */
 const guarda=async(p,patch)=>upd('proyectos',p.id,{reglas:{...(p.reglas||{}),micros:{...microsCfg(p),...patch}}});
 export const A_CAN={
+  vercomo:el=>{const x=DB.profesores.find(q=>q.id===el.dataset.id);if(!x)return;set_YO(x);view.vercomo=x.id;view.tab='dia';view.sub='hoy';view.gid=null;render()},
+  vercomoSalir:()=>{set_YO(null);view.vercomo=null;view.tab='conf';view.conf='profes';render()},
   numabre:el=>{const id=el.dataset.id;view.numOpen=view.numOpen===id?null:id;if(view.numOpen)view.go='num-'+id;render()},
   numdel:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x||!confirm('¿Eliminar «'+x.titulo+'»?'))return;if(await del('numeros',x.id)){view.numOpen=null;render()}},
   nummueve:async el=>{const x=DB.numeros.find(q=>q.id===el.dataset.id);if(!x)return;const l=DB.numeros.filter(q=>q.escena_id===x.escena_id).sort((a,b)=>(a.orden||0)-(b.orden||0)),i=l.indexOf(x),o=l[i+ +el.dataset.d];if(!o)return toast('Dentro de su escena no se puede mover más. Cambia la escena en el desplegable si hace falta.');const a=x.orden||0,b=o.orden||0;await upd('numeros',x.id,{orden:b===a?b+ +el.dataset.d:b});await upd('numeros',o.id,{orden:a});render()},

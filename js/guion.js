@@ -9,7 +9,7 @@ import { bajar, nombreArchivo } from './utiles.js';
    y se guarda en Supabase como JSON para conservarlo de un curso a otro.
    Desde el JSON se reconstruye un PDF limpio y se calcula el peso de cada personaje.
    ===================================================================== */
-const MAY='A-ZÁÉÍÓÚÑÜ';
+const MAY='A-ZÁÉÍÓÚÑÜÀÈÌÒÙÂÊÎÔÛÇÏË';
 const TOK=`[${MAY}0-9.'’\\-]+`;
 const SPK=new RegExp(`^(${TOK}(?:(?:,\\s*| y |\\s)${TOK})*)((?:\\s*\\([^)]*\\))*)\\s*$`);
 const SKIP=/^(FIN|ACTO|AMBIENTACI[ÓO]N|REPARTO|APERTURA|ESCENA|PLAN DE MICROS|N[ÚU]MEROS MUSICALES|EN ESCENA)\b/;
@@ -52,17 +52,17 @@ export function parseGuion(texto){
       if(/^(FIN\b|ACTO\s+[IVX\d]+\s*$)/.test(s))continue;
       if(s==='♪'){bl={t:'l',x:''};sc.bloques.push(bl);letra=true;intro=false;continue}
       if(letra){
-        const dir=s.startsWith('(')&&/[A-ZÁÉÍÓÚÑ]{3,}/.test(s);
+        const dir=s.startsWith('(')&&/[A-ZÁÉÍÓÚÑÀÈÌÒÙÂÊÎÔÛÇÏË]{3,}/.test(s);
         const sp0=s.match(SPK);const conoce=sp0&&sp0[1].split(/,\s*| y /).some(x=>conocidos.has(norm(x)));
         if(dir||conoce)letra=false;
         else{if(bl&&bl.t==='l')bl.x+=(bl.x?' ':'')+s;continue}
       }
       const sp=s.match(SPK);
-      if(sp&&!SKIP.test(sp[1])&&sp[1].replace(/[^A-ZÁÉÍÓÚÑÜ]/g,'').length>=2){
+      if(sp&&!SKIP.test(sp[1])&&sp[1].replace(/[^A-ZÁÉÍÓÚÑÜÀÈÌÒÙÂÊÎÔÛÇÏË]/g,'').length>=2){
         const nombres=sp[1].split(/,\s*| y /).map(x=>x.trim()).filter(Boolean);
         const grupos=(sp[2].match(/\([^)]*\)/g)||[]).map(g=>g.slice(1,-1).trim());
         let actor='';const ac=[];
-        grupos.forEach(g=>{if(/^[A-ZÁÉÍÓÚÑ][^\s]*(\s[A-ZÁÉÍÓÚÑ]?[\w.\/ ]*)?$/.test(g)&&g.length<=26&&!/^por asignar$/i.test(g)&&!/\b(a la vez|voz|mímica)\b/i.test(g))actor=g;else if(!/^por asignar$/i.test(g))ac.push(g)});
+        grupos.forEach(g=>{if(/^[A-ZÁÉÍÓÚÑÀÈÌÒÙÂÊÎÔÛÇÏË][^\s]*(\s[A-ZÁÉÍÓÚÑÀÈÌÒÙÂÊÎÔÛÇÏË]?[\w.\/ ]*)?$/.test(g)&&g.length<=26&&!/^por asignar$/i.test(g)&&!/\b(a la vez|voz|mímica)\b/i.test(g))actor=g;else if(!/^por asignar$/i.test(g))ac.push(g)});
         bl={t:'h',p:nombres.map(titulo),a:actor,ac:ac.join('; '),x:''};sc.bloques.push(bl);intro=false;nombres.forEach(x=>conocidos.add(norm(x)));
         depth+=(sp[2].match(/\(/g)||[]).length-(sp[2].match(/\)/g)||[]).length;continue}
       if(s.startsWith('(')){
@@ -94,7 +94,7 @@ export function parseGuion(texto){
     e.nums=nums;
     const w={};hs.forEach(b=>b.p.forEach(n=>{w[n]=(w[n]||0)+palabras(b.x)}));e.hablan=w;
   });
-  return {v:2,generado:new Date().toISOString(),escenas:out};
+  return {v:3,generado:new Date().toISOString(),escenas:out};
 }
 /* Números musicales de una escena: cada «♪ NÚMERO MUSICAL: …» con su acción escénica */
 function numerosDeEscena(e){
@@ -119,7 +119,9 @@ function numerosDeEscena(e){
     return {titulo:tit.replace(/[.\s]+$/,''),version:ver.slice(0,60),como,tipo,interp,accion:(x.match(/Acción escénica[^:]*:\s*(.*)$/i)||['',''])[1].slice(0,600)};
   });
 }
-export const guionDe=p=>DB.guiones.find(g=>g.proyecto_id===p.id);
+const VER=3,MEMO_G=new Map();
+/* Si el análisis guardado es de una versión anterior del lector, se rehace al vuelo desde el texto */
+export const guionDe=p=>{const g=DB.guiones.find(q=>q.proyecto_id===p.id);if(!g||!g.texto||(g.datos&&g.datos.v===VER))return g;const k=g.id+'|'+g.texto.length;if(!MEMO_G.has(k))MEMO_G.set(k,parseGuion(g.texto));g.datos=MEMO_G.get(k);return g};
 /* ---------- peso de cada personaje ---------- */
 export function pesoGuion(datos){
   const m={};let tot=0;

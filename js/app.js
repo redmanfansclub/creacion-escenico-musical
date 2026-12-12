@@ -36,12 +36,14 @@ import * as m_guion from './guion.js';
 import { A_DIA, C_DIA, F_DIA } from './diario.js';
 import { A_CAN, C_CAN, F_CAN } from './canciones.js';
 import * as m_canciones from './canciones.js';
+import { A_OBJ, C_OBJ, F_OBJ } from './escenografia.js';
+import * as m_escenografia from './escenografia.js';
 import * as m_diario from './diario.js';
 
 // La escaleta añade sus propias acciones, cambios y formularios a los generales
-Object.assign(A,A_ESC,A_MUS,A_GUI,A_DIA,A_CAN);Object.assign(C,C_ESC,C_MUS,C_GUI,C_DIA,C_CAN);Object.assign(F,F_ESC,F_MUS,F_GUI,F_DIA,F_CAN);
+Object.assign(A,A_ESC,A_MUS,A_GUI,A_DIA,A_CAN,A_OBJ);Object.assign(C,C_ESC,C_MUS,C_GUI,C_DIA,C_CAN,C_OBJ);Object.assign(F,F_ESC,F_MUS,F_GUI,F_DIA,F_CAN,F_OBJ);
 
-const MODULOS=[m_arranque, m_calculo, m_red, m_datos, m_sesion, m_marco, m_hoy, m_evaluar, m_pdf, m_fichas, m_produccion, m_config, m_acciones, m_cambios, m_formularios, m_utiles, m_escaleta, m_musical, m_guion, m_diario, m_canciones, m_eventos];
+const MODULOS=[m_arranque, m_calculo, m_red, m_datos, m_sesion, m_marco, m_hoy, m_evaluar, m_pdf, m_fichas, m_produccion, m_config, m_acciones, m_cambios, m_formularios, m_utiles, m_escaleta, m_musical, m_guion, m_diario, m_canciones, m_escenografia, m_eventos];
 
 // Ayuda para revisar y probar desde la consola del navegador: CEM.DB, CEM.view, CEM.render()…
 const duenoDe=k=>typeof k==='string'?MODULOS.find(m=>k in m):undefined;

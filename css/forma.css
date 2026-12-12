@@ -405,3 +405,11 @@ button.tw{cursor:pointer}.tw.b{border-style:dashed}.tw.on{background:var(--gold,
 .micm{width:100%;border-collapse:collapse;font-size:13px}.micm th,.micm td{border:1px solid var(--line,#e2d4c2);padding:6px 8px;text-align:left;white-space:nowrap}.micm th{background:rgba(138,35,71,.08);position:sticky;top:0}.micm td.on{background:rgba(220,180,95,.28);font-weight:600}
 .chips .tw{cursor:pointer}
 .card input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;accent-color:#8a2347}.card label.row{font-weight:600}
+
+/* ---- 7.10.0: escenografía ---- */
+.cir{flex:none;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid #b8923a;background:transparent;cursor:pointer;position:relative}
+.cir.on{background:#8a2347;border-color:#8a2347}.cir.on::after{content:"";position:absolute;left:8px;top:3px;width:7px;height:13px;border:solid #f6eee3;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.sug{border-color:#dcb45f}
+.vercomo{position:sticky;top:0;z-index:30;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#dcb45f;color:#2b1620;padding:8px 14px;border-radius:0 0 10px 10px;font-size:14px}
+.card .erow .itx{flex:1;min-width:150px}.card .erow{flex-wrap:wrap}
+.esc-b input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:#8a2347}
