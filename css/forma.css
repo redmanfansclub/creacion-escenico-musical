@@ -493,8 +493,8 @@ table.comp td{vertical-align:top}
    7.14.2 · sistema de color «teatral y cálido» (paleta D)
    - un color de joya por apartado; mismo color para cada tipo de contenido en toda la app
    ===================================================================== */
-:root{--s-dia:#62d4b8;--s-al:#86a4f2;--s-mus:#e0587f;--s-est:#b99cff;--s-eva:#ffd24a;--baile:#ff7aa8;--vocal:#b79bff;--escena:#ffb454;--taller:#d9a066;--tec:#5cd0e6;--sh:0 4px 16px rgba(0,0,0,.4);--k:var(--s-mus);--tint:.24}
-body.light{--bg:#e8d6c8;--card:#fffaf5;--line:#dcc5b4;--s-dia:#2e8b7a;--s-al:#3558a8;--s-mus:#a03a5b;--s-est:#7a4f9a;--s-eva:#b98410;--baile:#d6336c;--vocal:#7048c9;--escena:#d9820b;--taller:#9a6232;--tec:#1c8fa6;--sh:0 3px 12px rgba(80,25,45,.16),0 1px 2px rgba(80,25,45,.12);--tint:.13}
+:root{--s-dia:#62d4b8;--s-al:#5fb0ff;--s-mus:#e0587f;--s-est:#e08cf0;--s-eva:#ffd24a;--baile:#ff7aa8;--vocal:#b79bff;--escena:#ffb454;--taller:#d9a066;--tec:#5cd0e6;--sh:0 4px 16px rgba(0,0,0,.4);--k:var(--s-mus);--tint:.24}
+body.light{--bg:#e8d6c8;--card:#fffaf5;--line:#dcc5b4;--s-dia:#2e8b7a;--s-al:#1f6fe0;--s-mus:#a03a5b;--s-est:#a63fb0;--s-eva:#b98410;--baile:#d6336c;--vocal:#7048c9;--escena:#d9820b;--taller:#9a6232;--tec:#1c8fa6;--sh:0 3px 12px rgba(80,25,45,.16),0 1px 2px rgba(80,25,45,.12);--tint:.13}
 body[data-tab=dia]{--k:var(--s-dia)}body[data-tab=alumnos]{--k:var(--s-al)}body[data-tab=mus]{--k:var(--s-mus)}body[data-tab=stats]{--k:var(--s-est)}body[data-tab=eval]{--k:var(--s-eva)}
 .nav button[data-v=dia],.tabbar button[data-v=dia]{--k:var(--s-dia)}.nav button[data-v=alumnos],.tabbar button[data-v=alumnos]{--k:var(--s-al)}.nav button[data-v=mus],.tabbar button[data-v=mus]{--k:var(--s-mus)}.nav button[data-v=stats],.tabbar button[data-v=stats]{--k:var(--s-est)}.nav button[data-v=eval],.tabbar button[data-v=eval]{--k:var(--s-eva)}
 .card{box-shadow:var(--sh)}
@@ -623,11 +623,74 @@ body:not(.light) .titulo h1{color:color-mix(in srgb,var(--k) 70%,#fff)}
   body.sb .tabbar button[data-v]:hover{background:color-mix(in srgb,var(--kl,var(--k)) 38%,transparent)}
   body.sb .tabbar button[data-v].on{background:var(--crema);border-color:var(--kl,var(--k));border-left-width:6px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
   body.sb .tabbar button[data-v=mus]{--kl:#ff7fa6}
-  body.sb .tabbar button[data-v=alumnos]{--kl:#7f9cf0}
+  body.sb .tabbar button[data-v=alumnos]{--kl:#6db8ff}
   body.sb .tabbar button[data-v=dia]{--kl:#4fcfae}
-  body.sb .tabbar button[data-v=stats]{--kl:#b99cff}
+  body.sb .tabbar button[data-v=stats]{--kl:#e58ff5}
   body.sb .tabbar button[data-v=eval]{--kl:#ffd24a}
   body.sb .tabbar{gap:6px}
   body.sb .tabbar button[data-v] svg{color:var(--kl,var(--k))}
   body.sb .tabbar button[data-v].on svg{color:var(--k)}
+}
+
+/* =====================================================================
+   7.14.5 · lo trabajado se distingue; evaluación actual más grande; salir del modo función
+   ===================================================================== */
+/* panel «trabajado hoy»: sin colorear lo que no se ha trabajado; con color fuerte lo trabajado */
+button.tw.e:not(.on),button.tw.b:not(.on),button.tw.o:not(.on),button.tw.p:not(.on){background:var(--card);border-color:var(--line);color:var(--mut);font-weight:500}
+.tw.e.on,.tw.b.on,.tw.o.on,.tw.p.on,span.tw.e,span.tw.b,span.tw.o,span.tw.p{background:var(--tk);border-color:var(--tk);color:#fff;font-weight:700}
+body:not(.light) .tw.e.on,body:not(.light) .tw.b.on,body:not(.light) .tw.o.on,body:not(.light) .tw.p.on,body:not(.light) span.tw.e,body:not(.light) span.tw.b,body:not(.light) span.tw.o,body:not(.light) span.tw.p{color:#1a0a10}
+/* evaluación actual: un poco más grande; las otras, más discretas (mismo ancho) */
+.seg.ev3 button{font-size:14px;opacity:.85}
+.seg.ev3 button.cur{font-size:17.5px;font-weight:800;min-height:54px;opacity:1}
+.seg.ev3 button.cur:not(.on){border-color:var(--k);color:var(--k)}
+/* modo función: salir bien visible */
+.fn-x{background:var(--s-mus);border:2px solid var(--s-mus);color:#fff;border-radius:14px;min-height:52px;padding:0 20px;font:800 18px Inter,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+body:not(.light) .fn-x{color:#1a0a10}
+.fn-bar{background:linear-gradient(90deg,color-mix(in srgb,var(--s-mus) 22%,var(--card)),var(--card));border-bottom:4px solid var(--s-mus)}
+.fn-c{font:800 17px Inter,sans-serif;color:var(--s-mus)}
+.fn-b{border-left:7px solid var(--escena);background:color-mix(in srgb,var(--escena) 8%,var(--card))}
+.fn-b .fn-t{color:color-mix(in srgb,var(--escena) 85%,var(--ink))}
+.fn-b.fn-pie{border-left-color:var(--tec);background:color-mix(in srgb,var(--tec) 8%,var(--card))}
+.fn-b.fn-pie .fn-t{color:color-mix(in srgb,var(--tec) 85%,var(--ink))}
+.fn-sig{border-left:7px solid var(--s-mus)}
+
+/* =====================================================================
+   7.14.6 · móvil: modo función bajo la isla, Evaluar compacto, Día a día más estrecho
+   ===================================================================== */
+/* modo función: la barra respeta la isla dinámica y la hora (antes quedaba tapada y no se podía salir) */
+.fn-bar{position:fixed;top:0;left:0;right:0;z-index:60;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+.fn{padding-top:calc(env(safe-area-inset-top,0px) + 74px)}
+/* título con las pestañas pequeñas a la derecha */
+.titrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.titrow .sub{margin:0;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.titrow .sub button{min-height:34px;padding:0 13px;font-size:13px}
+/* Evaluar: herramientas en una sola línea y pequeñas */
+.evtools{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+.evtools .btn.sm{min-height:32px;padding:0 12px;font-size:13px;white-space:nowrap;flex:none}
+.evtools .chip{white-space:nowrap;flex:none;font-size:11.5px;padding:2px 9px}
+/* la nota final, en el tono más fuerte (negro en claro, blanco en oscuro) */
+table.comp td:last-child .nota,table.comp td:last-child .nota *{color:var(--ink)!important;opacity:1!important}
+table.comp td:last-child .nota{font-weight:800}
+table.comp td:not(:last-child){text-align:left}
+/* lo trabajado: cada tipo con su franja de color incluso sin marcar */
+.tw.e,.tw.b,.tw.o,.tw.p{border-left:5px solid var(--tk)}
+@media (max-width:820px){
+  table.comp td:first-child{position:static!important;max-width:none!important;min-width:0!important;width:100%!important;background:none!important;box-shadow:none!important;padding-left:0!important}
+  table.comp td:first-child::before{display:none!important}
+}
+@media (max-width:560px){
+  .seg.ev3{margin:8px 0;gap:6px}
+  .seg.ev3 button{min-height:38px;font-size:13px}
+  .seg.ev3 button{white-space:nowrap}.seg.ev3 button.cur{min-height:46px;font-size:14px}
+  .tw{padding:4px 9px;font-size:12.5px}.tw-l{gap:5px}.tw-ac small{margin:6px 0 3px}
+  .card.trab{padding:10px 12px}
+  /* tarjetas de alumno más estrechas: nombre y datos en una línea, botones de color más bajos */
+  .tj{padding:7px 10px;margin-bottom:6px;gap:6px;border-radius:12px}
+  .tj .who{flex:1 1 100%;display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+  .tj .who b{display:inline;font-size:15px}
+  .tj .sub2{margin-top:0}
+  .tj .mk{gap:5px}
+  .tj .mk .cb,.tj .mk .fb{min-height:38px}
+  .titrow .sub button{padding:0 11px;font-size:12.5px;min-height:32px}
+  .titulo h1{font-size:24px!important}
 }

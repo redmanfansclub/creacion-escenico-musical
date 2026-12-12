@@ -21,7 +21,7 @@ export const A={
   normalizar:async()=>{const p=P(),cambios=[];alumnosDe(p).forEach(a=>{const m=a.nombre.match(/^\s*(\d+)[\s.\-]+(.+)$/),nombre=tit(m?m[2]:a.nombre),numero=m?+m[1]:(a.numero??null);if(nombre!==a.nombre||numero!==(a.numero??null))cambios.push([a.id,{nombre,numero}])});
     if(!cambios.length)return toast('Ya está todo normalizado.');if(!confirm(`Se normalizarán ${cambios.length} alumno(s): el número pasa a su casilla y el nombre a minúsculas con inicial. ¿Continuar?`))return;
     await Promise.all(cambios.map(([id,pt])=>upd('alumnos',id,pt)));toast('Listo');render()},
-  tab:el=>{avisoSinRol();view.mas=false;view.tab=el.dataset.v;if(SUB0[view.tab])view.sub=SUB0[view.tab];view.otro=null;view.viaMas=false;view.aid=null;view.from=null;view.cerrando=false;view.evTab=null;view.rolSel=null;view.panel=null;render()},
+  tab:el=>{avisoSinRol();view.mas=false;view.tab=el.dataset.v;if(SUB0[view.tab])view.sub=SUB0[view.tab];view.otro=null;view.viaMas=false;view.aid=null;view.from=null;view.cerrando=false;view.evTab=null;view.evFin=null;view.evq=null;view.rolSel=null;view.panel=null;render()},
   sub:el=>{view.sub=el.dataset.v;view.rolSel=null;render()},
   conf:el=>{avisoSinRol();view.conf=el.dataset.v;render()},
   open:el=>{set_view({...view,tab:'dia',sub:'hoy',pid:el.dataset.id,aid:null,cerrando:false,sel:null,evTab:null});render()},

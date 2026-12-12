@@ -54,7 +54,7 @@ function musical(p){
   const top=pjs.map(x=>({x,w:pesoPj(p,x.nombre)})).filter(o=>o.w!==null).slice(0,10),mx=Math.max(1,...top.map(o=>o.w));
   const obj=objetosDe(p).filter(o=>DB.items.some(i=>i.objeto_id===o.id)),tengo=obj.filter(o=>o.tengo).length;
   const kp=`<div class="grid3" style="margin-bottom:12px">${kpi(ss.filter(e=>e.cuenta!==false).length,'escenas','var(--escena)')}${kpi(L.length,'canciones y números','var(--vocal)')}${kpi(pjs.length,'personajes','var(--s-mus)')}${kpi(al.length,'alumnos','var(--s-al)')}${kpi(ex||'—','extras','var(--tec)')}${kpi(cr||'—','cambios rápidos','var(--s-dia)')}</div>`;
-  const reparto=top.length?sec('Quién habla más',top.map(o=>bar(esc(o.x.nombre)+` <small class="muted">${TIPO_PJ[tipoPj(p,o.x)]||''}</small>`,pctTxt(o.w).replace(' %',''),mx,tipoPj(p,o.x)==='prota'?'var(--s-mus)':tipoPj(p,o.x)==='secundario'?'var(--s-dia)':'var(--tec)',' %')).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">Porcentaje de las palabras del guion.</div>`):'';
+  const reparto=top.length?sec('Quién habla más',top.map(o=>{const t=tipoPj(p,o.x),c=t==='prota'?'var(--s-mus)':t==='secundario'?'var(--s-dia)':'var(--tec)';return `<div style="margin:9px 0"><div class="row" style="justify-content:space-between;font-size:14px;align-items:center"><span><b>${esc(o.x.nombre)}</b> <span class="chip pj-${t}" style="font-size:11px">${TIPO_PJ[t]||''}</span></span><b style="color:${c}">${pctTxt(o.w)}</b></div><div class="bar"><i style="width:${Math.max(2,Math.min(100,o.w*100/mx))}%;background:${c}"></i></div></div>`}).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">La barra completa es el personaje que más habla; los demás, en proporción. El porcentaje es de las palabras del guion.</div>`):'';
   const musica=L.length?sec('Cómo suena la música',[['playback','Playback'],['karaoke','Karaoke'],['coro_karaoke','Coro con karaoke'],['coro_orquesta','Coro con orquesta'],['orquesta','Orquesta'],['acapella','A cappella']].filter(([k])=>cn(k)).map(([k,l],i)=>bar(l,cn(k),L.length,['var(--baile)','var(--vocal)','var(--s-al)','var(--escena)','var(--tec)','var(--s-est)'][i%6])).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">${L.filter(x=>x.tipo==='baile').length} de baile y ${L.filter(x=>x.tipo==='vocal').length} vocales.</div>`):'';
   const prod=obj.length?sec('Escenografía y atrezo',bar('Objetos conseguidos',tengo,obj.length,'var(--taller)',' de '+obj.length)+`<div class="muted" style="font-size:12px">${pl(obj.filter(o=>o.tipo==='atrezo').length,'objeto')} de atrezo y ${pl(obj.filter(o=>o.tipo!=='atrezo').length,'elemento')} de escenografía.</div>`):'';
   let mic='';if(microsOn(p)&&!simple(p)){try{const R=microsReales(p),cfg=microsCfg(p);mic=sec('Micros',`<div>Como mucho ${R.max} diademas a la vez, de ${cfg.dia} disponibles · ${pl(R.relevos.length,'relevo')} de micro</div>`)}catch{}}
@@ -65,6 +65,6 @@ export const vEstadCuerpo=p=>musical(p);
 export function vEstad(p){
   const subs=subsEst(p),sub=subs.some(([k])=>k===view.sub)?view.sub:'musical';
   const cuerpo=sub==='eval'?vStatsClase(p):sub==='dinero'?vDinero(p):musical(p);
-  return head(p)+subtabs(subs,sub,'sub')+cuerpo;
+  return head(p,'',subtabs(subs,sub,'sub'))+cuerpo;
 }
 export const A_EST={irstats:el=>{view.tab='stats';view.sub=el.dataset.v||'musical';render();window.scrollTo(0,0)}};

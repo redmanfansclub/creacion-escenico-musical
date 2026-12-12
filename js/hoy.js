@@ -6,8 +6,8 @@ import { vRecs } from './musical.js';
 import { vDiario, vTrabajo } from './diario.js';
 export function vDia(p){
   const ap=YO&&YO.tipo==='apoyo';
-  if(view.sub==='diario')return head(p)+subtabs([['hoy','Hoy'],['diario','Diario']],'diario','sub')+vDiario(p);
-  return head(p)+subtabs([['hoy','Hoy'],['diario','Diario']],'hoy','sub')+vRecs(p)+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
+  if(view.sub==='diario')return head(p,'',subtabs([['hoy','Hoy'],['diario','Diario']],'diario','sub'))+vDiario(p);
+  return head(p,'',subtabs([['hoy','Hoy'],['diario','Diario']],'hoy','sub'))+vRecs(p)+grupoSel(p)+(ap?vHoyAp(p):vHoy(p));
 }
 /* ---------- calendario ---------- */
 export const DOW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],DOWL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -81,7 +81,7 @@ export function vHoy(p){
   const evOf=d=>d.ses?d.ses.evaluacion:evDeSeguro(p,d.fecha);
   const tab=view.evTab||evOf(sel),lst=listaEval(p,ag,tab),idx=lst.findIndex(d=>d.fecha===sel.fecha&&d.clave===sel.clave);
   const btnDia=d=>{const e=estadoDe(p,d),on=d.fecha===sel.fecha&&d.clave===sel.clave;return `<button class="dia ${on?'sel':''}" style="--k:${stCol[e]}" data-act="dia" data-f="${d.fecha}" data-k="${d.clave}"><b>${DOW[new Date(d.fecha+'T12:00:00').getDay()]} ${d.fecha.slice(8)}/${d.fecha.slice(5,7)}</b><span style="color:var(--k)">${stIc[e]}</span><span class="muted">${d.tipo==='extra'?'Extra ×'+fmt(d.peso):stTxt[e]}</span></button>`};
-    const evBtns=`<div class="seg">${[1,2,3].map(e=>`<button class="${tab===e?'on':''}" data-act="evtab" data-v="${e}">${e}ª evaluación</button>`).join('')}</div>`;
+    const evBtns=`<div class="seg ev3">${[1,2,3].map(e=>`<button class="${tab===e?'on':''} ${e===evActual(p)?'cur':''}" data-act="evtab" data-v="${e}">${e}ª evaluación</button>`).join('')}</div>`;
   const nav=lst.length?`<div class="strip win" id="stripwin">${lst.map(btnDia).join('')}</div>${idx<0||lst[idx].fecha!==hoy()?(()=>{const h=lst.find(d=>d.fecha===hoy());return h?`<button class="btn hoybtn" data-act="dia" data-f="${h.fecha}" data-k="${h.clave}">Ir a hoy</button>`:''})():''}<details class="drawer"><summary>Ver todos los días de la ${tab}ª evaluación (${lst.length})</summary><div class="strip all">${lst.map(btnDia).join('')}</div></details>`:`<div class="card muted">No hay días de clase en la ${tab}ª evaluación. Revisa el horario y las fechas en Configuración.</div>`;
   const horaTxt=sel.ini?` · ${sel.hora} hora (${sel.ini}–${sel.fin})`:'';
   const cab=`${evBtns}${nav}<div class="muted" style="margin:8px 0">${DOWL[new Date(sel.fecha+'T12:00:00').getDay()]} ${fd(sel.fecha)}${horaTxt}${sel.tipo==='extra'?' · '+esc(sel.nombre)+' ×'+fmt(sel.peso):''}</div>${vTrabajo(p,sel.fecha)}`;
