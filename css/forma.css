@@ -790,3 +790,22 @@ body:not(.light) .tw.t.on,body:not(.light) span.tw.t{color:#1a0a10}
 /* Alumnos: su rol principal (o personaje) junto al nombre */
 .al .t .al-main{font-size:14px;font-weight:700;margin:0 auto;flex:0 1 auto;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 12px}
 @media(max-width:560px){.al .t .al-main{max-width:100%;order:3;margin:2px 0 0}}
+
+/* ===== 7.14.8 (2) ===== */
+.al .t .al-main{font:italic 600 15px/1.25 Inter,sans-serif;color:var(--ink);background:none;border:0;padding:0;margin:0 auto;max-width:55%;white-space:normal;text-align:center;flex:0 1 auto}
+@media(max-width:560px){.al .t .al-main{max-width:100%;order:3;margin:0;text-align:left;font-size:14px}}
+/* tarjetas de evaluación en móvil: aire entre el recuadro de color y el texto */
+@media (max-width:700px){
+  table.comp td:not(:first-child){padding:8px 12px!important}
+  table.comp td:last-child{padding:10px 12px!important}
+  table.comp tr{padding-bottom:4px}
+}
+
+/* ===== 7.14.9 ===== */
+@media(max-width:560px){
+  .cards .al .t{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:10px;row-gap:2px}
+  .cards .al .t>b{grid-column:1;grid-row:1}
+  .cards .al .t>.row{grid-column:2;grid-row:1}
+  .cards .al .t>.al-main{grid-column:1/-1;grid-row:2;order:0;text-align:left;max-width:100%;margin:0 0 4px}
+  .cards .al .t>span:empty{display:none}
+}

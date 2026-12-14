@@ -5,6 +5,7 @@ import { DOW, IC, agenda, colorBtns, diasSinCerrar, evActual, evDeSeguro, evR, f
 import { detalleEv, incid } from './fichas.js';
 import { statsLink } from './estadisticas.js';
 import { vTrabajado, vTrabajo } from './diario.js';
+import { pesoPj } from './guion.js';
 export const pendientesVal=(p,e,gid)=>alumnosDe(p,gid).reduce((t,a)=>t+DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(e)&&!valEf(a.id,x.rol_id,e)).length,0);
 /* Cierre de la evaluación: lo que falta y el botón de cerrar (va al final del Resumen) */
 export function vCierre(p,e){
@@ -143,10 +144,20 @@ export function vFicha(p){
 }
 export function rolesDeAl(a,ev){return DB.asignaciones.filter(x=>x.alumno_id===a.id&&(!ev||asgEvs(x).includes(ev))).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{},ad=x.valor_adaptado!==null&&x.valor_adaptado!==undefined;return {id:ro.id,pj:x.personaje||'',n:ro.nombre||'?',cl:rolClase(ro),v:Number(ad?x.valor_adaptado:(ro['v'+(ev||1)]||0))*Number(x.factor??1),ad}}).sort((x,y)=>y.v-x.v)}
 export const segRoles=er=>`<div class="seg noprint" style="max-width:520px">${[1,2,3].map(e=>`<button class="${er===e?'on':''}" data-act="evroles" data-v="${e}">Roles de la ${e}ª</button>`).join('')}</div>`;
+/* Qué hace cada alumno en el musical: sus personajes; si no tiene, de quién es sustituto; si no, su papel más importante (o el de extra) */
+function quienEs(p,a,rs){
+  const mios=DB.personajes.filter(x=>x.proyecto_id===p.id&&x.alumno_id===a.id).sort((x,y)=>(pesoPj(p,y.nombre)||0)-(pesoPj(p,x.nombre)||0)).map(x=>x.nombre);
+  if(mios.length)return mios;
+  const sus=DB.personajes.filter(x=>x.proyecto_id===p.id&&x.sustituto_id===a.id).map(x=>x.nombre);
+  if(sus.length)return ['Sustituto/a de '+sus.join(', ')];
+  const ex=[...new Set(DB.elenco.filter(x=>x.proyecto_id===p.id&&x.tipo==='extra'&&x.alumno_id===a.id).map(x=>String(x.nota||'').trim()).filter(Boolean))];
+  if(!rs.length)return ex.length?ex:[];
+  return [/extra/i.test(rs[0].n)?(ex.length?ex.join(', '):'Extra'):rs[0].n];
+}
 export function vAlumnos(p){
   const als=alumnosVis(p),er=evR(p);
   return segRoles(er)+`<div class="muted" style="margin-bottom:12px">Roles de la ${er}ª evaluación, de mayor a menor valor. Pulsa un alumno para abrir su ficha${PUEDE_ROLES()?' o el lápiz para cambiar sus roles':''}.</div><div class="cards">`+(als.map(a=>{const f=calcFinal(p,a),rs=rolesDeAl(a,er);
-    return `<div class="al al-click" data-act="ficha" data-id="${a.id}" role="button" tabindex="0"><div class="t"><b style="font-size:16px">${nAl(a)}${esAdaptado(a)?' <span class="chip y">Nota adaptada</span>':''}</b>${rs.length?`<span class="rol al-main ${rs[0].cl||''}" title="Su rol más importante">${esc(rs[0].pj||rs[0].n)}</span>`:'<span></span>'}<span class="row" style="gap:10px;flex-wrap:nowrap"><span class="nota" style="color:${f.final===null?'var(--mut)':f.final>=8?'var(--ok)':f.final>=5?'var(--mid)':'var(--bad)'}">${fmt(f.final)}</span>${PUEDE_ROLES()?`<button class="ib" data-act="rolespanel" data-id="${a.id}" aria-label="Cambiar roles" title="Cambiar roles">${IC.edit}</button>`:''}</span></div><div>${rs.length?rs.map(x=>`<a href="#" class="rol lnk ${x.cl||''}" data-act="verrol" data-id="${x.id}">${esc(x.n)} <small>${fmt(x.v)}${x.ad?' · adaptado':''}</small></a>`).join(''):`<span class="chip r" ${PUEDE_ROLES()?`data-act="rolespanel" data-id="${a.id}" style="cursor:pointer"`:''}>Sin rol en la ${er}ª${PUEDE_ROLES()?' · añadir':''}</span>`}</div></div>`}).join('')||'<div class="card muted">Añade alumnos en Configuración.</div>')+'</div>';
+    return `<div class="al al-click" data-act="ficha" data-id="${a.id}" role="button" tabindex="0"><div class="t"><b style="font-size:16px">${nAl(a)}${esAdaptado(a)?' <span class="chip y">Nota adaptada</span>':''}</b>${(q=>q.length?`<span class="al-main" title="Su papel en el musical">${q.map(x=>'“'+esc(x)+'”').join(', ')}</span>`:'<span></span>')(quienEs(p,a,rs))}<span class="row" style="gap:10px;flex-wrap:nowrap"><span class="nota" style="color:${f.final===null?'var(--mut)':f.final>=8?'var(--ok)':f.final>=5?'var(--mid)':'var(--bad)'}">${fmt(f.final)}</span>${PUEDE_ROLES()?`<button class="ib" data-act="rolespanel" data-id="${a.id}" aria-label="Cambiar roles" title="Cambiar roles">${IC.edit}</button>`:''}</span></div><div>${rs.length?rs.map(x=>`<a href="#" class="rol lnk ${x.cl||''}" data-act="verrol" data-id="${x.id}">${esc(x.n)} <small>${fmt(x.v)}${x.ad?' · adaptado':''}</small></a>`).join(''):`<span class="chip r" ${PUEDE_ROLES()?`data-act="rolespanel" data-id="${a.id}" style="cursor:pointer"`:''}>Sin rol en la ${er}ª${PUEDE_ROLES()?' · añadir':''}</span>`}</div></div>`}).join('')||'<div class="card muted">Añade alumnos en Configuración.</div>')+'</div>';
 }
 export function vRolesLista(p){
   const er=evR(p);
