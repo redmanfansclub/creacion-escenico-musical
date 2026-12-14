@@ -1,4 +1,5 @@
 import { RED } from './red.js';
+import { aseguraPres } from './presentaciones.js';
 import { $, TOKEN, YO, aplicaDatos, auth, esc, loadData, sb, set_ES_JEFE, set_YO, set_view, snapObj, toast, traeDatos, view } from './datos.js';
 import { EMB, render } from './marco.js';
 /* ---------- acceso ---------- */
@@ -43,6 +44,6 @@ export async function init(){
   // Sin red (o con cobertura mala) Supabase no puede renovar la sesión: se entra con el usuario guardado
   if(!user&&(!navigator.onLine||RED.esRed(error))){const u=RED.usuarioLocal();if(u)user=u}
   if(!user){auth.user=null;return renderLogin()}
-  auth.user=user;await RED.ini('u:'+user.id);await loadData();
+  auth.user=user;await RED.ini('u:'+user.id);await loadData();if(await aseguraPres())render();
 }
 export function escuchaSesion(){sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){auth.mode='reset';renderLogin()}else if(!s&&ev==='SIGNED_OUT'){auth.user=null;auth.mode='login';renderLogin()}});}

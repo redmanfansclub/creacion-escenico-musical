@@ -1,8 +1,10 @@
 /* =====================================================================
-   CEM 7.16 · lenguaje de estados + mapa del guion
-   neutro = sin tocar · dorado = a medias · verde = cubierto (pulido, conseguido, completo)
+   CEM 7.17 · lenguaje de estados + mapa del guion
+   neutro = sin tocar · ámbar = a medias / pendiente · verde = cubierto (pulido, conseguido, completo)
+   El oro queda para lo especial (el ✓ grande de «todo listo»).
    ===================================================================== */
-body{--cub:var(--ok);--cub-bg:color-mix(in srgb,var(--ok) 13%,var(--card));--cub-br:color-mix(in srgb,var(--ok) 55%,transparent);--med-bg:color-mix(in srgb,var(--mid) 16%,var(--card));--med-br:color-mix(in srgb,var(--mid) 55%,transparent)}
+body{--cub:var(--ok);--cub-bg:color-mix(in srgb,var(--ok) 13%,var(--card));--cub-br:color-mix(in srgb,var(--ok) 55%,transparent);--amb:#e8901c;--amb-t:#f2a63c;--med-bg:color-mix(in srgb,var(--amb) 17%,var(--card));--med-br:color-mix(in srgb,var(--amb) 70%,transparent)}
+body.light{--amb:#d9790f;--amb-t:#9a5300;--med-bg:color-mix(in srgb,var(--amb) 15%,var(--card))}
 /* distintivo «lo tiene todo» */
 .tick{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--cub);color:var(--bg);font:700 12px/1 Inter,sans-serif}
 body.light .tick{color:#fff}
@@ -30,19 +32,19 @@ body.light .tick{color:#fff}
   .mg-cab{display:none}
   .mg-r{grid-template-columns:1fr;gap:3px}.mg-b{padding-left:16px}
 }
-/* celda: sin tocar neutra, a medias dorada, pulida verde */
+/* celda: sin tocar neutra, a medias ámbar, pulida verde (✓ solo si lo tiene todo; punto ámbar si falta escenografía) */
 .mg-c{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;text-align:left;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:13.5px;line-height:1.25;min-height:32px}
 button.mg-c{cursor:pointer;min-height:36px}
 .mg-c small{opacity:.75;margin-left:auto;flex:none;font-size:11.5px}
 .mg-c.med{background:var(--med-bg);border-color:var(--med-br);color:var(--ink)}
 .mg-c.ok{background:var(--cub-bg);border-color:var(--cub-br);color:var(--ink)}
-.mg-c.ok::before{content:"✓";flex:none;color:var(--cub);font-weight:700}
-.mg-c.b::after{content:none}
+.mg-c.todo::before{content:"✓";flex:none;color:var(--cub);font-weight:700}
+.mg-c.pend::after{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--amb);margin-left:auto;box-shadow:0 0 0 2px var(--med-bg)}
 .mg-c .mg-n{flex:none;min-width:22px;font:700 12.5px Cinzel,Georgia,serif;color:var(--gold)}
 /* seleccionado (marcar lo trabajado hoy, repertorio de una actuación) */
 .mg-c.sel{background:var(--gold);border-color:var(--gold);color:#241a22;font-weight:700}
 body:not(.light) .mg-c.sel{background:var(--goldbg)}
-.mg-c.sel .mg-n{color:#241a22}.mg-c.sel.ok::before{color:#241a22}
+.mg-c.sel .mg-n{color:#241a22}.mg-c.sel.todo::before{color:#241a22}
 .mg-q{display:block;font-size:11.5px;color:var(--mut);font-weight:400;margin-top:1px}
 .mg-c.sel .mg-q{color:#241a22}
 .mg-q summary{cursor:pointer}
@@ -100,7 +102,6 @@ body:not(.light) .mg-c.sel{background:var(--goldbg)}
 .rolcols h3{margin:0}
 .rolcols .rl-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rolcols .rl-h .rol{flex:1;min-width:0}
 .rolcols .rl-n{color:var(--mut);font-size:12.5px;flex:none}
-.rolcols .rl-mv{display:flex;gap:2px}.rolcols .rl-mv .ib{width:30px;height:30px;min-height:0;font-size:13px}
 .rl-l.dos{column-width:210px;column-gap:14px}.rl-l.dos>div{break-inside:avoid}
 .rl-otro{margin:8px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.rl-otro:first-of-type{margin-top:0}
 /* ---------- alumnos: compacto en el móvil, tabla en pantalla ancha ---------- */
@@ -118,3 +119,31 @@ body:not(.light) .mg-c.sel{background:var(--goldbg)}
 .al.fila .al-main{display:inline-block;font-size:14px;font-weight:700;padding:3px 12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:999px;background:var(--chip);color:var(--ink);font-style:italic}
 .cards .al.fila>.al-n{overflow:visible!important}
 .cards .al.fila .al-b:empty{display:none}
+
+/* ---------- presentaciones ---------- */
+.mg-p{grid-template-columns:1fr!important}.mg-p>.mg-e{grid-column:1/-1}
+.mg-c.r{border-style:dashed}.mg-c.r.ok,.mg-c.r.med{border-style:solid}
+.mg-c.r .mg-n{min-width:0;font-size:13px}
+.esc.pres{background:color-mix(in srgb,var(--card) 60%,transparent)}.esc.pres .esc-h{min-height:46px}.esc.pres .nb{background:transparent;font-size:16px}
+.esc.pres.ok:not(.open){background:var(--cub-bg)}
+/* ---------- semáforo de una actuación ---------- */
+.sem{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:2px 0 10px}
+.sm{display:inline-flex;align-items:baseline;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;line-height:1.3;color:var(--mut)}
+.sm b{font-weight:600}.sm-n{font-variant-numeric:tabular-nums}
+.sm-ok{background:var(--cub-bg);border-color:var(--cub-br);color:var(--ink)}
+.sm-amb{border-color:var(--med-br);color:var(--ink)}
+.sm-amb b{background:linear-gradient(transparent 58%,color-mix(in srgb,var(--amb) 55%,transparent) 58%,color-mix(in srgb,var(--amb) 55%,transparent) 92%,transparent 92%);padding:0 2px}
+.bigtick{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-left:2px;border-radius:50%;background:var(--cub);color:var(--bg);font:700 18px/1 Inter,sans-serif;box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--gold)}
+body.light .bigtick{color:#fff}
+/* ---------- escaleta a dos columnas en pantalla ancha ---------- */
+.actos{display:block}
+@media (min-width:1100px){.actos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}.actos .descanso{display:none}.actos .esc-h .chip:not(.lnk){display:none}.actos .esc-h .en b{white-space:normal}}
+
+/* ---------- roles: tarjeta con asa de arrastre y bloques ---------- */
+.rolcols .rl-h .rol{flex:1;min-width:0}
+.rl-bl+.rl-bl{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.rl-grip{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-6px -6px -6px 0;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--ink);font-size:22px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rl-grip:hover,.rl-grip:focus-visible{border-color:var(--gold);color:var(--gold)}
+.rl-grip:active{cursor:grabbing}
+.rolcols>.card.arrastrando{opacity:.92;transform:scale(1.015);box-shadow:0 10px 30px rgba(0,0,0,.35);outline:2px solid var(--gold);position:relative;z-index:5}
+body.arrastrando-ya{user-select:none;-webkit-user-select:none;cursor:grabbing}

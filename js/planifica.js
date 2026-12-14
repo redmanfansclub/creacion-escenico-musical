@@ -3,6 +3,7 @@ import { P, YO, esc, hoy, ins, upd, del, toast, view } from './datos.js';
 import { render } from './marco.js';
 import { agenda, estadoDe, fd } from './hoy.js';
 import { escenasDe, numerosDe, simple, nomEsc } from './escaleta.js';
+import { presDe, nombrePres, PRES_SES, aseguraPres } from './presentaciones.js';
 /* =====================================================================
    Semáforo de cada escena, baile y pase, y planificador del tiempo.
    · Sin ver / A medias salen solos del diario de clase (cuántas sesiones se han trabajado).
@@ -17,6 +18,7 @@ export function elementos(p){
   escenasDe(p).filter(e=>e.tipo!=='descanso').forEach(e=>out.push({k:'e:'+e.id,kind:'e',t:'escenas',x:e,nombre:nomEsc(e)}));
   numerosDe(p).forEach(n=>out.push({k:'b:'+n.id,kind:'b',t:'numeros',x:n,nombre:n.n+' · '+(n.titulo||'Canción')}));
   pasesDe(p).forEach(q=>out.push({k:'p:'+q.id,kind:'p',t:'pases',x:q,nombre:q.nombre||'Pase'}));
+  presDe(p).forEach(x=>out.push({k:'r:'+x.id,kind:'r',t:'presentaciones',x,nombre:nombrePres(x)}));
   return out;
 }
 export function sesionesHechas(p){
@@ -31,7 +33,7 @@ export function fechasTrabajo(p){
   return m;
 }
 export const SES_DEF=5;                                   // sesiones previstas hasta pulir, si no se cambia en cada escena o baile
-const PREV={e:SES_DEF,b:SES_DEF,p:1};
+const PREV={e:SES_DEF,b:SES_DEF,p:1,r:PRES_SES};
 const sumaDias=(f,n)=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 export function estadoEl(el,hechas,fechas){
   const x=el.x,done=hechas.get(el.k)||0,prev=Math.max(1,Math.round(+x.sesiones)||PREV[el.kind]),man=x.ensayo||'';
@@ -61,7 +63,8 @@ export function objetivo(p){
 export const repDe=ev=>ev&&Array.isArray(ev.repertorio)?ev.repertorio:null;
 export function plan(p,evSel){
   const h=sesionesHechas(p),fs=fechasTrabajo(p),todos=elementos(p).map(el=>({...el,...estadoEl(el,h,fs)}));
-  const ev=evSel||objetivo(p),rep=repDe(ev),els=rep?todos.filter(e=>rep.includes(e.k)):todos,vivos=els.filter(e=>e.est!=='no');
+  const ev=evSel||objetivo(p),rep=repDe(ev),propia=e=>e.kind==='r'&&e.x.evento_id,
+    els=rep?todos.filter(e=>rep.includes(e.k)||(propia(e)&&ev&&e.x.evento_id===ev.id)):todos.filter(e=>!propia(e)),vivos=els.filter(e=>e.est!=='no');
   const cuenta=k=>{const l=vivos.filter(e=>k.includes(e.kind));return {tot:l.length,pulida:l.filter(e=>e.est==='pulida').length,medias:l.filter(e=>e.est==='medias').length,sin:l.filter(e=>e.est==='sin').length,repasar:l.filter(e=>e.est==='repasar').length}};
   const pend=vivos.reduce((t,e)=>t+e.pend,0);
   // ritmo real: cosas trabajadas por clase (días con diario hasta hoy); con pocos datos, 2
@@ -79,13 +82,13 @@ export function plan(p,evSel){
   const mediaPulir=pul.length?pul.reduce((t,e)=>t+e.hastaPulir,0)/pul.length:null,repasos=todos.reduce((t,e)=>t+(e.repasos||0),0);
   const falta=vivos.filter(e=>e.kind!=='p'&&e.est!=='pulida');
   return {els,vivos,pend,ritmo,ritmoReal,dias:dias.length,ev,fin,clases,necesarias,lvl,viejas,mediaPulir,nMedia:pul.length,repasos,falta,rep,
-    escenas:cuenta(['e']),bailes:cuenta(['b']),pases:cuenta(['p']),hechas:h,todos,
+    escenas:cuenta(['e']),bailes:cuenta(['b']),pases:cuenta(['p']),pres:cuenta(['r']),hechas:h,todos,
     gEsc:(l=>({tot:l.length,pul:l.filter(e=>e.est==='pulida').length}))(todos.filter(e=>e.kind==='e'&&e.est!=='no')),gBai:(l=>({tot:l.length,pul:l.filter(e=>e.est==='pulida').length}))(todos.filter(e=>e.kind==='b'&&e.est!=='no'))};
 }
 export const planTxt=P_=>P_.fin?`Al ritmo de ${P_.ritmo.toFixed(1).replace('.',',')} cosas por clase${P_.ritmoReal?'':' (ritmo estándar, aún hay pocos días apuntados)'} necesitas ${P_.necesarias} clase${P_.necesarias===1?'':'s'} y te quedan ${P_.clases} hasta el ${fd(P_.fin)}.`:'Pon la fecha de la actuación en Musical → Actuaciones para que la app calcule si llegas a tiempo.';
 /* ---------- piezas de pantalla ---------- */
 export const chipEns=est=>`<span class="ens e-${est}">${EST[est]||''}</span>`;
-export const estDe=(p,t,x)=>{const k=(t==='escenas'?'e:':t==='numeros'?'b:':'p:')+x.id,kind=t==='escenas'?'e':t==='numeros'?'b':'p';return estadoEl({k,kind,x},sesionesHechas(p),fechasTrabajo(p))};
+export const estDe=(p,t,x)=>{const kind=T_K[t],k=kind+':'+x.id;return estadoEl({k,kind,x},sesionesHechas(p),fechasTrabajo(p))};
 export const chipDe=(p,t,x)=>{if(t==='escenas'&&x.tipo==='descanso')return '';const r=estDe(p,t,x);return r.est==='sin'?'':chipEns(r.est)};
 /* Control para el panel de una escena o un baile (solo el profesor titular) */
 export function ctlEns(p,t,x){
@@ -95,7 +98,8 @@ export function ctlEns(p,t,x){
   <select class="itc" data-chg="ensf" data-t="${t}" data-id="${x.id}" data-f="ensayo" aria-label="Estado">${opt('','Según el diario')}${opt('pulida','Pulida')}${opt('repasar','A repasar')}${opt('no','No se hace')}</select>
   <label class="mut">Sesiones previstas <input class="mic" type="number" min="1" max="20" value="${r.prev}" data-chg="ensf" data-t="${t}" data-id="${x.id}" data-f="sesiones" aria-label="Sesiones previstas"></label></div>`;
 }
-const ENS_T=t=>({escenas:'escenas',numeros:'numeros',pases:'pases'}[t]);
+const T_K={escenas:'e',numeros:'b',pases:'p',presentaciones:'r'};
+const ENS_T=t=>T_K[t]?t:undefined;
 export const C_PLAN={
   evrepcompleto:el=>setRep(el.dataset.id,el.checked?null:[]),
   ensf:async el=>{const t=ENS_T(el.dataset.t),f=el.dataset.f;if(!t)return;let patch;
@@ -106,7 +110,7 @@ export const C_PLAN={
   pasef:async el=>{const f=el.dataset.f;let v=el.value;if(f==='minutos')v=v===''?null:Math.max(0,Math.round(+v)||0);else if(f==='sesiones')v=Math.max(1,Math.min(20,Math.round(+v)||1));else v=v.trim();if(await upd('pases',el.dataset.id,{[f]:v}))render()}
 };
 /* Qué se hace en una actuación: null = musical completo; si no, la lista de lo que se prepara */
-const setRep=async(id,v)=>{if(await upd('eventos',id,{repertorio:v}))render()};
+const setRep=async(id,v)=>{if(!await upd('eventos',id,{repertorio:v}))return;if(v)await aseguraPres(P());render()};
 export const A_PLAN={
   evrep:el=>{const e=DB.eventos.find(q=>q.id===el.dataset.id);if(!e)return;const cur=repDe(e)||[],k=el.dataset.k;setRep(e.id,cur.includes(k)?cur.filter(x=>x!==k):[...cur,k])},
   evrepgrupo:el=>{const p=P(),e=DB.eventos.find(q=>q.id===el.dataset.id);if(!e)return;const ks=elementos(p).filter(x=>x.kind===el.dataset.kind).map(x=>x.k),cur=repDe(e)||[],todos=ks.every(k=>cur.includes(k));setRep(e.id,todos?cur.filter(k=>!ks.includes(k)):[...new Set([...cur,...ks])])},

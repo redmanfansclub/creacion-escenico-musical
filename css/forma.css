@@ -301,10 +301,8 @@ span.mp{cursor:default}
 .pat-cab .pn{flex:1;min-width:0}.lrow.pat .pn-st,.pat-cab .pn-st{flex:none;width:54px;text-align:center}.lrow.pat .eur,.pat-cab .pn-e{flex:none;width:84px;text-align:right}.lrow.pat .pn-l,.pat-cab .pn-l{flex:none;width:46px;display:flex;justify-content:center}
 .pat-cab .pn-e{min-width:0}
 @media (max-width:560px){.lrow.pat .pn-st,.pat-cab .pn-st{width:44px}.lrow.pat .eur,.pat-cab .pn-e{width:70px}.lrow.pat .pn-l,.pat-cab .pn-l{width:40px}}
-/* escaleta: enlace a la canción en la fila */
-.esc{position:relative}.esc-song{position:absolute;right:44px;top:15px;z-index:2;padding:3px 10px;border-radius:999px;background:var(--goldbg);color:#241a22;font:700 11.5px Inter,sans-serif;text-decoration:none}
-.esc-h .en{padding-right:78px}
-@media (max-width:560px){.esc-song{right:38px;padding:3px 8px}.esc-h .en{padding-right:70px}}
+/* escaleta */
+.esc{position:relative}
 /* actuaciones y trámites de una actuación */
 .actu{margin-bottom:12px}.tramev .ttxt{flex:1;min-width:0}.chk{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500;margin:4px 0 8px}.chk input{width:auto;min-height:0}
 a.btn{text-decoration:none;color:var(--ink)}a.btn.gold{color:#241a22}
@@ -536,7 +534,7 @@ body:not(.light) .nav button[data-v].on{color:#1a0a10}
 .eqx{border:0;background:transparent;color:var(--mut);font-size:11px;line-height:1;padding:0 0 0 6px;min-height:0;min-width:0;width:auto;height:auto;cursor:pointer;opacity:.6}
 .eqx:hover{opacity:1;color:var(--bad)}
 /* tipos de contenido: mismo color en toda la app */
-.ens.e-medias{background:color-mix(in srgb,var(--escena) 18%,transparent);color:var(--escena);border-color:color-mix(in srgb,var(--escena) 50%,transparent)}
+.ens.e-medias{background:color-mix(in srgb,var(--amb,#e8901c) 20%,transparent);color:var(--amb-t,#f2a63c);border-color:color-mix(in srgb,var(--amb,#e8901c) 60%,transparent)}
 .tw.e{--tk:var(--escena)}.tw.b{--tk:var(--baile);border-style:solid}.tw.o{--tk:var(--taller)}.tw.p{--tk:var(--tec)}
 .tw.e,.tw.b,.tw.o,.tw.p{border-color:color-mix(in srgb,var(--tk) 45%,transparent);background:color-mix(in srgb,var(--tk) 8%,var(--card))}
 .tw.no{opacity:.6}

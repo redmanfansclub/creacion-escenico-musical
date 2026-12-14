@@ -10,6 +10,7 @@ import { detalleEv, incid } from './fichas.js';
 import { statsLink } from './estadisticas.js';
 import { vTrabajado, vTrabajo } from './diario.js';
 import { pesoPj } from './guion.js';
+import { ordenable } from './arrastre.js';
 export const pendientesVal=(p,e,gid)=>alumnosDe(p,gid).reduce((t,a)=>t+DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(e)&&!valEf(a.id,x.rol_id,e)).length,0);
 /* Cierre de la evaluación: lo que falta y el botón de cerrar (va al final del Resumen) */
 export function vCierre(p,e){
@@ -51,8 +52,8 @@ function repBloque(p,e){
   const mapa=mapaHtml(p,x=>celE(x,(r.includes('e:'+x.id)?'sel ':'')+clsEst(EM.get('e:'+x.id)),tg('e:'+x.id),'button'),b=>celB(b,(r.includes('b:'+b.id)?'sel ':'')+clsEst(EM.get('b:'+b.id)),tg('b:'+b.id),'button'));
   const pases=els.filter(x=>x.kind==='p');
   return `<div class="tramev"><div class="row" style="justify-content:space-between;margin:14px 0 6px"><b>Qué se hace</b><span class="chip ${rep?'y':'g'}">${rep?rep.length+' cosa'+(rep.length===1?'':'s')+' elegida'+(rep.length===1?'':'s'):'musical completo'}</span></div>
-    <label class="chk"><input type="checkbox" ${rep?'':'checked'} data-chg="evrepcompleto" data-id="${e.id}"> Musical completo (todas las escenas, bailes y pases)</label>
-    ${rep?`<div class="muted" style="font-size:13px;margin:6px 0">Marca lo que se hace en esta actuación. En verde, lo que ya está pulido. El plan de la portada calcula si llegáis solo con esto.</div><div class="row noprint" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${gr('e','todas las escenas')}${gr('b','todos los bailes')}${gr('p','pases')}</div>${mapa}${pases.length?`<div class="tw-l" style="margin-top:6px">${pases.map(x=>`<button ${tg(x.k)} class="mg-c ${r.includes(x.k)?'sel':''}">${esc(x.nombre)}</button>`).join('')}</div>`:''}`:''}</div>`;
+    <label class="chk"><input type="checkbox" ${rep?'':'checked'} data-chg="evrepcompleto" data-id="${e.id}"> Musical completo (todas las escenas, bailes, pases y las 4 presentaciones)</label>
+    ${rep?`<div class="muted" style="font-size:13px;margin:6px 0">Marca lo que se hace en esta actuación. En verde, lo que ya está pulido. El plan de la portada calcula si llegáis solo con esto. La presentación y la despedida de esta actuación se crean solas y se ensayan en el diario.</div><div class="row noprint" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${gr('e','todas las escenas')}${gr('b','todos los bailes')}${gr('p','pases')}</div>${mapa}${pases.length?`<div class="tw-l" style="margin-top:6px">${pases.map(x=>`<button ${tg(x.k)} class="mg-c ${r.includes(x.k)?'sel':''}">${esc(x.nombre)}</button>`).join('')}</div>`:''}`:''}</div>`;
 }
 export function vEventos(p){
   const evs=DB.eventos.filter(e=>e.proyecto_id===p.id).sort((a,b)=>(a.evaluacion||0)-(b.evaluacion||0)||(a.fecha?0:1)-(b.fecha?0:1)||(a.fecha||'').localeCompare(b.fecha||'')),als=alumnosVis(p),r=reglas(p);
@@ -186,9 +187,17 @@ function gruposRoles(p,er){
       [['principal','Actores y actrices · principales'],['secundario','Actores y actrices · secundarios'],['','Actores y actrices · sin nivel']].forEach(([n,t],i)=>{
         const m=l.filter(o=>(o.x.nivel||'')===n);if(m.length)G.push({k:'act'+i,t,r,l:m,fijo:i+1});
       });
-    }else if(l.length>=MIN_PROPIO)G.push({k:r.id,t:r.nombre,r,l,fijo:0});
+    }else if(/^escen[oó]graf/i.test(r.nombre)||/^t[eé]cnico de decorados/i.test(r.nombre)){/* se juntan abajo, en una sola tarjeta */}
+    else if(l.length>=MIN_PROPIO)G.push({k:r.id,t:r.nombre,r,l,fijo:0});
     else otros.push({r,l});
   });
+  /* El escenógrafo es el jefe de los técnicos de decorados: misma tarjeta, él arriba y los técnicos debajo (sin repetirlo) */
+  const rEs=rolesDe(p).find(r=>/^escen[oó]graf/i.test(r.nombre)),rTe=rolesDe(p).find(r=>/^t[eé]cnico de decorados/i.test(r.nombre)),lEs=rEs?gente(rEs):[],lTe=rTe?gente(rTe):[];
+  if(lEs.length){
+    const ids=new Set(lEs.map(o=>o.a.id)),soloTe=lTe.filter(o=>!ids.has(o.a.id)),bloques=[{r:rEs,l:lEs}];if(soloTe.length)bloques.push({r:rTe,l:soloTe});
+    G.push({k:'deco',t:'Técnico de decorados',bloques,l:bloques.flatMap(b=>b.l),fijo:0});
+  }else if(lTe.length>=MIN_PROPIO)G.push({k:rTe.id,t:rTe.nombre,r:rTe,l:lTe,fijo:0});
+  else if(lTe.length)otros.push({r:rTe,l:lTe});
   if(otros.length)G.push({k:'otros',t:'Otros roles',otros,l:otros.flatMap(o=>o.l),fijo:0});
   const auto=[...G].sort((x,y)=>(x.fijo?x.fijo-9:0)-(y.fijo?y.fijo-9:0)||(x.k==='otros')-(y.k==='otros')||y.l.length-x.l.length);
   const ord=(p.reglas&&p.reglas.orden_roles)||null;
@@ -199,15 +208,21 @@ function gruposRoles(p,er){
 export function vRolesLista(p){
   const er=evR(p),G=gruposRoles(p,er),mv=PUEDE_ROLES(),custom=!!(p.reglas&&p.reglas.orden_roles);
   const fila=o=>`<div><a href="#" class="lnk" data-act="ficha" data-id="${o.a.id}">${nAl(o.a)}${o.x.personaje?` <small style="opacity:.7">· ${esc(o.x.personaje)}</small>`:''}</a></div>`;
-  const tarj=(g,i)=>{
-    const cab=g.r?`<span class="rol ${rolClase(g.r)}">${esc(g.t)} <small>${fmtTopes(g.r)}</small></span>`:`<span class="rol t3">${esc(g.t)}</span>`;
-    const cuerpo=g.otros?g.otros.map(o=>`<div class="rl-otro">${esc(o.r.nombre)} <small>${fmtTopes(o.r)}</small></div>${o.l.map(fila).join('')}`).join(''):`<div class="rl-l ${g.l.length>12?'dos':''}">${g.l.map(fila).join('')}</div>`;
-    return `<div class="card ${g.r&&view.rolSel===g.r.id?'resalta':''}" ${g.r?`id="rol-${g.r.id}"`:''}><div class="rl-h">${cab}<span class="rl-n">${g.l.length}</span>${mv?`<span class="rl-mv noprint"><button type="button" class="ib" data-act="rolmueve" data-k="${g.k}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir" title="Subir">↑</button><button type="button" class="ib" data-act="rolmueve" data-k="${g.k}" data-d="1" ${i===G.length-1?'disabled':''} aria-label="Bajar" title="Bajar">↓</button></span>`:''}</div>${cuerpo}</div>`;
+  const pill=(r,t)=>`<span class="rol ${rolClase(r)}">${esc(t||r.nombre)} <small>${fmtTopes(r)}</small></span>`;
+  const asa=g=>mv?`<button type="button" class="rl-grip noprint" data-asa data-k="${g.k}" aria-label="Mover la tarjeta «${esc(g.t)}»: arrastra, o usa las flechas arriba y abajo" title="Arrastra para cambiar el orden">⠿</button>`:'';
+  const cab=(g,n,pl)=>`<div class="rl-h">${pl}<span class="rl-n">${n}</span>${asa(g)}</div>`;
+  const tarj=g=>{
+    let cuerpo;
+    if(g.bloques)cuerpo=g.bloques.map((b,i)=>`<div class="rl-bl">${i?`<div class="rl-h">${pill(b.r)}<span class="rl-n">${b.l.length}</span></div>`:cab(g,b.l.length,pill(b.r))}<div class="rl-l ${b.l.length>12?'dos':''}">${b.l.map(fila).join('')}</div></div>`).join('');
+    else if(g.otros)cuerpo=cab(g,g.l.length,`<span class="rol t3">${esc(g.t)}</span>`)+g.otros.map(o=>`<div class="rl-otro">${esc(o.r.nombre)} <small>${fmtTopes(o.r)}</small></div>${o.l.map(fila).join('')}`).join('');
+    else cuerpo=cab(g,g.l.length,g.r?pill(g.r,g.t):`<span class="rol t3">${esc(g.t)}</span>`)+`<div class="rl-l ${g.l.length>12?'dos':''}">${g.l.map(fila).join('')}</div>`;
+    return `<div class="card ${g.r&&view.rolSel===g.r.id?'resalta':''}" data-k="${g.k}" ${g.r?`id="rol-${g.r.id}"`:''}>${cuerpo}</div>`;
   };
   return segRoles(er)+`<div class="row noprint" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn gold" data-act="pdfreparto">PDF: hoja de reparto</button><button class="btn" data-act="pdfcuadrante">PDF: cuadrante de técnicos</button>${mv&&custom?'<button class="btn" data-act="rolauto">Orden automático</button>':''}</div>`+`<div class="rolcols" style="margin-top:12px">${G.map(tarj).join('')||'<div class="card muted">Todavía no hay roles asignados en la '+er+'ª evaluación.</div>'}</div>`;
 }
+/* Arrastrar una tarjeta de roles: se guarda el orden nuevo con el proyecto */
+ordenable('.rolcols','.card','[data-asa]',async keys=>{const p=P();if(await upd('proyectos',p.id,{reglas:{...(p.reglas||{}),orden_roles:keys}}))render()});
 export const A_ROLES={
-  rolmueve:async el=>{const p=P(),G=gruposRoles(p,evR(p)),k=G.map(g=>g.k),i=k.indexOf(el.dataset.k),j=i+(+el.dataset.d);if(i<0||j<0||j>=k.length)return;[k[i],k[j]]=[k[j],k[i]];if(await upd('proyectos',p.id,{reglas:{...(p.reglas||{}),orden_roles:k}}))render()},
   rolauto:async()=>{const p=P(),r={...(p.reglas||{})};delete r.orden_roles;if(await upd('proyectos',p.id,{reglas:r}))render()}
 };
 

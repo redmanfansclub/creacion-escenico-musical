@@ -7,6 +7,7 @@ import { cursoTxt, pdfDoc, pdfHdr } from './pdf.js';
 import { urlSegura } from './produccion.js';
 import { pesoPj, guionDe, colPeso, pesoMax } from './guion.js';
 import { chipDe, ctlEns } from './planifica.js';
+import { presMusical, nombrePres, textoPres, PRES_MUS } from './presentaciones.js';
 import { estMapa, escenaCompleta } from './estado.js';
 import { vEnsayo, bannerCambios } from './ensayo.js';
 import { vCanciones, vMicros } from './canciones.js';
@@ -78,7 +79,9 @@ export const actorDe=(x,sus)=>{const pj=pjDe(x);if(!pj)return alu(x.alumno_id);r
 /* Equipos A y B: se alternan a la vez. El equipo que coloca una escena es el que la retira después. */
 export function cambiosDe(p){return escenasDe(p).filter(e=>e.tipo==='escena'||itemsDe(e).length).map((e,i)=>({e,eq:e.equipo||(i%2?'B':'A')}))}
 const tipoOpts=cur=>TIPOS.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${l}</option>`).join('');
-export const etq=e=>{const n=e.cuenta===false?'':String(e.num||'');return e.especial?(n?n+' · ':'')+e.especial:n};
+/** El Prólogo es la escena 0 (no cuenta como escena numerada, pero se lee con su número) */
+export const esPrologo=e=>e.cuenta===false&&/^pr[oó]logo$/i.test(String(e.especial||'').trim());
+export const etq=e=>{if(esPrologo(e))return '0';const n=e.cuenta===false?'':String(e.num||'');return e.especial?(n?n+' · ':'')+e.especial:n};
 export const nomEsc=e=>{const t=etq(e);return (t?t+(e.especial?' · ':'. '):'')+(e.nombre||'(sin nombre)')};
 /* Micros: se configuran por musical (reglas.micros). En 4º ESO están apagados por defecto. */
 export const microsCfg=p=>{const m=(p&&p.reglas&&p.reglas.micros)||{};return {on:m.on===undefined?!simple(p):!!m.on,dia:+m.dia>0?+m.dia:5,mano:m.mano===undefined?2:+m.mano}};
@@ -103,12 +106,19 @@ export function vEscaleta(p){
   const pos=new Map(ss.map((e,i)=>[e.id,i]));
   const cont=ss.filter(e=>e.cuenta!==false).length;
   return sw+acc+`<div class="cab-lista"><div><b>${cont}</b> <span class="muted">${cont===1?'escena':'escenas'}${ss.length>cont?' · '+(ss.length-cont)+' breve'+(ss.length-cont>1?'s':'')+' sin numerar':''}</span></div></div>`+bannerCambios(p)+
-    grupos.map((g,gi)=>(gi?`<div class="descanso">Descanso</div>`:'')+`<div class="sec-l"><span>Acto ${g.acto===1?'I':g.acto===2?'II':g.acto}</span><small>${g.l.length}</small></div><div class="lista esc-l">${g.l.map(e=>filaEsc(p,e,pos.get(e.id),ss.length,EQ,EM)).join('')}</div>`).join('')+nuevo;
+    `<div class="actos">${grupos.map((g,gi)=>{
+      const R=presMusical(p),ult=grupos[grupos.length-1].acto,de=pos=>R.filter(x=>Math.min(PRES_MUS[x.clave][1],ult)===g.acto&&PRES_MUS[x.clave][2]===pos).map(x=>filaPres(p,x,EM)).join('');
+      return `<section class="acto-c">${gi?`<div class="descanso">Descanso</div>`:''}<div class="sec-l"><span>Acto ${g.acto===1?'I':g.acto===2?'II':g.acto}</span><small>${g.l.length}</small></div><div class="lista esc-l">${de(0)}${g.l.map(e=>filaEsc(p,e,pos.get(e.id),ss.length,EQ,EM)).join('')}${de(1)}</div></section>`}).join('')}</div>`+nuevo;
+}
+/** Presentación del musical (presentadores): se ensaya como una escena más */
+function filaPres(p,x,EM){
+  const open=view.presOpen===x.id,ok=EM.get('r:'+x.id)==='pulida';
+  return `<div class="esc pres ${open?'open':''} ${ok?'ok':''}"><button type="button" class="esc-h" data-act="presabre" data-id="${x.id}" aria-expanded="${open}"><span class="nb">🎤</span><span class="en"><b>${esc(nombrePres(x))}</b><small>${esc(textoPres(x))}</small></span>${chipDe(p,'presentaciones',x)}</button>${open?`<div class="esc-b">${ctlEns(p,'presentaciones',x)}</div>`:''}</div>`;
 }
 function filaEsc(p,e,i,tot,EQ,EM){
   const open=view.escOpen===e.id,n=elencoDe(e,'actua').length,nums=DB.numeros.filter(x=>x.escena_id===e.id),nm=nums.length,ok=EM.get('e:'+e.id)==='pulida',todo=e.tipo!=='descanso'&&escenaCompleta(p,e,EM),sub=[e.especial||'',e.especial?'':(TIPO_T[e.tipo]||''),e.lugar].filter(Boolean).join(' · ');
   const eq=simple(p)?null:EQ.get(e.id);
-  return `<div class="esc ${open?'open':''} ${ok?'ok':''}" id="esc-${e.id}"><button type="button" class="esc-h" data-act="escabre" data-id="${e.id}" data-esc-h="${e.id}" aria-expanded="${open}"><span class="nb">${esc(e.cuenta===false?'·':(e.num||'·'))}</span><span class="en"><b>${esc(e.nombre||'(sin nombre)')}</b><small>${esc(sub)||'&nbsp;'}</small></span>${todo?'<span class="tick" title="Pulida, con su baile pulido y su escenografía conseguida">✓</span>':''}${chipDe(p,'escenas',e)}${n?`<span class="chip">${n} en escena</span>`:''}${nm?`<span class="chip lnk" role="link" tabindex="0" data-act="numir" data-id="${nums[0].id}" title="Ir a la canción">♪ ${nm}</span>`:''}${eq?`<span class="chip eq-${eq}" title="Equipo que coloca esta escena">Eq. ${eq}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${e.cancion_url?`<a class="esc-song" href="${esc(urlSegura(e.cancion_url))}" target="_blank" rel="noopener noreferrer" title="Abrir la canción" aria-label="Abrir la canción de ${esc(e.nombre||'la escena')}">♪ Canción</a>`:''}${open?cuerpo(p,e,i,tot,EQ):''}</div>`;
+  return `<div class="esc ${open?'open':''} ${ok?'ok':''}" id="esc-${e.id}"><button type="button" class="esc-h" data-act="escabre" data-id="${e.id}" data-esc-h="${e.id}" aria-expanded="${open}"><span class="nb">${esc(esPrologo(e)?'0':e.cuenta===false?'·':(e.num||'·'))}</span><span class="en"><b>${esc(e.nombre||'(sin nombre)')}</b><small>${esc(sub)||'&nbsp;'}</small></span>${todo?'<span class="tick" title="Pulida, con su baile pulido y su escenografía conseguida">✓</span>':''}${chipDe(p,'escenas',e)}${n?`<span class="chip">${n} en escena</span>`:''}${nm?`<span class="chip lnk" role="link" tabindex="0" data-act="numir" data-id="${nums[0].id}" title="Ir a la canción">♪ ${nm}</span>`:''}${eq?`<span class="chip eq-${eq}" title="Equipo que coloca esta escena">Eq. ${eq}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${e.cancion_url?`<a class="esc-song" href="${esc(urlSegura(e.cancion_url))}" target="_blank" rel="noopener noreferrer" title="Abrir la canción" aria-label="Abrir la canción de ${esc(e.nombre||'la escena')}">♪ Canción</a>`:''}${open?cuerpo(p,e,i,tot,EQ):''}</div>`;
 }
 const inp=(e,f,lab,ph='',lst='')=>`<label>${lab}<input value="${esc(e[f]||'')}" data-chg="escf" data-id="${e.id}" data-f="${f}"${ph?` placeholder="${esc(ph)}"`:''}${lst?` list="${lst}"`:''}></label>`;
 const txa=(e,f,lab,ph='',rows=2)=>`<label>${lab}<textarea rows="${rows}" data-chg="escf" data-id="${e.id}" data-f="${f}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(e[f]||'')}</textarea></label>`;
@@ -241,6 +251,7 @@ const num2=v=>String(v||'').trim();
 export const A_ESC={
   escsub:el=>{view.escSub=el.dataset.v;render()},
   numir:el=>{view.escSub='can';view.numOpen=el.dataset.id;view.go='num-'+el.dataset.id;render()},
+  presabre:el=>{view.presOpen=view.presOpen===el.dataset.id?null:el.dataset.id;render()},
   escabre:el=>{const id=el.dataset.id;view.escOpen=view.escOpen===id?null:id;if(view.escOpen)view.go='esc-'+id;render()},
   escmueve:async el=>{const p=P(),ss=escenasDe(p),i=ss.findIndex(x=>x.id===el.dataset.id),o=ss[i+ +el.dataset.d];if(i<0||!o)return;const a=ss[i].orden||0,b=o.orden||0;await upd('escenas',ss[i].id,{orden:b===a?b+ +el.dataset.d:b});await upd('escenas',o.id,{orden:a});view.go='esc-'+ss[i].id;render()},
   escdel:async el=>{const e=DB.escenas.find(x=>x.id===el.dataset.id);if(!e||!confirm('¿Eliminar la escena «'+nomEsc(e)+'» con todo lo que lleva dentro?'))return;if(await del('escenas',e.id)){DB.elenco=DB.elenco.filter(x=>x.escena_id!==e.id);DB.items=DB.items.filter(x=>x.escena_id!==e.id);view.escOpen=null;render()}},

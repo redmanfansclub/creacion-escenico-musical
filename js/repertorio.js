@@ -1,10 +1,11 @@
 import { DB } from './calculo.js';
 import { esc, nomDe, toast, view } from './datos.js';
 import { render } from './marco.js';
-import { elencoDe, actorDe, corto, cantaTxt, CSS_ESC } from './escaleta.js';
-import { elementos, repDe, pasesDe } from './planifica.js';
-import { estMapa, clsEst } from './estado.js';
-import { mapaHtml } from './mapa.js';
+import { elencoDe, actorDe, corto, cantaTxt, CSS_ESC, etq } from './escaleta.js';
+import { elementos, repDe, pasesDe, plan } from './planifica.js';
+import { presEvento, nombrePres } from './presentaciones.js';
+import { estMapa, clsEst, marcaEsc, escenoDe } from './estado.js';
+import { mapaHtml, celR } from './mapa.js';
 import { pdfDoc, pdfHdr } from './pdf.js';
 /* =====================================================================
    Qué se hace en una actuación: el musical completo o lo elegido, con el mapa del guion
@@ -25,18 +26,29 @@ export function quienNumero(b){
   return `<details class="mg-q"><summary>${n.length} bailan</summary>${n.map(a=>esc(corto(a))).join(', ')}</details>`;
 }
 const q=h=>h?`<span class="mg-q">${h}</span>`:'';
-/** Resumen para una actuación: texto + mapa de lo que se hace */
+/** Semáforo de una actuación: cuatro chips, cada uno por su lado (escenas, bailes, escenografía y presentaciones).
+ *  Verde = completo, ámbar subrayado = a medias, neutro = sin empezar. Con los cuatro en verde sale el ✓ grande. */
+export function semaforo(p,ev){
+  const R=plan(p,ev),es=R.els.filter(e=>e.kind==='e'&&e.est!=='no').reduce((t,e)=>{const c=escenoDe(e.x);return {tot:t.tot+c.tot,ok:t.ok+c.ok,ini:t.ok+c.ok}},{tot:0,ok:0,ini:0});
+  const de=c=>({tot:c.tot,ok:c.pulida,ini:c.pulida+c.medias+c.repasar});
+  const L=[['Escenas',de(R.escenas)],['Bailes',de(R.bailes)],['Escenografía',es],['Presentaciones',de(R.pres)]].filter(([,c])=>c.tot);
+  if(!L.length)return '';
+  const est=c=>c.ok===c.tot?'ok':c.ini>0?'amb':'neu';
+  return `<div class="sem" role="group" aria-label="Cómo va la actuación">${L.map(([n,c])=>`<span class="sm sm-${est(c)}"><b>${n}</b> <span class="sm-n">${c.ok}/${c.tot}</span></span>`).join('')}${L.every(([,c])=>est(c)==='ok')?'<span class="bigtick" title="Todo listo para esta actuación">✓</span>':''}</div>`;
+}
+/** Resumen para una actuación: semáforo + texto + mapa de lo que se hace */
 export function repHtml(p,ev,{completoMapa=false}={}){
-  const rep=repDe(ev),EM=estMapa(p),els=elementos(p),nE=els.filter(x=>x.kind==='e').length,nB=els.filter(x=>x.kind==='b').length;
-  const cE=(e)=>{const inc=!rep||rep.includes('e:'+e.id),h=inc?quienEscena(e):'';return `<span class="mg-c ${clsEst(EM.get('e:'+e.id))} ${inc?'':'off'}"><span class="mg-n">${esc(etq_(e))}</span><span class="mg-txt">${esc(e.nombre||'')}${q(h)}</span></span>`},
+  const rep=repDe(ev),EM=estMapa(p),els=elementos(p),nE=els.filter(x=>x.kind==='e').length,nB=els.filter(x=>x.kind==='b').length,sem=semaforo(p,ev);
+  const cE=(e)=>{const inc=!rep||rep.includes('e:'+e.id),h=inc?quienEscena(e):'',mk=inc?marcaEsc(p,e,EM):'',c=escenoDe(e);return `<span class="mg-c ${clsEst(EM.get('e:'+e.id))} ${mk} ${inc?'':'off'}"${mk==='pend'?` title="Faltan ${c.tot-c.ok} de ${c.tot} objetos de escenografía"`:''}><span class="mg-n">${esc(etq_(e))}</span><span class="mg-txt">${esc(e.nombre||'')}${q(h)}</span></span>`},
     cB=b=>{if(rep&&!rep.includes('b:'+b.id))return '';return `<span class="mg-c b ${clsEst(EM.get('b:'+b.id))}"><span class="mg-n">♪${b.n}</span><span class="mg-txt">${esc(b.titulo||'Canción')}${b.version?` <em style="opacity:.7;font-style:normal">(${esc(b.version)})</em>`:''}${q(quienNumero(b))}</span></span>`};
-  if(!rep&&!completoMapa)return `<div class="se-hace"><b>Se interpreta:</b> el musical completo · ${nE} escenas · ${nB} bailes</div>`;
+  if(!rep&&!completoMapa)return sem+`<div class="se-hace"><b>Se interpreta:</b> el musical completo · ${nE} escenas · ${nB} bailes</div>`;
   const filtro=rep?((e,bs)=>rep.includes('e:'+e.id)||bs.some(b=>rep.includes('b:'+b.id))):null;
   const pases=rep?pasesDe(p).filter(x=>rep.includes('p:'+x.id)):[];
   const nel=rep?rep.filter(k=>k[0]!=='p').length:nE+nB;
-  return `<div class="se-hace"><b>Se interpreta:</b> ${rep?nel+' cosa'+(nel===1?'':'s')+' elegida'+(nel===1?'':'s'):'el musical completo'}</div>`+mapaHtml(p,cE,cB,filtro)+(pases.length?`<div class="tw-l" style="margin-top:6px">${pases.map(x=>`<span class="mg-c">${esc(x.nombre)}</span>`).join('')}</div>`:'');
+  const PE=rep?presEvento(p,ev):[],cr=x=>`<span class="mg-c r ${clsEst(EM.get('r:'+x.id))}"><span class="mg-n">🎤</span><span class="mg-txt">${esc(nombrePres(x))}</span></span>`,pIni=PE.filter(x=>x.clave==='pres').map(cr).join(''),pFin=PE.filter(x=>x.clave==='desp').map(cr).join('');
+  return sem+`<div class="se-hace"><b>Se interpreta:</b> ${rep?nel+' cosa'+(nel===1?'':'s')+' elegida'+(nel===1?'':'s'):'el musical completo'}</div>`+(pIni?`<div class="tw-l" style="margin-bottom:6px">${pIni}</div>`:'')+mapaHtml(p,cE,cB,filtro,x=>celR(x,clsEst(EM.get('r:'+x.id))))+(pFin?`<div class="tw-l" style="margin-top:6px">${pFin}</div>`:'')+(pases.length?`<div class="tw-l" style="margin-top:6px">${pases.map(x=>`<span class="mg-c">${esc(x.nombre)}</span>`).join('')}</div>`:'');
 }
-const etq_=e=>{const n=e.cuenta===false?'':String(e.num||'');const t=e.especial?(n?n+' · ':'')+e.especial:n;return t||'·'};
+const etq_=e=>etq(e)||'·';
 /* ---------- listado de todos los alumnos (para la actividad extraescolar) ---------- */
 export function listadoAlumnos(){
   const ps=DB.proyectos.slice().sort((a,b)=>String(a.curso).localeCompare(String(b.curso),'es')||String(a.nombre).localeCompare(String(b.nombre),'es'));
