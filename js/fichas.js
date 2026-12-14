@@ -1,5 +1,5 @@
 import { COLORES, DB, MK, NOMBRE_COLOR, asgEvs, calcEval, calcFinal, descRol, fmtTopes, generoDe, marcaDe, reglas , rolClase, rolNom} from './calculo.js';
-import { $, ES_JEFE, P, PUEDE_ROLES, alumnosDe, alumnosVis, cerrDia, cerradaAlgunGrupo, esc, fmt, hoy, modoAlumno, nAl, nomDe, numDe, pct, rolesDe, view } from './datos.js';
+import { $, ES_JEFE, P, PUEDE_ROLES, alumnosDe, alumnosSel, alumnosVis, cerrDia, cerradaAlgunGrupo, esc, fmt, hoy, modoAlumno, nAl, nomDe, numDe, pct, rolesDe, view } from './datos.js';
 import { agenda, estadoDe, fd } from './hoy.js';
 import { rolesDeAl } from './evaluar.js';
 import { evChecks, nivelSel } from './config.js';
@@ -19,7 +19,7 @@ export function vNotas(p){
   <div style="margin-top:14px">${ns.length?ns.map(n=>`<div class="line" style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><div><b>${esc(n.fecha||'')}</b><div>${esc(n.texto)}</div></div><button class="btn sm red" data-act="delnota" data-id="${n.id}">Borrar</button></div>`).join(''):'<span class="muted">Todavía no hay anotaciones.</span>'}</div></div>`;
 }
 export function vStatsClase(p){
-  const r=reglas(p),als=alumnosVis(p),ev=view.stEv||'all',ids=new Set(als.map(a=>a.id));
+  const r=reglas(p),als=alumnosSel(p),ev=view.stEv||'all',ids=new Set(als.map(a=>a.id));
   const ses=DB.sesiones.filter(s=>s.proyecto_id===p.id&&cerradaAlgunGrupo(s)&&!s.sin_clase&&(ev==='all'||s.evaluacion===+ev)).sort((x,y)=>x.fecha.localeCompare(y.fecha));
   const col=(s,a)=>{const m=marcaDe(s.id,a.id);return m?m.color:'verde'},cuenta=(s,a)=>cerrDia(s,a.grupo_id);
   const val=c=>c==='falta'?(r.falta_sj_cuenta_cero?0:null):c==='falta_j'?null:Number(r.rubrica[c]);
@@ -38,7 +38,7 @@ export function vStatsClase(p){
   const dia=ses.map(s=>{const v=[];als.forEach(a=>{const x=val(col(s,a));if(x!==null)v.push(x)});return {f:s.fecha,k:s.clave||'clase',m:v.length?v.reduce((t,x)=>t+x,0)/v.length:null}});
   const cc=m=>m>=9?'#63d08f':m>=7?'#b9e35c':m>=5?'#f2bb43':m>=3?'#f08a3c':'#ef6f6f';
   /* faltas por día de la semana */
-  const dsem=[0,0,0,0,0];ses.forEach(s=>als.forEach(a=>{const c=col(s,a);if(c==='falta'||c==='falta_j'){const d=new Date(s.fecha+'T12:00:00').getDay();if(d>=1&&d<=5)dsem[d-1]++}}));
+  const diasCl=new Set(ses.map(s=>new Date(s.fecha+'T12:00:00').getDay())),dsem=[0,0,0,0,0];ses.forEach(s=>als.forEach(a=>{const c=col(s,a);if(c==='falta'||c==='falta_j'){const d=new Date(s.fecha+'T12:00:00').getDay();if(d>=1&&d<=5)dsem[d-1]++}}));
   /* rachas y faltas por alumno */
   const rach=als.map(a=>{let m=0,c=0,f=0;ses.forEach(s=>{const k=col(s,a);if(k==='verde'){c++;m=Math.max(m,c)}else c=0;if(k==='falta'||k==='falta_j')f++});return {a,m,f}});
   const topR=[...rach].sort((x,y)=>y.m-x.m).filter(x=>x.m>0).slice(0,3),sinF=rach.filter(x=>!x.f),masF=[...rach].sort((x,y)=>y.f-x.f).filter(x=>x.f>0).slice(0,3);
@@ -51,7 +51,8 @@ export function vStatsClase(p){
   const conRol=als.filter(a=>asg.some(x=>x.alumno_id===a.id)).length;
   /* distribución de notas */
   const fin=als.map(a=>calcFinal(p,a).final).filter(x=>x!==null),B=[['Menos de 5',x=>x<5,'#ef6f6f'],['De 5 a 6,9',x=>x>=5&&x<7,'#f2bb43'],['De 7 a 8,9',x=>x>=7&&x<9,'#b9e35c'],['9 o más',x=>x>=9,'#63d08f']];
-  const nm=x=>{const a=x.a||x;return `<a href="#" class="lnk" data-act="ficha" data-id="${a.id}">${esc(nomDe(a))}</a>`};
+  /* sin nombres: esta pantalla se puede enseñar en clase; cada alumno sale con su número de lista */
+  const nm=x=>{const a=x.a||x;return `<span class="chip" title="Número de lista">Nº ${a.numero||'·'}</span>`};
   const rest=agenda(p).filter(d=>d.tipo==='clase'&&d.fecha>=hoy()&&!['festivo','sinclase','cerrado'].includes(estadoDe(p,d))).length;
   const media=v=>v.reduce((t,x)=>t+x,0)/v.length,sd=v=>{const m=media(v);return Math.sqrt(media(v.map(x=>(x-m)**2)))};
   const stA=als.map(a=>{const v=[];ses.forEach(s=>{const x=val(col(s,a));if(x!==null)v.push(x)});const h=Math.floor(v.length/2);
@@ -66,7 +67,7 @@ export function vStatsClase(p){
   ${sec('Colores del grupo',ses.length?`<div class="bar" style="height:20px;margin-bottom:10px">${COLORES.map(c=>`<i class="c-${c}" style="width:${pc(cnt[c])}%;background:var(--c)"></i>`).join('')}<i style="width:${pc(faltas)}%;background:var(--mut)"></i></div><div class="row">${COLORES.map(c=>`<span class="chip"><i class="sh c-${c}" style="--p:${pct(p,c)}%;width:12px;height:12px;vertical-align:-1px"></i> ${pc(cnt[c])} %</span>`).join('')}<span class="chip">Faltas ${pc(faltas)} %</span></div>`:vacio)}
   ${sec('Evolución del grupo por día',ses.length?`<div class="cols">${dia.map(d=>`<div title="${d.f}: ${d.m===null?'—':fmt(d.m)}" style="height:${d.m===null?0:Math.max(4,d.m*10)}%;background:${d.m===null?'transparent':cc(d.m)}"></div>`).join('')}</div><div class="row muted" style="justify-content:space-between;font-size:12px;margin-top:4px"><span>${esc(dia[0].f)}</span><span>${esc(dia[dia.length-1].f)}</span></div>`:vacio)}
   ${sec('Asistencia',ses.length?`<div class="big" style="margin-bottom:6px">${fmt(100-pc(faltas))} %</div><div class="muted" style="margin-bottom:8px">de asistencia del grupo</div>${sinF.length?`<div style="margin-bottom:8px"><b>Sin ninguna falta (${sinF.length}):</b> ${sinF.slice(0,8).map(nm).join(' · ')}${sinF.length>8?' …':''}</div>`:''}${masF.length?`<div><b>Con más faltas:</b> ${masF.map(x=>nm(x)+' ('+x.f+')').join(' · ')}</div>`:''}`:vacio)}
-  ${sec('Faltas por día de la semana',ses.length&&faltas?['Lunes','Martes','Miércoles','Jueves','Viernes'].map((d,i)=>bar(d,dsem[i],Math.max(...dsem),'var(--bad)')).join(''):(ses.length?'<span class="muted">Ninguna falta registrada.</span>':vacio))}
+  ${sec('Faltas por día de la semana',ses.length&&faltas?['Lunes','Martes','Miércoles','Jueves','Viernes'].map((d,i)=>diasCl.has(i+1)?bar(d,dsem[i],Math.max(...dsem),'var(--bad)'):'').join(''):(ses.length?'<span class="muted">Ninguna falta registrada.</span>':vacio))}
   ${sec('Racha de oro (días seguidos en verde)',topR.length?topR.map((x,i)=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${['1.º','2.º','3.º'][i]} ${nm(x)}</span><b>${x.m} días</b></div>`).join(''):vacio)}
   ${sec('Récords de la clase',ses.length?(records||'<span class="muted">Aún no hay suficientes datos.</span>'):vacio)}
   ${sec('Motivos más frecuentes (naranja y rojo)',ses.length?(()=>{const idsS=new Set(ses.map(x=>x.id)),incAl=als.map(a=>({a,m:DB.marcas.filter(x=>x.alumno_id===a.id&&idsS.has(x.sesion_id)&&(x.color==='naranja'||x.color==='rojo'))})).filter(x=>x.m.length);if(!incAl.length)return '<span class="muted">No hay marcas en naranja ni en rojo.</span>';

@@ -80,6 +80,7 @@ export const A={
     if(confirm(`Todo completo. ¿Cerrar el ${fd(d.fecha)}?`)){await setCierreDia(s.id,GID(),true);view.cerrando=false;view.sel={fecha:d.fecha,clave:d.clave};toast('Día cerrado');const pk=pulidoPend(p,d.fecha).filter(k=>!((view.pulirNo||{})[d.fecha]||[]).includes(k));if(pk.length)view.pulir={fecha:d.fecha,keys:pk};render()}},
   vertodos:()=>{view.cerrando=false;render()},
   reabrir:async()=>{const p=P(),d=selActual(p,agenda(p));if(d&&d.ses){if(evCerrada(p,d.ses.evaluacion,GID()))return toast('La evaluación está cerrada: no se pueden cambiar sus días.');await setCierreDia(d.ses.id,GID(),false);render()}},
+  gvis:el=>{view.gvis=el.dataset.id||'';render()},
   gsel:el=>{view.gid=el.dataset.id;view.sel=null;render()},
   evfin:el=>{view.evFin=+el.dataset.v;render()},
   rolcolor:async el=>{const p=P(),sel=selActual(p,agenda(p)),s=sel&&sel.ses;if(!s)return;if(cerrDia(s,GID()))return toast('Día cerrado: pulsa Reabrir para cambiar.');

@@ -1,6 +1,6 @@
 import { DB } from './calculo.js';
 import { P, YO, esc, view, alumnosDe, alumnosVis, hoy } from './datos.js';
-import { render, head, subtabs, TI, esBach } from './marco.js';
+import { render, head, subtabs, TI, esBach, grupoVisSel } from './marco.js';
 import { fd } from './hoy.js';
 import { gruposT } from './diario.js';
 import { escenasDe, numerosDe, personajesDe, nomEsc, etq, corto, comoDe, comoTxt, microsOn, microsCfg, extrasDe, nExtras, pctTxt, tipoPj, TIPO_PJ, simple } from './escaleta.js';
@@ -11,11 +11,12 @@ import { cambiosRapidos } from './ensayo.js';
 import { plan, planTxt, EST, chipEns, ctlEns, pasesDe, objetivo, tallerCuenta } from './planifica.js';
 import { vStatsClase } from './fichas.js';
 import { vDinero } from './produccion.js';
+import { panelMusical } from './panel.js';
 /* =====================================================================
    Pantalla «Estadísticas»: Musical · Evaluación · Dinero (el dinero solo lo ve el titular).
    ===================================================================== */
 export const subsEst=p=>[['musical','Musical'],['eval','Evaluación']].concat(!YO&&esBach(p)?[['dinero','Dinero']]:[]);
-export const statsLink=v=>`<div class="stlink noprint"><button type="button" class="btn sm" data-act="irstats" data-v="${v}">${TI.stats}<span>Ver estadísticas</span></button></div>`;
+export const statsLink=(v,ancla,txt)=>`<div class="stlink noprint"><button type="button" class="btn sm" data-act="irstats" data-v="${v}"${ancla?` data-a="${ancla}"`:''}>${TI.stats}<span>${txt||'Ver estadísticas'}</span></button></div>`;
 const pl=(n,s,p2)=>n+' '+(n===1?s:(p2||s+'s'));
 const kpi=(n,l,k)=>`<div class="card kpi" style="--sk:${k||'var(--k)'}"><div class="big">${n}</div><div class="kl">${l}</div></div>`;
 const SK={'Lo trabajado y lo que falta':'var(--s-dia)','Pases y ensayo general':'var(--tec)','Quién habla más':'var(--s-mus)','Cómo suena la música':'var(--vocal)','Escenografía y atrezo':'var(--taller)','Micros':'var(--s-al)','Extras':'var(--escena)'};
@@ -76,12 +77,12 @@ function musical(p){
   const prod=obj.length?sec('Escenografía y atrezo',bar('Objetos conseguidos',tengo,obj.length,'var(--taller)',' de '+obj.length)+`<div class="muted" style="font-size:12px">${pl(obj.filter(o=>o.tipo==='atrezo').length,'objeto')} de atrezo y ${pl(obj.filter(o=>o.tipo!=='atrezo').length,'elemento')} de escenografía.</div>`):'';
   let mic='';if(microsOn(p)&&!simple(p)){try{const R=microsReales(p),cfg=microsCfg(p);mic=sec('Micros',`<div>Como mucho ${R.max} diademas a la vez, de ${cfg.dia} disponibles · ${pl(R.relevos.length,'relevo')} de micro</div>`)}catch{}}
   const extras=ex?sec('Extras',`${pl(ex,'extra')} en total en ${pl(ss.filter(e=>nExtras(e)).length,'escena')} · ${pl(exAl,'alumno')} con nombre.`):'';
-  return kp+pulidoCard(p)+pasesCard(p,pasesDe(p))+tareasCard(p)+reparto+musica+prod+mic+extras;
+  return panelMusical(p,{estado:kp+musica+prod+mic+extras,como:pulidoCard(p)+pasesCard(p,pasesDe(p))+tareasCard(p),quien:reparto});
 }
 export const vEstadCuerpo=p=>musical(p);
 export function vEstad(p){
   const subs=subsEst(p),sub=subs.some(([k])=>k===view.sub)?view.sub:'musical';
-  const cuerpo=sub==='eval'?vStatsClase(p):sub==='dinero'?vDinero(p):musical(p);
+  const cuerpo=sub==='eval'?grupoVisSel(p)+vStatsClase(p):sub==='dinero'?vDinero(p):musical(p);
   return head(p,'',subtabs(subs,sub,'sub'))+cuerpo;
 }
-export const A_EST={irstats:el=>{view.tab='stats';view.sub=el.dataset.v||'musical';render();window.scrollTo(0,0)}};
+export const A_EST={irstats:el=>{view.tab='stats';view.sub=el.dataset.v||'musical';render();const a=el.dataset.a&&document.getElementById(el.dataset.a);if(a)a.scrollIntoView({block:'start'});else window.scrollTo(0,0)}};

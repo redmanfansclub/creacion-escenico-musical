@@ -104,18 +104,24 @@ body:not(.light) .mg-c.sel{background:var(--goldbg)}
 .rolcols .rl-n{color:var(--mut);font-size:12.5px;flex:none}
 .rl-l.dos{column-width:210px;column-gap:14px}.rl-l.dos>div{break-inside:avoid}
 .rl-otro{margin:8px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.rl-otro:first-of-type{margin-top:0}
-/* ---------- alumnos: compacto en el móvil, tabla en pantalla ancha ---------- */
-.cards .al.fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
-.al.fila .al-a{order:1;flex:1 1 55%;min-width:0}.al.fila .al-n{order:2;margin-left:auto;display:flex;align-items:center;gap:10px}
-.al.fila .al-b{order:3;flex:0 1 auto;max-width:100%;min-width:0}
-.al.fila .al-r{order:4;flex:0 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:5px}
+/* ---------- alumnos: móvil = fila 1 (nombre · personaje · nota · lápiz) y fila 2 (roles); ancho = tabla ---------- */
+.cards .al.fila{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.al.fila .al-a{flex:1 1 0;min-width:0}
+.al.fila .al-b{flex:0 1 auto;max-width:38%;min-width:0}
+.al.fila .al-n{flex:none;display:flex;align-items:center;gap:8px}
+.al.fila .al-r{flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;gap:5px}
 .al-n .dr{display:none;text-align:center;font-size:12px;color:var(--mut);line-height:1.1}.al-n .dr b{display:block;font-size:15px;color:var(--ink)}
 @media (min-width:900px){
   .cards .al.fila{display:grid;grid-template-columns:minmax(200px,1.1fr) minmax(0,1.5fr) minmax(0,2.2fr) auto;gap:10px 16px;padding:10px 16px!important}
-  .al.fila .al-a,.al.fila .al-n,.al.fila .al-b,.al.fila .al-r{order:0;margin-left:0;max-width:none}
-  .al.fila .al-r{flex-wrap:wrap;overflow:visible}
+  .al.fila .al-a{grid-column:1}.al.fila .al-b{grid-column:2;max-width:none}.al.fila .al-r{grid-column:3;flex:none}.al.fila .al-n{grid-column:4}
   .al-n .dr{display:block;min-width:48px}.al-n .nota{font-size:20px!important;min-width:44px;text-align:right}
 }
+/* «Evaluación y ayuda»: plegable en el móvil, siempre abierto en pantalla ancha */
+.al-op>summary{cursor:pointer;color:var(--mut);font-size:13px;padding:4px 2px;margin-bottom:6px}
+@media (min-width:701px){.al-op>summary{display:none}}
+/* roles: flechas en el móvil, asa para arrastrar en pantalla más ancha */
+.rl-mv{display:none;flex:none;gap:4px}.rl-mv .ib{width:40px;height:40px;min-height:0;font-size:16px}
+@media (max-width:700px){.rl-mv{display:flex}.rl-grip{display:none}}
 .al.fila .al-main{display:inline-block;font-size:14px;font-weight:700;padding:3px 12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:999px;background:var(--chip);color:var(--ink);font-style:italic}
 .cards .al.fila>.al-n{overflow:visible!important}
 .cards .al.fila .al-b:empty{display:none}
@@ -148,3 +154,51 @@ body.light .bigtick{color:#fff}
 .rl-grip:active{cursor:grabbing}
 .rolcols>.card.arrastrando{opacity:.92;transform:scale(1.015);box-shadow:0 10px 30px rgba(0,0,0,.35);outline:2px solid var(--gold);position:relative;z-index:5}
 body.arrastrando-ya{user-select:none;-webkit-user-select:none;cursor:grabbing}
+
+/* ---------- 7.18 · móvil (iPhone): más espacio útil ---------- */
+@media (max-width:700px){
+  /* el cambio de musical sobra: se cambia desde Inicio */
+  .musbar{display:none}
+  /* Día a día: botones de evaluación y «Trabajado hoy» más finos */
+  .seg.ev3 button{min-height:34px!important;font-size:12.5px!important}.seg.ev3 button.cur{min-height:38px!important}
+  .card.trab{padding:8px 10px;margin:6px 0}
+  .trab-g.dos{display:block;margin-top:4px}
+  .trab-l .tw-l{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}.trab-l .tw-l>*{flex:none}
+  .trab-n{margin-top:6px}.trab-n small{display:none}.trab-n textarea{min-height:34px;height:34px;padding:6px 10px}
+  /* mapa de escenas y bailes: la escena manda, el baile cuelga de ella */
+  .mg-c:not(.b):not(.r) .mg-n{font-size:17px;min-width:28px}
+  .mg-c:not(.b):not(.r){font-size:14.5px;font-weight:600}
+  .mg-b{margin-left:14px;padding-left:10px!important;border-left:2px solid var(--line);gap:3px}
+  .mg-c.b{min-height:28px;padding:4px 8px;font-size:12.5px}.mg-c.b .mg-n{font-size:11px;min-width:18px}
+  /* canciones: número de la escena de la canción más visible */
+  .esc-h .en small{font-size:12.5px;color:var(--gold);font-weight:700}
+  /* Evaluar: filas más bajas */
+  .evtab td,.evtab th{padding:6px 8px}.evtab .nota{font-size:15px}.evtab .chip{font-size:10.5px;padding:1px 6px}
+}
+
+/* ---------- 7.18 · panel de estadísticas del musical ---------- */
+.pn{margin:0 0 34px}.pn-h{display:flex;gap:14px;align-items:center;margin:8px 0 14px}.pn-h h2{margin:0;font:700 22px Cinzel,Georgia,serif;color:var(--gold);letter-spacing:.04em}.pn-h p{margin:2px 0 0;font-size:13px}
+.pn-n{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);display:grid;place-items:center;font:700 18px Cinzel,Georgia,serif}
+.pn-top{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.pn-big{flex:0 0 auto}.pn-big b{display:block;font:700 54px/1 Cinzel,Georgia,serif;color:var(--gold)}.pn-big span{font-size:13px;color:var(--mut)}
+.pn-ans{display:flex;gap:14px;flex-wrap:wrap;flex:1}
+.an{position:relative;width:92px;text-align:center}.an svg{width:92px;height:92px;display:block}
+.an circle{fill:none;stroke-width:8;stroke-linecap:round}.an-f{stroke:color-mix(in srgb,var(--mut) 28%,transparent)}.an-m{stroke:var(--amb)}.an-p{stroke:var(--cub)}
+.an.ok .an-p{stroke:var(--cub)}
+.an b{position:absolute;left:0;right:0;top:30px;font:700 20px Cinzel,Georgia,serif;color:var(--ink)}.an b small{font-size:12px;color:var(--mut);font-weight:400}.an span{display:block;margin-top:2px;font-size:12px;color:var(--mut)}
+.pn-fr{font-size:15px;line-height:1.5}
+.pn-c{margin:0 0 14px}
+.pn-sum{display:flex;gap:6px 22px;flex-wrap:wrap;margin:10px 0;font-size:13px;color:var(--mut)}.pn-sum b{color:var(--ink);font-size:17px}.pn-sum.big b{font:700 28px Cinzel,Georgia,serif;color:var(--gold)}
+.pn-ev{display:flex;gap:10px;margin-top:10px}.pn-ev div{flex:1;border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}.pn-ev small{display:block;color:var(--mut);font-size:11.5px}.pn-ev b{font-size:19px}
+.pn-2{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}@media(max-width:700px){.pn-2{grid-template-columns:1fr}}
+.mm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 34px;gap:8px;align-items:center;margin:6px 0;font-size:13.5px}
+.mm-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mm-b{display:flex;height:9px;border-radius:5px;background:color-mix(in srgb,var(--mut) 18%,transparent);overflow:hidden}.mm-b i{display:block;height:100%}.mm b{text-align:right}
+/* mapa de calor */
+.heat{max-width:420px}.hrow{display:grid;grid-template-columns:44px repeat(var(--nc,5),1fr) 30px;gap:4px;align-items:center;margin:3px 0}
+.hrow.hh i{font:700 11px Inter,sans-serif;color:var(--mut);text-align:center}.hl{font-size:11px;color:var(--mut)}.ht{font-size:11px;color:var(--mut);text-align:right}
+.hc{display:block;height:24px;border-radius:6px;background:color-mix(in srgb,var(--gold) var(--h,0%),transparent);border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line))}
+.hc.v0{background:transparent;border:1px dashed var(--line)}.hc.x{border:0;background:transparent}
+/* histograma de notas */
+.hist{display:flex;gap:8px;align-items:flex-end;height:130px;margin:14px 0 4px}.hb{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.hb i{display:block;width:100%;border-radius:6px 6px 0 0;min-height:2px;opacity:.85}.hb b{font-size:12px}.hb span{font-size:11.5px;color:var(--mut)}
+.cards .al.fila .al-r{flex-wrap:wrap!important;overflow:visible!important}

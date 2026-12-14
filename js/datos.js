@@ -41,6 +41,8 @@ export const grupoDe=a=>DB.grupos.find(g=>g.id===a.grupo_id);
 export const esMio=g=>!!g&&(YO?(YO.tipo==='musica'&&g.profesor_id===YO.id):(!profDe(g)||!!profDe(g).es_jefe));
 export const misGrupos=p=>YO&&YO.tipo==='musica'?gruposDe(p).filter(g=>g.profesor_id===YO.id):gruposDe(p);
 export const alumnosVis=p=>YO&&YO.tipo==='musica'?alumnosDe(p).filter(a=>misGrupos(p).some(g=>g.id===a.grupo_id)):alumnosDe(p);
+/** Alumnos que se ven en Alumnos y Estadísticas: todos los grupos que puedo ver, o solo el elegido con el selector */
+export const alumnosSel=p=>{const l=alumnosVis(p);return view.gvis&&misGrupos(p).some(g=>g.id===view.gvis)?l.filter(a=>a.grupo_id===view.gvis):l};
 export const puedeFicha=a=>!YO||YO.tipo==='apoyo'||misGrupos(P()).some(g=>g.id===a.grupo_id);
 export const GID=()=>{const p=P();if(!p)return null;const gs=misGrupos(p);if(view.gid&&gs.some(g=>g.id===view.gid))return view.gid;const mio=YO?null:gs.find(g=>{const q=profDe(g);return q&&q.es_jefe});return (mio||gs[0]||{}).id||null};
 export const cerrDia=(s,gid)=>DB.cierresDia.some(x=>x.sesion_id===s.id&&x.grupo_id===gid&&x.cerrada);
