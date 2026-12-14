@@ -1,6 +1,7 @@
 import { DB } from './calculo.js';
 import { P, YO, esc, toast, view } from './datos.js';
 import { render } from './marco.js';
+import { estMapa } from './estado.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { escenasDe, elencoDe, numerosDe, etq, nomEsc, corto, actorDe, extrasDe, exTxt, cantaTxt, CSS_ESC } from './escaleta.js';
 /* =====================================================================
@@ -55,12 +56,12 @@ export function convocaTxt(p,r){
 export function vEnsayo(p){
   const ss=escenasDe(p).filter(e=>e.tipo!=='descanso'),ns=numerosDe(p),sE=(view.ensE||[]).filter(id=>ss.some(e=>e.id===id)),sB=(view.ensB||[]).filter(id=>ns.some(n=>n.id===id));
   if(!ss.length)return '<div class="card muted">Primero hacen falta las escenas.</div>';
-  const chip=(act,id,l,on,t)=>`<button type="button" class="tw ${on?'on':''}" data-act="${act}" data-id="${id}" aria-pressed="${on}" title="${esc(t)}">${l}</button>`;
+  const EM=estMapa(p),chip=(act,id,l,on,t,k)=>`<button type="button" class="tw ${on?'on':''} ${EM.get(k)==='pulida'?'okc':''}" data-act="${act}" data-id="${id}" aria-pressed="${on}" title="${esc(t)}">${l}</button>`;
   const r=convoca(p,sE,sB),hay=sE.length||sB.length;
   const lista=(t,l)=>l.length?`<div class="sec-l"><span>${t}</span><small>${l.length}</small></div><div class="card"><div class="chips">${l.map(x=>`<span class="tw on">${x}</span>`).join('')}</div></div>`:'';
-  return `<div class="muted" style="margin-bottom:10px">Elige las escenas o los bailes que vas a ensayar y te digo a quién hay que avisar.</div>
-  <h4 style="margin:6px 0">Escenas</h4><div class="chips noprint">${ss.map(e=>chip('ensE',e.id,esc(etq(e)||'·'),sE.includes(e.id),nomEsc(e))).join('')}</div>
-  <h4 style="margin:10px 0 6px">Bailes y números</h4><div class="chips noprint">${ns.map(n=>chip('ensB',n.id,'♪ '+n.n,sB.includes(n.id),n.titulo)).join('')||'<span class="muted">Todavía no hay canciones.</span>'}</div>
+  return `<div class="muted" style="margin-bottom:10px">Elige las escenas o los bailes que vas a ensayar y te digo a quién hay que avisar. En verde, lo que ya está pulido.</div>
+  <h4 style="margin:6px 0">Escenas</h4><div class="chips noprint">${ss.map(e=>chip('ensE',e.id,esc(etq(e)||'·'),sE.includes(e.id),nomEsc(e),'e:'+e.id)).join('')}</div>
+  <h4 style="margin:10px 0 6px">Bailes y números</h4><div class="chips noprint">${ns.map(n=>chip('ensB',n.id,'♪ '+n.n,sB.includes(n.id),n.titulo,'b:'+n.id)).join('')||'<span class="muted">Todavía no hay canciones.</span>'}</div>
   <div class="row noprint" style="gap:8px;margin:12px 0"><button class="btn sm" data-act="ensnada">Quitar la selección</button>${hay?`<button class="btn gold" data-act="enscopia">Copiar el aviso</button><button class="btn" data-act="enspdf">Imprimir</button>`:''}</div>
   ${hay?`<div class="cab-lista"><div><b>${r.total}</b> <span class="muted">alumnos a convocar</span></div></div>
   ${r.sinActor.length?`<div class="chip r" style="margin-bottom:8px">Sin actor asignado: ${r.sinActor.map(esc).join(', ')}</div>`:''}

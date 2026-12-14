@@ -52,6 +52,7 @@ export function pulidoPend(p,fecha){
 /* La actuación hasta la que se planifica: la elegida, o la próxima «musical completo», o «Teatro Vico», o la más cercana */
 export function objetivo(p){
   const evs=DB.eventos.filter(e=>e.proyecto_id===p.id&&e.fecha),id=p.reglas&&p.reglas.plan_evento;
+  if(id==='*')return null;   // «todo el musical», sin actuación concreta
   let e=id?evs.find(x=>x.id===id):null;
   if(!e){const fut=evs.filter(x=>x.fecha>=hoy()).sort((a,b)=>a.fecha.localeCompare(b.fecha));e=fut.find(x=>x.tipo==='musical')||fut.find(x=>x.tipo==='vico')||fut[0]||null}
   return e;

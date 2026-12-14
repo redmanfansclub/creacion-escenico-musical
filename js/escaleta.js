@@ -7,6 +7,7 @@ import { cursoTxt, pdfDoc, pdfHdr } from './pdf.js';
 import { urlSegura } from './produccion.js';
 import { pesoPj, guionDe, colPeso, pesoMax } from './guion.js';
 import { chipDe, ctlEns } from './planifica.js';
+import { estMapa, escenaCompleta } from './estado.js';
 import { vEnsayo, bannerCambios } from './ensayo.js';
 import { vCanciones, vMicros } from './canciones.js';
 import { vEscenografia, objDe, circulo, listaNombres, panelSug } from './escenografia.js';
@@ -87,7 +88,7 @@ export const numerosDe=p=>{const pos=new Map(escenasDe(p).map((e,i)=>[e.id,i]));
 const microsRep=e=>{const m={};elencoDe(e,'actua').forEach(x=>{const v=String(microDe(x)).trim();if(v)m[v]=(m[v]||0)+1});return Object.keys(m).filter(k=>m[k]>1)};
 /* ---------- pestaña Escaleta ---------- */
 export function vEscaleta(p){
-  const ss=escenasDe(p),EQ=new Map(cambiosDe(p).map(c=>[c.e.id,c.eq]));
+  const ss=escenasDe(p),EQ=new Map(cambiosDe(p).map(c=>[c.e.id,c.eq])),EM=estMapa(p);
   const nuevo=`<details class="card noprint" ${ss.length?'':'open'}><summary>Añadir una escena</summary><form data-form="escnueva" style="margin-top:12px"><div class="fg"><label>Nombre<input name="nombre" required placeholder="Casa Wormwood"></label><label>Número<input name="num" placeholder="2a" maxlength="6"></label><label>Acto<select name="acto"><option value="1">Acto 1</option><option value="2" ${ss.length&&ss[ss.length-1].acto===2?'selected':''}>Acto 2</option></select></label><label>Tipo<select name="tipo">${tipoOpts('escena')}</select></label></div><div><button class="btn gold" type="submit">Añadir</button></div></form></details>
   <details class="card noprint"><summary>Pegar varias escenas de golpe</summary><form data-form="escvarias" style="margin-top:12px"><div class="muted" style="margin-bottom:8px">Una por línea. Si empieza por un número («2a Casa Wormwood»), se usa como número de escena.</div><label>Escenas<textarea name="lista" rows="6" placeholder="1 Mágico&#10;2a Casa Wormwood&#10;2b Normas"></textarea></label><div class="fg" style="margin-top:8px"><label>Acto<select name="acto"><option value="1">Acto 1</option><option value="2">Acto 2</option></select></label></div><div style="margin-top:10px"><button class="btn gold" type="submit">Crear escenas</button></div></form></details>`;
   const sub=['can','mic','obj','ens'].includes(view.escSub)?view.escSub:'esc',nc=numerosDe(p).length;
@@ -102,12 +103,12 @@ export function vEscaleta(p){
   const pos=new Map(ss.map((e,i)=>[e.id,i]));
   const cont=ss.filter(e=>e.cuenta!==false).length;
   return sw+acc+`<div class="cab-lista"><div><b>${cont}</b> <span class="muted">${cont===1?'escena':'escenas'}${ss.length>cont?' · '+(ss.length-cont)+' breve'+(ss.length-cont>1?'s':'')+' sin numerar':''}</span></div></div>`+bannerCambios(p)+
-    grupos.map((g,gi)=>(gi?`<div class="descanso">Descanso</div>`:'')+`<div class="sec-l"><span>Acto ${g.acto===1?'I':g.acto===2?'II':g.acto}</span><small>${g.l.length}</small></div><div class="lista esc-l">${g.l.map(e=>filaEsc(p,e,pos.get(e.id),ss.length,EQ)).join('')}</div>`).join('')+nuevo;
+    grupos.map((g,gi)=>(gi?`<div class="descanso">Descanso</div>`:'')+`<div class="sec-l"><span>Acto ${g.acto===1?'I':g.acto===2?'II':g.acto}</span><small>${g.l.length}</small></div><div class="lista esc-l">${g.l.map(e=>filaEsc(p,e,pos.get(e.id),ss.length,EQ,EM)).join('')}</div>`).join('')+nuevo;
 }
-function filaEsc(p,e,i,tot,EQ){
-  const open=view.escOpen===e.id,n=elencoDe(e,'actua').length,nm=DB.numeros.filter(x=>x.escena_id===e.id).length,sub=[e.especial||'',e.especial?'':(TIPO_T[e.tipo]||''),e.lugar].filter(Boolean).join(' · ');
+function filaEsc(p,e,i,tot,EQ,EM){
+  const open=view.escOpen===e.id,n=elencoDe(e,'actua').length,nums=DB.numeros.filter(x=>x.escena_id===e.id),nm=nums.length,ok=EM.get('e:'+e.id)==='pulida',todo=e.tipo!=='descanso'&&escenaCompleta(p,e,EM),sub=[e.especial||'',e.especial?'':(TIPO_T[e.tipo]||''),e.lugar].filter(Boolean).join(' · ');
   const eq=simple(p)?null:EQ.get(e.id);
-  return `<div class="esc ${open?'open':''}" id="esc-${e.id}"><button type="button" class="esc-h" data-act="escabre" data-id="${e.id}" data-esc-h="${e.id}" aria-expanded="${open}"><span class="nb">${esc(e.cuenta===false?'·':(e.num||'·'))}</span><span class="en"><b>${esc(e.nombre||'(sin nombre)')}</b><small>${esc(sub)||'&nbsp;'}</small></span>${chipDe(p,'escenas',e)}${n?`<span class="chip">${n} en escena</span>`:''}${nm?`<span class="chip">♪ ${nm}</span>`:''}${eq?`<span class="chip eq-${eq}" title="Equipo que coloca esta escena">Eq. ${eq}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${e.cancion_url?`<a class="esc-song" href="${esc(urlSegura(e.cancion_url))}" target="_blank" rel="noopener noreferrer" title="Abrir la canción" aria-label="Abrir la canción de ${esc(e.nombre||'la escena')}">♪ Canción</a>`:''}${open?cuerpo(p,e,i,tot,EQ):''}</div>`;
+  return `<div class="esc ${open?'open':''} ${ok?'ok':''}" id="esc-${e.id}"><button type="button" class="esc-h" data-act="escabre" data-id="${e.id}" data-esc-h="${e.id}" aria-expanded="${open}"><span class="nb">${esc(e.cuenta===false?'·':(e.num||'·'))}</span><span class="en"><b>${esc(e.nombre||'(sin nombre)')}</b><small>${esc(sub)||'&nbsp;'}</small></span>${todo?'<span class="tick" title="Pulida, con su baile pulido y su escenografía conseguida">✓</span>':''}${chipDe(p,'escenas',e)}${n?`<span class="chip">${n} en escena</span>`:''}${nm?`<span class="chip lnk" role="link" tabindex="0" data-act="numir" data-id="${nums[0].id}" title="Ir a la canción">♪ ${nm}</span>`:''}${eq?`<span class="chip eq-${eq}" title="Equipo que coloca esta escena">Eq. ${eq}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${e.cancion_url?`<a class="esc-song" href="${esc(urlSegura(e.cancion_url))}" target="_blank" rel="noopener noreferrer" title="Abrir la canción" aria-label="Abrir la canción de ${esc(e.nombre||'la escena')}">♪ Canción</a>`:''}${open?cuerpo(p,e,i,tot,EQ):''}</div>`;
 }
 const inp=(e,f,lab,ph='',lst='')=>`<label>${lab}<input value="${esc(e[f]||'')}" data-chg="escf" data-id="${e.id}" data-f="${f}"${ph?` placeholder="${esc(ph)}"`:''}${lst?` list="${lst}"`:''}></label>`;
 const txa=(e,f,lab,ph='',rows=2)=>`<label>${lab}<textarea rows="${rows}" data-chg="escf" data-id="${e.id}" data-f="${f}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(e[f]||'')}</textarea></label>`;

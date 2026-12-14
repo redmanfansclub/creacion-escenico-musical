@@ -3,6 +3,9 @@ import { P, TBL, YO, del, esc, fail, hoy, ins, sb, toast, uid, upd, view } from 
 import { render, subtabs } from './marco.js';
 import { escenasDe, numerosDe, etq, nomEsc } from './escaleta.js';
 import { DOWL, evDeSeguro, fd } from './hoy.js';
+import { estTaller, sesionesHechas } from './planifica.js';
+import { clsEst, estMapa } from './estado.js';
+import { mapaHtml, celE, celB } from './mapa.js';
 /* =====================================================================
    Diario de clase: qué escenas y bailes se han trabajado cada día.
    Sirve de recordatorio y de histórico; se puede rellenar de días pasados.
@@ -39,8 +42,7 @@ export const diaDe=(p,f)=>DB.diario.find(d=>d.proyecto_id===p.id&&d.fecha===f);
 const chipsDe=(p,d)=>{const m=new Map(trabajables(p).map(x=>[x.k,x]));return (d&&d.items||[]).map(k=>m.get(k)).filter(Boolean)};
 const fechaTxt=f=>DOWL[new Date(f+'T12:00:00').getDay()]+' '+fd(f);
 const pre=x=>x.t==='b'?'♪ ':x.t==='o'?'🔨 ':'';
-const tcl=x=>x.t==='t'?' tk'+x.gi:'';
-const chip=x=>`<span class="tw ${x.t}${tcl(x)}">${pre(x)}${esc(x.txt)}</span>`;
+const chip=x=>`<span class="qc ${x.t}">${pre(x)}${esc(x.txt)}</span>`;
 /* ---------- panel para marcar lo trabajado en una fecha ---------- */
 function bloqueTareas(p,f,L,on){
   const T=L.filter(x=>x.t==='t'),gs=[...new Set(T.map(x=>x.grupo))],ed=view.tareaEd,tEd=ed&&ed!=='new'?DB.tareas.find(t=>t.id===ed):null;
@@ -51,8 +53,11 @@ function bloqueTareas(p,f,L,on){
 function panel(p,f,sinNota,soloT){
   const L=trabajables(p),d=diaDe(p,f),on=new Set(d&&d.items||[]),E=L.filter(x=>x.t!=='t');
   const sin=!E.length?`<div class="muted">Todavía no hay escenas. Créalas en <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="esc">Musical → Escaleta</a> o, si ya pegaste el guion, con el botón «Crear las escenas en la escaleta» de <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="guion">Musical → Guion</a>.</div>`:'';
-  const actos=[...new Set(E.map(x=>x.acto))].sort((a,b)=>(a||99)-(b||99));
-  const esc_=soloT?'':sin+actos.map(a=>`<div class="tw-ac">${actos.length>1?`<small>${a===0?'Escenografía (taller)':'Acto '+(a===1?'I':a===2?'II':a)}</small>`:''}<div class="tw-l">${E.filter(x=>x.acto===a).map(x=>`<button type="button" class="tw ${x.t} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${pre(x)}${esc(x.txt)}</button>`).join('')}</div></div>`).join('');
+  const EM=estMapa(p),tg=(k,cls)=>`type="button" data-act="trabajotog" data-f="${f}" data-k="${k}" aria-pressed="${on.has(k)}"`,cl=k=>(on.has(k)?'sel ':'')+clsEst(EM.get(k));
+  const X=E.filter(x=>x.t==='o'||x.t==='p');
+  const mapa=mapaHtml(p,e=>celE(e,cl('e:'+e.id),tg('e:'+e.id),'button'),b=>celB(b,cl('b:'+b.id),tg('b:'+b.id),'button'));
+  const extra=X.length?`<div class="mg-extra"><h4>Escenografía de taller y pases</h4><div class="tw-l">${X.map(x=>`<button ${tg(x.k)} class="mg-c ${on.has(x.k)?'sel':''}">${pre(x)}${esc(x.txt)}</button>`).join('')}</div></div>`:'';
+  const esc_=soloT?'':sin+mapa+extra;
   return esc_+bloqueTareas(p,f,L,on)+`${YO||sinNota?'':`<label style="display:block;margin-top:10px">Nota del día<textarea rows="2" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></label>`}`;
 }
 /* ---------- tarjeta en «Día a día» ---------- */
@@ -70,7 +75,13 @@ export function vDiario(p){
   const sin=L.filter(x=>!cuenta.has(x.k));
   const ro=!!YO&&YO.tipo!=='musica';
   const add=ro?'':`<form data-form="diaadd" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px"><label style="flex:1;min-width:150px">Apuntar un día<input type="date" name="fecha" value="${hoy()}" required></label><button class="btn gold" type="submit">Abrir ese día</button></form>`;
-  const cob=L.length?`<div class="sec-l"><span>Lo que has trabajado</span><small>${L.length-sin.length} de ${L.length}</small></div><div class="card" style="margin-bottom:14px"><div class="tw-l">${L.map(x=>{const c=cuenta.get(x.k);return `<span class="tw ${x.t} ${c?'on':'no'}" title="${c?c.n+' vez/veces · última: '+fd(c.ult):'sin trabajar todavía'}">${pre(x)}${esc(x.txt)}${c?` <small>${c.n}×</small>`:''}</span>`}).join('')}</div>${sin.length?`<div class="muted" style="margin-top:8px">Sin trabajar todavía: ${sin.length}.</div>`:''}</div>`:'';
+  const EM=estMapa(p),H=sesionesHechas(p),cnt=k=>{const c=cuenta.get(k);return c?`<small>${c.n}×</small>`:''},tit=k=>{const c=cuenta.get(k);return c?c.n+' vez/veces · última: '+fd(c.ult):'sin trabajar todavía'};
+  const cobE=e=>celE(e,clsEst(EM.get('e:'+e.id)),`title="${tit('e:'+e.id)}"`,'span',cnt('e:'+e.id)),cobB=b=>celB(b,clsEst(EM.get('b:'+b.id)),`title="${tit('b:'+b.id)}"`,'span',cnt('b:'+b.id));
+  const otros=L.filter(x=>x.t==='o'||x.t==='p'),tareas=L.filter(x=>x.t==='t');
+  const cOtro=x=>{const o=x.t==='o'?DB.objetos.find(q=>q.id===x.k.slice(2)):null,st=x.t==='o'&&o?estTaller(o,H).est:EM.get(x.k);return `<span class="mg-c ${clsEst(st)}" title="${tit(x.k)}">${pre(x)}<span class="mg-txt">${esc(x.txt)}</span>${cnt(x.k)}</span>`};
+  const extraBox=otros.length||tareas.length?`<div class="mg-extra">${otros.length?`<h4>Escenografía de taller y pases</h4><div class="tw-l">${otros.map(cOtro).join('')}</div>`:''}${tareas.length?`<h4>Tareas de clase</h4><div class="tw-l">${tareas.map(x=>`<span class="mg-c" title="${tit(x.k)}"><span class="mg-txt">${esc(x.txt)}</span>${cnt(x.k)}</span>`).join('')}</div>`:''}</div>`:'';
+  const leyenda='<div class="mg-leyenda"><span><i></i>Sin trabajar</span><span><i class="med"></i>A medias</span><span><i class="ok"></i>Pulida</span></div>';
+  const cob=L.length?`<div class="sec-l"><span>Lo que has trabajado</span><small>${L.length-sin.length} de ${L.length}</small></div>${leyenda}${mapaHtml(p,cobE,cobB)}${extraBox}`:'';
   const fila=d=>{const ch=chipsDe(p,d),ab=view.trabajo===d.fecha;return `<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(d.fecha))}</b><span class="row" style="gap:6px">${ro?'':`<button type="button" class="btn" data-act="trabajoabre" data-f="${d.fecha}">${ab?'Listo':'Editar'}</button>`}${ab&&!ro?`<button type="button" class="btn bad" data-act="trabajodel" data-f="${d.fecha}">Borrar</button>`:''}</span></div>${ab&&!ro?`<div style="margin-top:10px">${panel(p,d.fecha)}</div>`:`${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Sin escenas marcadas.</div>'}${d.nota&&!ro?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}`}</div>`};
   const sinClase=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.sin_clase).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   const sc=sinClase.length?`<div class="sec-l"><span>Días sin clase</span><small>${sinClase.length}</small></div><div class="card">${sinClase.map(s=>`<div class="erow"><div class="enom"><b>${esc(fechaTxt(s.fecha))}</b><small>${esc(s.motivo||'Sin clase')}</small></div></div>`).join('')}</div>`:'';

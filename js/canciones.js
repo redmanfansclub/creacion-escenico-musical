@@ -4,6 +4,7 @@ import { render } from './marco.js';
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { urlSegura } from './produccion.js';
 import { chipDe, ctlEns } from './planifica.js';
+import { estMapa } from './estado.js';
 import { simple, tipoPj, escenasDe, elencoDe, personajesDe, microDe, actorDe, corto, nomLargo, etq, nomEsc, microsCfg, microsOn, numerosDe, CSS_ESC, micEtq, micChip, esMano, pistaHtml, enfasis, COMO, comoDe, comoTxt, cantaTxt, necesitaMic, optsAlumnos } from './escaleta.js';
 import { guionDe, parseGuion, pesoPj } from './guion.js';
 /* =====================================================================
@@ -22,9 +23,9 @@ export function vCanciones(p){
   const L=numerosDe(p),ss=escenasDe(p);
   const nuevo=ss.length?`<details class="card noprint"><summary>Añadir una canción o número</summary><form data-form="numnuevo" style="margin-top:12px"><div class="fg"><label>Título<input name="titulo" required placeholder="Piensa en mí"></label><label>Escena<select name="escena">${ss.map(e=>`<option value="${e.id}">${esc(nomEsc(e))}</option>`).join('')}</select></label><label>Tipo<select name="tipo">${sel(Object.entries(TIPO_N),'baile')}</select></label></div><div><button class="btn gold" type="submit">Añadir</button></div></form></details>`:'';
   if(!L.length)return `<div class="card"><b>Todavía no hay canciones.</b><p class="muted">Se crean solas al leer el guion (botón «Actualizar desde el guion» de la pestaña Guion) o las añades a mano abajo.</p></div>`+nuevo;
-  const nb=L.filter(x=>x.tipo==='baile').length;
+  const nb=L.filter(x=>x.tipo==='baile').length,EM=estMapa(p);
   const fila=x=>{const e=DB.escenas.find(q=>q.id===x.escena_id),open=view.numOpen===x.id,bl=(x.bailarines||[]).length;
-    return `<div class="esc ${open?'open':''}" id="num-${x.id}"><button type="button" class="esc-h" data-act="numabre" data-id="${x.id}" aria-expanded="${open}"><span class="nb">${x.n}</span><span class="en"><b>${esc(x.titulo||'(sin título)')}${x.version?` <small style="font-weight:400">· ${esc(x.version)}</small>`:''}</b><small>${esc(e?etq(e)||e.nombre:'')}${e&&etq(e)?' · '+esc(e.nombre):''}</small></span><span class="chip ${x.tipo==='baile'?'y':''}">${esc(TIPO_N[x.tipo]||'Baile')}</span>${chipDe(p,'numeros',x)}${comoDe(x)!=='playback'?`<span class="chip">${comoChip(x)}</span>`:''}${bl?`<span class="chip">${bl} ${x.tipo==='baile'?'bailan':'participan'}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${open?cuerpoNum(p,x):''}</div>`};
+    return `<div class="esc ${open?'open':''} ${EM.get('b:'+x.id)==='pulida'?'ok':''}" id="num-${x.id}"><button type="button" class="esc-h" data-act="numabre" data-id="${x.id}" aria-expanded="${open}"><span class="nb">${x.n}</span><span class="en"><b>${esc(x.titulo||'(sin título)')}${x.version?` <small style="font-weight:400">· ${esc(x.version)}</small>`:''}</b><small>${esc(e?etq(e)||e.nombre:'')}${e&&etq(e)?' · '+esc(e.nombre):''}</small></span><span class="chip ${x.tipo==='baile'?'y':''}">${esc(TIPO_N[x.tipo]||'Baile')}</span>${chipDe(p,'numeros',x)}${comoDe(x)!=='playback'?`<span class="chip">${comoChip(x)}</span>`:''}${bl?`<span class="chip">${bl} ${x.tipo==='baile'?'bailan':'participan'}</span>`:''}<i class="chev" aria-hidden="true">›</i></button>${open?cuerpoNum(p,x):''}</div>`};
   return `<div class="cab-lista"><div><b>${L.length}</b> <span class="muted">apariciones · ${nb} de baile, ${L.length-nb} de número vocal</span></div></div><div class="lista esc-l">${L.map(fila).join('')}</div>`+nuevo;
 }
 function cuerpoNum(p,x){

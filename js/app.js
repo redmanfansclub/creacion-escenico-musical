@@ -47,13 +47,15 @@ import * as m_ensayo from './ensayo.js';
 import { A_FUN, C_FUN } from './funcion.js';
 import * as m_funcion from './funcion.js';
 import { A_EST } from './estadisticas.js';
+import { A_REP } from './repertorio.js';
+import { A_ROLES } from './evaluar.js';
 import * as m_estadisticas from './estadisticas.js';
 import { A_LEC } from './lectura.js';
 import * as m_lectura from './lectura.js';
 import * as m_diario from './diario.js';
 
 // La escaleta añade sus propias acciones, cambios y formularios a los generales
-Object.assign(A,A_ESC,A_MUS,A_GUI,A_DIA,A_CAN,A_OBJ,A_LEC,A_PLAN,A_ENS,A_FUN,A_EST,A_NOT);Object.assign(C,C_ESC,C_MUS,C_GUI,C_DIA,C_CAN,C_OBJ,C_PLAN,C_FUN,C_NOT);Object.assign(F,F_ESC,F_MUS,F_GUI,F_DIA,F_CAN,F_OBJ);
+Object.assign(A,A_ESC,A_MUS,A_GUI,A_DIA,A_CAN,A_OBJ,A_LEC,A_PLAN,A_ENS,A_FUN,A_EST,A_REP,A_ROLES,A_NOT);Object.assign(C,C_ESC,C_MUS,C_GUI,C_DIA,C_CAN,C_OBJ,C_PLAN,C_FUN,C_NOT);Object.assign(F,F_ESC,F_MUS,F_GUI,F_DIA,F_CAN,F_OBJ);
 
 const MODULOS=[m_arranque, m_calculo, m_red, m_datos, m_sesion, m_marco, m_hoy, m_evaluar, m_pdf, m_fichas, m_produccion, m_config, m_acciones, m_cambios, m_formularios, m_utiles, m_escaleta, m_musical, m_guion, m_diario, m_canciones, m_escenografia, m_lectura, m_notas, m_planifica, m_ensayo, m_funcion, m_estadisticas, m_eventos];
 

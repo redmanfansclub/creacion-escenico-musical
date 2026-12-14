@@ -1,7 +1,10 @@
 import { elementos, repDe } from './planifica.js';
+import { estMapa, clsEst } from './estado.js';
+import { mapaHtml, celE, celB } from './mapa.js';
+import { repHtml } from './repertorio.js';
 import { DB, generoDe, rolClase, rolNom, fmtTopes, topesDe, esTeatro, apDe, apVal, asgEvs, calcEval, calcFinal, calcVico, evCerrada, marcaDe, notaDe, pendMotivo, reglas, valEf, valEvento } from './calculo.js';
-import { YO, GID, ES_JEFE, PUEDE_ROLES, esMio, alumnosDe, alumnosVis, cerrDia, esAdaptado, esc, fmt, grupoDe, gruposDe, hoy, misGrupos, modoAlumno, nAl, ordAl, pct, profDe, puedeFicha, rolesDe, view } from './datos.js';
-import { grupoSel, head, plegable, subsDe, subtabs } from './marco.js';
+import { P, upd, YO, GID, ES_JEFE, PUEDE_ROLES, esMio, alumnosDe, alumnosVis, cerrDia, esAdaptado, esc, fmt, grupoDe, gruposDe, hoy, misGrupos, modoAlumno, nAl, ordAl, pct, profDe, puedeFicha, rolesDe, view } from './datos.js';
+import { grupoSel, head, plegable, render, subsDe, subtabs } from './marco.js';
 import { DOW, IC, agenda, colorBtns, diasSinCerrar, evActual, evDeSeguro, evR, fd } from './hoy.js';
 import { detalleEv, incid } from './fichas.js';
 import { statsLink } from './estadisticas.js';
@@ -44,24 +47,26 @@ export const tareasDe=e=>Array.isArray(e.tareas)?e.tareas:[];
 export const pendTareas=e=>e.sin_tramites?0:tareasDe(e).filter(t=>!t.ok).length;
 /* Qué se hace en la actuación: el musical completo o una lista de escenas, bailes y pases */
 function repBloque(p,e){
-  const rep=repDe(e),els=elementos(p),g=(k,t)=>{const l=els.filter(x=>x.kind===k);return l.length?`<div class="sec-l"><span>${t}</span><button type="button" class="btn sm" data-act="evrepgrupo" data-id="${e.id}" data-kind="${k}">${l.every(x=>(rep||[]).includes(x.k))?'Quitar todos':'Marcar todos'}</button></div><div class="chips">${l.map(x=>`<button type="button" class="tw ${x.kind==='b'?'b':'e'} ${(rep||[]).includes(x.k)?'on':''}" data-act="evrep" data-id="${e.id}" data-k="${x.k}" aria-pressed="${(rep||[]).includes(x.k)}">${x.kind==='b'?'♪ ':''}${esc(x.nombre)}</button>`).join('')}</div>`:''};
+  const rep=repDe(e),r=rep||[],EM=estMapa(p),els=elementos(p),tg=k=>`type="button" data-act="evrep" data-id="${e.id}" data-k="${k}" aria-pressed="${r.includes(k)}"`,gr=(k,t)=>{const l=els.filter(x=>x.kind===k);return l.length?`<button type="button" class="btn sm" data-act="evrepgrupo" data-id="${e.id}" data-kind="${k}">${l.every(x=>r.includes(x.k))?'Quitar ':'Marcar '}${t}</button>`:''};
+  const mapa=mapaHtml(p,x=>celE(x,(r.includes('e:'+x.id)?'sel ':'')+clsEst(EM.get('e:'+x.id)),tg('e:'+x.id),'button'),b=>celB(b,(r.includes('b:'+b.id)?'sel ':'')+clsEst(EM.get('b:'+b.id)),tg('b:'+b.id),'button'));
+  const pases=els.filter(x=>x.kind==='p');
   return `<div class="tramev"><div class="row" style="justify-content:space-between;margin:14px 0 6px"><b>Qué se hace</b><span class="chip ${rep?'y':'g'}">${rep?rep.length+' cosa'+(rep.length===1?'':'s')+' elegida'+(rep.length===1?'':'s'):'musical completo'}</span></div>
     <label class="chk"><input type="checkbox" ${rep?'':'checked'} data-chg="evrepcompleto" data-id="${e.id}"> Musical completo (todas las escenas, bailes y pases)</label>
-    ${rep?`<div class="muted" style="font-size:13px;margin:6px 0">Marca lo que se hace en esta actuación. El plan de Estadísticas calcula si llegáis solo con esto.</div>${g('e','Escenas')}${g('b','Bailes y números')}${g('p','Pases y ensayo general')}`:''}</div>`;
+    ${rep?`<div class="muted" style="font-size:13px;margin:6px 0">Marca lo que se hace en esta actuación. En verde, lo que ya está pulido. El plan de la portada calcula si llegáis solo con esto.</div><div class="row noprint" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${gr('e','todas las escenas')}${gr('b','todos los bailes')}${gr('p','pases')}</div>${mapa}${pases.length?`<div class="tw-l" style="margin-top:6px">${pases.map(x=>`<button ${tg(x.k)} class="mg-c ${r.includes(x.k)?'sel':''}">${esc(x.nombre)}</button>`).join('')}</div>`:''}`:''}</div>`;
 }
 export function vEventos(p){
   const evs=DB.eventos.filter(e=>e.proyecto_id===p.id).sort((a,b)=>(a.evaluacion||0)-(b.evaluacion||0)||(a.fecha?0:1)-(b.fecha?0:1)||(a.fecha||'').localeCompare(b.fecha||'')),als=alumnosVis(p),r=reglas(p);
   const TIPOS=TIPOS_EV;
-  const tarj=e=>{const ts=tareasDe(e),pend=pendTareas(e);
-    return `<div class="card actu"><div class="fg"><label>Actuación<input value="${esc(e.nombre)}" data-chg="evf" data-f="nombre" data-id="${e.id}" placeholder="Concierto solidario en Aspajunide"></label><label>Tipo<select data-chg="evf" data-f="tipo" data-id="${e.id}">${Object.entries(TIPOS).map(([k,l])=>`<option value="${k}" ${e.tipo===k?'selected':''}>${l}</option>`).join('')}${TIPOS[e.tipo]?'':`<option value="${esc(e.tipo)}" selected>${esc(e.tipo)}</option>`}</select></label><label>Evaluación<select data-chg="evf" data-f="evaluacion" data-id="${e.id}">${[1,2,3].map(n=>`<option value="${n}" ${+e.evaluacion===n?'selected':''}>${n}ª</option>`).join('')}</select></label><label>Fecha (puede quedar vacía)<input type="date" value="${e.fecha||''}" data-chg="evf" data-f="fecha" data-id="${e.id}"></label><label>Lugar<input value="${esc(e.sede||'')}" data-chg="evf" data-f="sede" data-id="${e.id}" placeholder="Salón de actos, auditorio…"></label><label>Peso<input type="number" step="0.5" min="0.5" value="${e.peso??1}" data-chg="evf" data-f="peso" data-id="${e.id}" title="1 = normal"></label></div>
+  const tarj=e=>{const ts=tareasDe(e),pend=pendTareas(e),open=view.evOpen===e.id,sub=[e.fecha?fd(e.fecha):'sin fecha',e.sede?esc(e.sede):'',TIPOS[e.tipo]||esc(e.tipo)].filter(Boolean).join(' · ');
+    return `<div class="actc ${open?'open':''}"><button type="button" class="actc-h" data-act="evabre" data-id="${e.id}" aria-expanded="${open}"><span class="t"><b>${esc(e.nombre)}</b><small>${sub}</small></span>${pend?`<span class="chip y">${pend} trámite${pend>1?'s':''}</span>`:''}<i class="chev" aria-hidden="true" style="font-style:normal;font-size:22px;color:var(--mut);transform:rotate(${open?90:0}deg)">›</i></button><div class="actc-b">${repHtml(p,e)}<div class="row noprint" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" data-act="listapdf" data-ev="${e.id}">Listado de alumnos (PDF)</button><button type="button" class="btn sm" data-act="listacopia">Copiar listado</button></div>${open?`<div style="margin-top:14px;padding-top:6px;border-top:1px solid var(--line)"><div class="fg"><label>Actuación<input value="${esc(e.nombre)}" data-chg="evf" data-f="nombre" data-id="${e.id}" placeholder="Concierto solidario en Aspajunide"></label><label>Tipo<select data-chg="evf" data-f="tipo" data-id="${e.id}">${Object.entries(TIPOS).map(([k,l])=>`<option value="${k}" ${e.tipo===k?'selected':''}>${l}</option>`).join('')}${TIPOS[e.tipo]?'':`<option value="${esc(e.tipo)}" selected>${esc(e.tipo)}</option>`}</select></label><label>Evaluación<select data-chg="evf" data-f="evaluacion" data-id="${e.id}">${[1,2,3].map(n=>`<option value="${n}" ${+e.evaluacion===n?'selected':''}>${n}ª</option>`).join('')}</select></label><label>Fecha (puede quedar vacía)<input type="date" value="${e.fecha||''}" data-chg="evf" data-f="fecha" data-id="${e.id}"></label><label>Lugar<input value="${esc(e.sede||'')}" data-chg="evf" data-f="sede" data-id="${e.id}" placeholder="Salón de actos, auditorio…"></label><label>Peso<input type="number" step="0.5" min="0.5" value="${e.peso??1}" data-chg="evf" data-f="peso" data-id="${e.id}" title="1 = normal"></label></div>
     ${e.fecha?'':'<div class="row" style="margin:10px 0 0"><span class="chip y">sin fecha todavía</span></div>'}
     <div class="tramev"><div class="row" style="justify-content:space-between;margin:14px 0 6px"><b>Permisos y trámites</b>${e.sin_tramites?'<span class="chip g">no hace falta ninguno</span>':pend?`<span class="chip y">${pend} pendiente${pend>1?'s':''}</span>`:ts.length?'<span class="chip g">todo hecho</span>':''}</div>
       <label class="chk"><input type="checkbox" ${e.sin_tramites?'checked':''} data-chg="evsin" data-id="${e.id}"> No hace falta ningún trámite (no me avises)</label>
       ${e.sin_tramites?'':`${ts.map(t=>`<div class="lrow tram ${t.ok?'hecha':''}"><input type="checkbox" class="redonda" ${t.ok?'checked':''} data-chg="evtok" data-id="${e.id}" data-t="${t.id}" aria-label="Hecho"><input class="ttxt" value="${esc(t.t)}" data-chg="evttxt" data-id="${e.id}" data-t="${t.id}" aria-label="Trámite"><button type="button" class="ib" data-act="evtdel" data-id="${e.id}" data-t="${t.id}" aria-label="Quitar" title="Quitar">×</button></div>`).join('')}<form data-form="evtarea" class="erow noprint"><input type="hidden" name="id" value="${e.id}"><input class="itx" name="t" required placeholder="Pedir el auditorio, autorizaciones…" aria-label="Nuevo trámite"><button class="btn sm" type="submit">Añadir</button></form>`}</div>
     ${repBloque(p,e)}
-    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm red" data-act="delev" data-id="${e.id}">Borrar actuación</button></div></div>`};
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm red" data-act="delev" data-id="${e.id}">Borrar actuación</button></div></div>`:''}</div></div>`};
   const sec=n=>{const l=evs.filter(e=>+e.evaluacion===n);return `<div class="sec-l"><span>${n}ª evaluación</span><small>${l.length?l.length+(l.length>1?' actuaciones':' actuación'):'sin actuaciones'}</small></div>${l.map(tarj).join('')||`<div class="lista vacia">Todavía no has apuntado ninguna.</div>`}`};
-  return `<div class="muted" style="margin-bottom:12px">Aquí defines cada actuación (nombre, fecha, lugar y trámites). La nota se pone en <b>Evaluación → Resumen</b>: es una nota de grupo, la misma para todos. Si hay varias en una evaluación, se hace la media. Mientras no haya actuación definida, esa columna sale como «por determinar» y no se puede puntuar.</div>
+  return `<div class="muted" style="margin-bottom:12px">Cada actuación aparece plegada con lo básico y lo que se interpreta; pulsa su nombre para cambiar fecha, lugar, trámites o qué se hace. La nota se pone en <b>Evaluación → Resumen</b>: es una nota de grupo, la misma para todos. Si hay varias en una evaluación, se hace la media. Mientras no haya actuación definida, esa columna sale como «por determinar» y no se puede puntuar.</div>
   ${[1,2,3].map(sec).join('')}
   <details class="card noprint" ${evs.length?'':'open'}><summary style="cursor:pointer;font-weight:600;color:var(--gold)">Añadir una actuación</summary><form data-form="evento" style="margin-top:12px"><div class="fg"><label>Nombre<input name="nombre" required placeholder="Concierto solidario en Aspajunide"></label><label>Tipo<select name="tipo">${Object.entries(TIPOS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Evaluación<select name="evaluacion"><option>1</option><option>2</option><option>3</option></select></label><label>Fecha (opcional)<input type="date" name="fecha"></label><label>Lugar (opcional)<input name="sede"></label><label>Peso (1 = normal)<input type="number" step="0.5" min="0.5" name="peso" value="1"></label></div><div><button class="btn gold">Añadir</button></div></form></details>`;
 }
@@ -164,16 +169,47 @@ function quienEs(p,a,rs){
   return [/extra/i.test(rs[0].n)?(ex.length?ex.join(', '):'Extra'):rs[0].n];
 }
 export function vAlumnos(p){
-  const als=alumnosVis(p),er=evR(p);
-  return segRoles(er)+`<div class="muted" style="margin-bottom:12px">Roles de la ${er}ª evaluación, de mayor a menor valor. Pulsa un alumno para abrir su ficha${PUEDE_ROLES()?' o el lápiz para cambiar sus roles':''}.</div><div class="cards">`+(als.map(a=>{const f=calcFinal(p,a),rs=rolesDeAl(a,er);
-    return `<div class="al al-click" data-act="ficha" data-id="${a.id}" role="button" tabindex="0"><div class="t"><b style="font-size:16px">${nAl(a)}${esAdaptado(a)?' <span class="chip y">Nota adaptada</span>':''}</b>${(q=>q.length?`<span class="al-main" title="Su papel en el musical">${q.map(x=>'“'+esc(x)+'”').join(', ')}</span>`:'<span></span>')(quienEs(p,a,rs))}<span class="row" style="gap:10px;flex-wrap:nowrap"><span class="nota" style="color:${f.final===null?'var(--mut)':f.final>=8?'var(--ok)':f.final>=5?'var(--mid)':'var(--bad)'}">${fmt(f.final)}</span>${PUEDE_ROLES()?`<button class="ib" data-act="rolespanel" data-id="${a.id}" aria-label="Cambiar roles" title="Cambiar roles">${IC.edit}</button>`:''}</span></div><div>${rs.length?rs.map(x=>`<a href="#" class="rol lnk ${x.cl||''}" data-act="verrol" data-id="${x.id}">${esc(x.n)} <small>${x.tp}</small></a>`).join(''):`<span class="chip r" ${PUEDE_ROLES()?`data-act="rolespanel" data-id="${a.id}" style="cursor:pointer"`:''}>Sin rol en la ${er}ª${PUEDE_ROLES()?' · añadir':''}</span>`}</div></div>`}).join('')||'<div class="card muted">Añade alumnos en Configuración.</div>')+'</div>';
+  const als=alumnosVis(p),er=evR(p),sc=v=>v===null||v===undefined?'—':fmt(v);
+  return segRoles(er)+`<div class="muted" style="margin-bottom:12px">Roles de la ${er}ª evaluación, de mayor a menor valor. Pulsa un alumno para abrir su ficha${PUEDE_ROLES()?' o el lápiz para cambiar sus roles':''}. A la derecha, la nota del día a día, la de sus roles y la nota total.</div><div class="cards">`+(als.map(a=>{const f=calcFinal(p,a),ce=calcEval(p,a,er),rs=rolesDeAl(a,er),q=quienEs(p,a,rs);
+    return `<div class="al fila al-click" data-act="ficha" data-id="${a.id}" role="button" tabindex="0"><div class="al-a"><b style="font-size:16px">${nAl(a)}${esAdaptado(a)?' <span class="chip y">Nota adaptada</span>':''}</b></div><div class="al-b">${q.length?`<span class="al-main" title="Su papel en el musical">${q.map(x=>'“'+esc(x)+'”').join(', ')}</span>`:''}</div><div class="al-r">${rs.length?rs.map(x=>`<a href="#" class="rol lnk ${x.cl||''}" data-act="verrol" data-id="${x.id}">${esc(x.n)} <small>${x.tp}</small></a>`).join(''):`<span class="chip r" ${PUEDE_ROLES()?`data-act="rolespanel" data-id="${a.id}" style="cursor:pointer"`:''}>Sin rol en la ${er}ª${PUEDE_ROLES()?' · añadir':''}</span>`}</div><div class="al-n"><span class="dr"><small>Día</small><b>${sc(ce.diaScore)}</b></span><span class="dr"><small>Rol</small><b>${sc(ce.rolScore)}</b></span><span class="nota" style="color:${f.final===null?'var(--mut)':f.final>=8?'var(--ok)':f.final>=5?'var(--mid)':'var(--bad)'}">${fmt(f.final)}</span>${PUEDE_ROLES()?`<button class="ib" data-act="rolespanel" data-id="${a.id}" aria-label="Cambiar roles" title="Cambiar roles">${IC.edit}</button>`:''}</div></div>`}).join('')||'<div class="card muted">Añade alumnos en Configuración.</div>')+'</div>';
+}
+/* Tarjetas de roles: actores y actrices (principales y secundarios) aparte, los roles con 3 o más personas con tarjeta propia
+   y los de 1 o 2 personas juntos en «Otros roles». El orden es automático o el que elige el profesor (↑ ↓). */
+const MIN_PROPIO=3;
+function gruposRoles(p,er){
+  const nvm=new Map(DB.asignaciones.map(x=>[x.rol_id+'|'+x.alumno_id,x]));
+  const gente=r=>DB.asignaciones.filter(x=>x.rol_id===r.id&&asgEvs(x).includes(er)).map(x=>({a:DB.alumnos.find(q=>q.id===x.alumno_id),x})).filter(o=>o.a).sort((u,v)=>ordAl(u.a,v.a));
+  const G=[],otros=[];
+  rolesDe(p).forEach(r=>{
+    const l=gente(r);if(!l.length)return;
+    if(/^actor/i.test(r.nombre)){
+      [['principal','Actores y actrices · principales'],['secundario','Actores y actrices · secundarios'],['','Actores y actrices · sin nivel']].forEach(([n,t],i)=>{
+        const m=l.filter(o=>(o.x.nivel||'')===n);if(m.length)G.push({k:'act'+i,t,r,l:m,fijo:i+1});
+      });
+    }else if(l.length>=MIN_PROPIO)G.push({k:r.id,t:r.nombre,r,l,fijo:0});
+    else otros.push({r,l});
+  });
+  if(otros.length)G.push({k:'otros',t:'Otros roles',otros,l:otros.flatMap(o=>o.l),fijo:0});
+  const auto=[...G].sort((x,y)=>(x.fijo?x.fijo-9:0)-(y.fijo?y.fijo-9:0)||(x.k==='otros')-(y.k==='otros')||y.l.length-x.l.length);
+  const ord=(p.reglas&&p.reglas.orden_roles)||null;
+  if(!ord)return auto;
+  const pos=k=>{const i=ord.indexOf(k);return i<0?1e6+auto.findIndex(g=>g.k===k):i};
+  return [...auto].sort((x,y)=>pos(x.k)-pos(y.k));
 }
 export function vRolesLista(p){
-  const er=evR(p);
-  const bloques=rolesDe(p).map(r=>{const als=DB.asignaciones.filter(x=>x.rol_id===r.id&&asgEvs(x).includes(er)).map(x=>DB.alumnos.find(a=>a.id===x.alumno_id)).filter(Boolean).sort(ordAl),pjm={},nvm={};DB.asignaciones.filter(x=>x.rol_id===r.id).forEach(x=>{pjm[x.alumno_id]=x.personaje||'';nvm[x.alumno_id]=x});
-    return als.length?`<div class="card ${view.rolSel===r.id?'resalta':''}" id="rol-${r.id}"><h3 style="font-size:18px"><span class="rol ${rolClase(r)}">${esc(r.nombre)} <small>${fmtTopes(r)}</small></span></h3><div style="margin-top:8px">${als.map(a=>`<div><a href="#" class="lnk" data-act="ficha" data-id="${a.id}">${nAl(a)}${nvm[a.id]&&nvm[a.id].nivel?` <small style="opacity:.7">· ${esc(rolNom(r,nvm[a.id],a))}</small>`:''}${pjm[a.id]?` <small style="opacity:.7">· ${esc(pjm[a.id])}</small>`:''}</a></div>`).join('')}</div></div>`:''}).join('');
-  return segRoles(er)+`<div class="row noprint" style="margin-top:10px"><button class="btn gold" data-act="pdfreparto">PDF: hoja de reparto</button><button class="btn" data-act="pdfcuadrante">PDF: cuadrante de técnicos</button></div>`+`<div class="grid2" style="margin-top:12px">${bloques||'<div class="card muted">Todavía no hay roles asignados en la '+er+'ª evaluación.</div>'}</div>`;
+  const er=evR(p),G=gruposRoles(p,er),mv=PUEDE_ROLES(),custom=!!(p.reglas&&p.reglas.orden_roles);
+  const fila=o=>`<div><a href="#" class="lnk" data-act="ficha" data-id="${o.a.id}">${nAl(o.a)}${o.x.personaje?` <small style="opacity:.7">· ${esc(o.x.personaje)}</small>`:''}</a></div>`;
+  const tarj=(g,i)=>{
+    const cab=g.r?`<span class="rol ${rolClase(g.r)}">${esc(g.t)} <small>${fmtTopes(g.r)}</small></span>`:`<span class="rol t3">${esc(g.t)}</span>`;
+    const cuerpo=g.otros?g.otros.map(o=>`<div class="rl-otro">${esc(o.r.nombre)} <small>${fmtTopes(o.r)}</small></div>${o.l.map(fila).join('')}`).join(''):`<div class="rl-l ${g.l.length>12?'dos':''}">${g.l.map(fila).join('')}</div>`;
+    return `<div class="card ${g.r&&view.rolSel===g.r.id?'resalta':''}" ${g.r?`id="rol-${g.r.id}"`:''}><div class="rl-h">${cab}<span class="rl-n">${g.l.length}</span>${mv?`<span class="rl-mv noprint"><button type="button" class="ib" data-act="rolmueve" data-k="${g.k}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir" title="Subir">↑</button><button type="button" class="ib" data-act="rolmueve" data-k="${g.k}" data-d="1" ${i===G.length-1?'disabled':''} aria-label="Bajar" title="Bajar">↓</button></span>`:''}</div>${cuerpo}</div>`;
+  };
+  return segRoles(er)+`<div class="row noprint" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn gold" data-act="pdfreparto">PDF: hoja de reparto</button><button class="btn" data-act="pdfcuadrante">PDF: cuadrante de técnicos</button>${mv&&custom?'<button class="btn" data-act="rolauto">Orden automático</button>':''}</div>`+`<div class="rolcols" style="margin-top:12px">${G.map(tarj).join('')||'<div class="card muted">Todavía no hay roles asignados en la '+er+'ª evaluación.</div>'}</div>`;
 }
+export const A_ROLES={
+  rolmueve:async el=>{const p=P(),G=gruposRoles(p,evR(p)),k=G.map(g=>g.k),i=k.indexOf(el.dataset.k),j=i+(+el.dataset.d);if(i<0||j<0||j>=k.length)return;[k[i],k[j]]=[k[j],k[i]];if(await upd('proyectos',p.id,{reglas:{...(p.reglas||{}),orden_roles:k}}))render()},
+  rolauto:async()=>{const p=P(),r={...(p.reglas||{})};delete r.orden_roles;if(await upd('proyectos',p.id,{reglas:r}))render()}
+};
 
 /* ---------- pestañas con subpantallas: Alumnos y Evaluación ---------- */
 export function vAlumnosTab(p){

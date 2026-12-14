@@ -8,7 +8,8 @@ import { evActual, fd, pendientes } from './hoy.js';
 import { pendTareas, tareasDe, vEventos } from './evaluar.js';
 import { bajar, nombreArchivo } from './utiles.js';
 import { guionDe, vGuion } from './guion.js';
-import { statsLink } from './estadisticas.js';
+import { statsLink, planCard } from './estadisticas.js';
+import { repHtml } from './repertorio.js';
 import { plan, planTxt } from './planifica.js';
 /* =====================================================================
    Pestaña «Musical»: portada con el estado de todo y las subpantallas de cada curso.
@@ -52,10 +53,17 @@ export function vRecs(p){
 /* ---------- portada del musical ---------- */
 const tarjeta=({t,big,sub,lvl='',tab='mus',s,ancha})=>`<button type="button" class="pc ${lvl} ${ancha?'ancha':''}" data-act="ir" data-tab="${tab}" data-sub="${s}"><small>${t}</small><b>${big}</b><span>${sub}</span></button>`;
 function vPortada(p){
-  const ss=escenasDe(p),pjs=personajesDe(p),al=alumnosDe(p),nSus=pjs.filter(x=>x.sustituto_id).length,sinA=pjs.filter(x=>!x.alumno_id).length;
+  const ss=escenasDe(p).filter(e=>e.tipo!=='descanso'),pjs=personajesDe(p),al=alumnosDe(p),nSus=pjs.filter(x=>x.sustituto_id).length,sinA=pjs.filter(x=>!x.alumno_id).length;
+  const R=plan(p),cont=ss.filter(e=>e.cuenta!==false).length,breves=ss.length-cont,nb=numerosDe(p).length;
+  /* actuaciones, arriba y en grande: lo que se hace en cada una */
+  let act='';
+  if(!esBach(p)){
+    const evs=DB.eventos.filter(e=>e.proyecto_id===p.id).sort((a,b)=>(a.fecha?0:1)-(b.fecha?0:1)||(a.fecha||'').localeCompare(b.fecha||''));
+    act=`<div class="pa"><div class="pa-h"><b>Actuaciones</b><span class="lug">${evs.length?pl(evs.length,'en el curso','en el curso'):''}</span><button type="button" class="btn sm" style="margin-left:auto" data-act="ir" data-tab="mus" data-sub="act">${evs.length?'Ver y editar':'Definirlas'}</button></div>${evs.map(e=>`<div class="pa-ev"><div class="pa-h"><b>${esc(e.nombre)}</b><span class="fecha">${e.fecha?fd(e.fecha):'sin fecha'}</span><span class="lug">${esc(e.sede||'')}${pendTareas(e)?' · trámites pendientes':''}</span></div>${repHtml(p,e)}</div>`).join('')||'<div class="lista vacia">Todavía no hay actuaciones definidas.</div>'}</div>`;
+  }
+  const grande=(cls,t,pul,tot,sub,attrs)=>`<button type="button" class="pc-g ${cls}" ${attrs}><small>${t}</small><b>${pul}<i> / ${tot}</i></b><div class="bar"><i style="width:${tot?Math.round(pul*100/tot):0}%"></i></div><span>${sub}</span></button>`;
+  const big=`<div class="pg-big">${grande('esc-c','Escenas pulidas',R.gEsc.pul,R.gEsc.tot,pl(cont,'numerada')+(breves?' + '+pl(breves,'breve'):'')+(R.viejas.length?' · '+R.viejas.length+' por repasar':''),'data-act="irsub" data-v="esc"')}${grande('bai-c','Bailes y números pulidos',R.gBai.pul,R.gBai.tot,nb?pl(numerosDe(p).filter(x=>x.tipo==='baile').length,'baile')+' · '+pl(numerosDe(p).filter(x=>x.tipo!=='baile').length,'número vocal','números vocales'):'sin canciones todavía','data-act="irsub" data-v="can"')}</div>`;
   const cards=[];
-  cards.push(tarjeta({t:'Escaleta',big:ss.length,sub:ss.length||numerosDe(p).length?(esBach(p)?pl(cambiosDe(p).length,'cambio')+' de decorado · ':'')+'escenas · '+pl(numerosDe(p).length,'baile'):'sin escenas',s:'esc'}));
-  {const R=plan(p);if(R.gEsc.tot||R.gBai.tot)cards.push(tarjeta({t:'Pulido',big:R.gEsc.pul+' de '+R.gEsc.tot,sub:'escenas pulidas · bailes '+R.gBai.pul+' de '+R.gBai.tot+(R.viejas.length?' · '+R.viejas.length+' por repasar':''),lvl:R.viejas.length?'aviso':'',tab:'stats',s:'musical'}))}
   cards.push(tarjeta({t:'Guion',big:guionDe(p)?(guionDe(p).datos.escenas||[]).length:'—',sub:guionDe(p)?'escenas guardadas · peso de cada personaje':'sin pegar todavía',lvl:guionDe(p)?'':'aviso',s:'guion'}));
   cards.push(tarjeta({t:'Reparto',big:pjs.length,sub:pjs.length?(sinA?pl(sinA,'personaje')+' sin actor':'todos con actor')+(nSus?' · '+nSus+' con sustituto':''):'sin personajes',lvl:sinA?'aviso':'',s:'pj'}));
   if(esBach(p)){
@@ -69,13 +77,8 @@ function vPortada(p){
     cards.push(tarjeta({t:'Técnicos en el Vico',big:'A '+a+' · B '+b,sub:sin?pl(sin,'alumno')+' sin equipo':'todos con equipo',lvl:sin&&a+b?'aviso':'',s:'tec'}));
   }
   cards.push(tarjeta({t:'Documentos',big:DB.enlaces.filter(e=>e.proyecto_id===p.id).length,sub:'enlaces, PDF y carpeta de Drive',s:'doc'}));
-  let act='';
-  if(!esBach(p)){
-    const evs=DB.eventos.filter(e=>e.proyecto_id===p.id).sort((a,b)=>(a.fecha?0:1)-(b.fecha?0:1)||(a.fecha||'').localeCompare(b.fecha||''));
-    act=`<button type="button" class="pc ancha" data-act="ir" data-tab="mus" data-sub="act"><small>Actuaciones</small><div class="pc-l">${[1,2,3].map(n=>{const l=evs.filter(e=>+e.evaluacion===n);return `<div><i>${n}ª</i><span>${l.length?l.map(e=>esc(e.nombre)+(e.fecha?' · '+fd(e.fecha).slice(0,5):' · sin fecha')+(pendTareas(e)?' · trámites pendientes':'')).join(' · '):'<em>sin definir</em>'}</span></div>`}).join('')}</div></button>`;
-  }
   const L=alertas(p);
-  return `<div class="pgrid">${cards.join('')}${act}</div>`+(L.length?`<div class="sec-l"><span>Lo importante ahora</span><small>${L.length}</small></div><div class="lista">${L.map(x=>`<button type="button" class="lrow alerta ${x.lvl}" data-act="ir" data-tab="${x.tab}" data-sub="${x.sub||''}"><i class="dot"></i><span style="flex:1;text-align:left">${esc(x.txt)}</span><i class="chev" aria-hidden="true">›</i></button>`).join('')}</div>`:`<div class="sig ok" style="margin-top:14px"><b>Todo en orden</b><span>No hay nada pendiente ahora mismo.</span></div>`);
+  return act+big+`<div class="pgrid">${cards.join('')}</div>`+planCard(p)+(L.length?`<div class="sec-l"><span>Lo importante ahora</span><small>${L.length}</small></div><div class="lista">${L.map(x=>`<button type="button" class="lrow alerta ${x.lvl}" data-act="ir" data-tab="${x.tab}" data-sub="${x.sub||''}"><i class="dot"></i><span style="flex:1;text-align:left">${esc(x.txt)}</span><i class="chev" aria-hidden="true">›</i></button>`).join('')}</div>`:`<div class="sig ok" style="margin-top:14px"><b>Todo en orden</b><span>No hay nada pendiente ahora mismo.</span></div>`);
 }
 /* ---------- pestaña Musical ---------- */
 export function vDocumentos(p){return driveCard(p)+vDocs(p)+`<h3 style="font-size:20px;margin:22px 0 8px">Enlaces</h3>`+vEnlaces(p)}
