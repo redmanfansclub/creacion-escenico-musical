@@ -12,7 +12,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]
 document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&String(e.key).toLowerCase()==='k'&&auth.user&&P()){e.preventDefault();view.buscar=true;render();return}
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&String(e.key).toLowerCase()==='z'&&UNDO&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'')){e.preventDefault();deshacer();return}
-  if(e.key==='Escape'&&(view.panel||view.nota||view.buscar||view.motivo||view.hoja)){view.panel=null;view.nota=null;view.buscar=false;view.motivo=null;view.hoja=false;render()}
+  if(e.key==='Escape'&&(view.panel||view.nota||view.buscar||view.motivo||view.hoja||view.pulir)){view.pulir=null;view.panel=null;view.nota=null;view.buscar=false;view.motivo=null;view.hoja=false;render()}
   if(e.key==='Enter'&&e.target&&e.target.id==='qalumno'){e.preventDefault();const b=document.querySelector('#bres button');if(b)b.click()}
 });
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='qalumno')pintaBuscar(e.target.value)});

@@ -2,7 +2,7 @@ import { vLectura } from './lectura.js';
 import { DB, calcFinal, reglas } from './calculo.js';
 import { P, YO, alumnosDe, del, esc, fmt, hoy, ins, nAl, nomDe, num, numDe, toast, uid, upd, view } from './datos.js';
 import { head, plegable, render, subsDe, subtabs, esBach, volver } from './marco.js';
-import { cambiosDe, escenasDe, personajesDe, simple, tecnicosDe, vDocs, vEscaleta, vPersonajes, vTecVico, vTecnicos } from './escaleta.js';
+import { cambiosDe, escenasDe, numerosDe, personajesDe, simple, tecnicosDe, vDocs, vEscaleta, vPersonajes, vTecVico, vTecnicos } from './escaleta.js';
 import { driveCard, eur2, patrocinadores, sumaC, cuentasDe, urlSegura, vCuentas, vDinero, vEnlaces, vPatro, vProd, vTram } from './produccion.js';
 import { evActual, fd, pendientes } from './hoy.js';
 import { pendTareas, tareasDe, vEventos } from './evaluar.js';
@@ -24,7 +24,7 @@ export function alertas(p){
   if(!personajesDe(p).length)L.push({lvl:'y',txt:'Sin personajes: crea el reparto',tab:'mus',sub:'pj'});
   if(!guionDe(p))L.push({lvl:'y',txt:'Falta pegar el guion',tab:'mus',sub:'guion'});
   const pjs=personajesDe(p),sa=pjs.filter(x=>!x.alumno_id).length;if(pjs.length&&sa)L.push({lvl:'y',txt:pl(sa,'personaje')+' sin actor',tab:'mus',sub:'pj'});
-  {const R=plan(p);if(R.lvl==='r'||R.lvl==='y')L.push({lvl:R.lvl,txt:'Tiempo: '+planTxt(R),tab:'stats',sub:'musical'});if(R.viejas.length)L.push({lvl:'y',txt:pl(R.viejas.length,'escena o baile pulido')+' hace más de 3 semanas: ¿repasar?',tab:'stats',sub:'musical'})}
+  {const R=plan(p);if(R.lvl==='r'||R.lvl==='y')L.push({lvl:R.lvl,txt:'Tiempo: '+planTxt(R),tab:'stats',sub:'musical'});if(R.viejas.length)L.push({lvl:'y',txt:pl(R.viejas.length,'escena o baile pulido','escenas o bailes pulidos')+' sin repasar desde hace 3 semanas: ¿repasar?',tab:'stats',sub:'musical'})}
   if(esBach(p)){
     if(!tecnicosDe(p).length)L.push({lvl:'y',txt:'Sin técnicos: reparte los equipos A y B',tab:'mus',sub:'tec'});
     if(!DB.tramites.some(x=>x.proyecto_id===p.id))L.push({lvl:'y',txt:'Sin lista de trámites del Teatro Vico, SGAE y permisos',tab:'mus',sub:'tram'});
@@ -54,7 +54,8 @@ const tarjeta=({t,big,sub,lvl='',tab='mus',s,ancha})=>`<button type="button" cla
 function vPortada(p){
   const ss=escenasDe(p),pjs=personajesDe(p),al=alumnosDe(p),nSus=pjs.filter(x=>x.sustituto_id).length,sinA=pjs.filter(x=>!x.alumno_id).length;
   const cards=[];
-  cards.push(tarjeta({t:'Escaleta',big:ss.length,sub:esBach(p)?pl(cambiosDe(p).length,'cambio')+' de decorado':ss.length?pl(ss.filter(e=>e.tipo==='baile').length,'baile'):'sin escenas',s:'esc'}));
+  cards.push(tarjeta({t:'Escaleta',big:ss.length,sub:ss.length||numerosDe(p).length?(esBach(p)?pl(cambiosDe(p).length,'cambio')+' de decorado · ':'')+'escenas · '+pl(numerosDe(p).length,'baile'):'sin escenas',s:'esc'}));
+  {const R=plan(p);if(R.gEsc.tot||R.gBai.tot)cards.push(tarjeta({t:'Pulido',big:R.gEsc.pul+' de '+R.gEsc.tot,sub:'escenas pulidas · bailes '+R.gBai.pul+' de '+R.gBai.tot+(R.viejas.length?' · '+R.viejas.length+' por repasar':''),lvl:R.viejas.length?'aviso':'',tab:'stats',s:'musical'}))}
   cards.push(tarjeta({t:'Guion',big:guionDe(p)?(guionDe(p).datos.escenas||[]).length:'—',sub:guionDe(p)?'escenas guardadas · peso de cada personaje':'sin pegar todavía',lvl:guionDe(p)?'':'aviso',s:'guion'}));
   cards.push(tarjeta({t:'Reparto',big:pjs.length,sub:pjs.length?(sinA?pl(sinA,'personaje')+' sin actor':'todos con actor')+(nSus?' · '+nSus+' con sustituto':''):'sin personajes',lvl:sinA?'aviso':'',s:'pj'}));
   if(esBach(p)){

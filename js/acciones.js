@@ -9,9 +9,14 @@ import { htmlCuadrante, htmlFicha, htmlGrupo, htmlHoja, htmlReparto, pdfDoc } fr
 import { ESTR, TRAM_INI, htmlPatro, mueveTram, patrocinadores } from './produccion.js';
 import { guardaH, guardaR } from './cambios.js';
 import { bajar, deshacer, nombreArchivo } from './utiles.js';
+import { pulidoPend } from './planifica.js';
 /* ---------- acciones ---------- */
-export const ROLES_INI=[['Escena','Actor principal',10],['Escena','Actor secundario',7],['Escena','Extra',4],['Escena','Presentador/a',6],['Danza','Coreógrafo/a',10],['Danza','Bailarín/a',7],['Música','Intérprete en directo',10],['Producción','Regidor',5],['Producción','Guionista',5],['Producción','Ayudante de dirección',5],['Diseño y construcción','Escenógrafo',5],['Diseño y construcción','Vestuario',5],['Diseño y construcción','Técnico de decorados',4],['Diseño y construcción','Utilería y maquillaje',4],['Función','Técnico de sonido y luces',5],['Comunicación','Prensa, cartelería y redes',6],['Libre','Rol libre 1',5,true],['Libre','Rol libre 2',5,true]];
-export const rolesIni=pid=>ROLES_INI.map(([bl,n,v,l],i)=>({proyecto_id:pid,nombre:n,bloque:bl,v1:v,v2:v,v3:v,es_libre:!!l,orden:i}));
+export const ROLES_INI=[
+['Escena','Actor/Actriz',10,10],['Escena','Narrador/a',10,10],['Escena','Presentador/a',5,5],['Escena','Extra',5,5],
+['Danza','Coreógrafo/a',10,10],['Danza','Bailarín/a',10,10],['Música','Intérprete en directo',10,10],
+['Producción','Regidor/a',10,10],['Diseño y construcción','Escenógrafo/a',10,10],['Diseño y construcción','Técnico de decorados',10,10],['Diseño y construcción','Vestuario',5,5],
+['Función','Técnico de sonido y luces',5,5],['Comunicación','Prensa, cartelería y redes',5,5],['Libre','Rol libre 1',5,5,true],['Libre','Rol libre 2',5,5,true]];
+export const rolesIni=pid=>ROLES_INI.map(([bl,n,td,tr,l],i)=>({proyecto_id:pid,nombre:n,bloque:bl,tope_dia:td,tope_rol:tr,es_libre:!!l,orden:i}));
 export const nextColor=(cur,c)=>c==='falta'?(cur==='falta'?'falta_j':cur==='falta_j'?null:'falta'):(cur===c?null:c);
 export function avisoSinRol(){if(view.tab!=='conf'||view.conf!=='reparto')return;const p=P();if(!p)return;const n=alumnosDe(p).filter(a=>!DB.asignaciones.some(x=>x.alumno_id===a.id)).length;if(n)toast(n+' alumno(s) siguen sin rol. Puedes dejarlo así o volver a Reparto de roles.',6000)}
 export const A={
@@ -72,7 +77,7 @@ export const A={
   cerrar:async()=>{const p=P(),d=selActual(p,agenda(p));if(!d)return;const s=await sesionSel(p);if(!s)return;
     const mm=DB.marcas.filter(m=>m.sesion_id===s.id),gA=alumnosDe(p,GID()),idsG=new Set(gA.map(a=>a.id)),n=gA.filter(a=>!mm.some(m=>m.alumno_id===a.id)&&!apDe(s.id,a.id)).length,nm=mm.filter(m=>idsG.has(m.alumno_id)&&(pendMotivo(m)||pendMotivoRol(m))).length,nr=mm.filter(m=>idsG.has(m.alumno_id)&&pendRol(m,s.evaluacion)).length;
     if(n||nm||nr){view.cerrando=true;toast(`${n?`Faltan ${n} alumno(s) por marcar. `:''}${nm?`Falta el motivo en ${nm} marca(s). `:''}${nr?`Falta elegir el rol de ${nr} alumno(s). `:''}El día no se cierra hasta completarlo.`,6500);render();return}
-    if(confirm(`Todo completo. ¿Cerrar el ${fd(d.fecha)}?`)){await setCierreDia(s.id,GID(),true);view.cerrando=false;view.sel={fecha:d.fecha,clave:d.clave};toast('Día cerrado');render()}},
+    if(confirm(`Todo completo. ¿Cerrar el ${fd(d.fecha)}?`)){await setCierreDia(s.id,GID(),true);view.cerrando=false;view.sel={fecha:d.fecha,clave:d.clave};toast('Día cerrado');const pk=pulidoPend(p,d.fecha).filter(k=>!((view.pulirNo||{})[d.fecha]||[]).includes(k));if(pk.length)view.pulir={fecha:d.fecha,keys:pk};render()}},
   vertodos:()=>{view.cerrando=false;render()},
   reabrir:async()=>{const p=P(),d=selActual(p,agenda(p));if(d&&d.ses){if(evCerrada(p,d.ses.evaluacion,GID()))return toast('La evaluación está cerrada: no se pueden cambiar sus días.');await setCierreDia(d.ses.id,GID(),false);render()}},
   gsel:el=>{view.gid=el.dataset.id;view.sel=null;render()},

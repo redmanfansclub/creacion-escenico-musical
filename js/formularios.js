@@ -1,4 +1,4 @@
-import { COLORES, DB, HOJA_DEF, penalJust, reglas } from './calculo.js';
+import { COLORES, DB, HOJA_DEF, penalJust, reglas, topesDe } from './calculo.js';
 import { $, GID, P, YO, fmt, gruposDe, hoy, ins, limpia, nomDe, num, parseAl, rolesDe, set_verVal, set_view, tit, toast, uid, upd, verVal, view } from './datos.js';
 import { render } from './marco.js';
 import { evDeSeguro, horarioDe } from './hoy.js';
@@ -32,7 +32,7 @@ export const F={
   grupo:async d=>{if(await ins('grupos',{proyecto_id:view.pid,nombre:d.nombre.trim(),profesor_id:d.prof,orden:gruposDe(P()).length})){toast('Grupo añadido');render()}},
   nota:async d=>{if(await ins('notas',{proyecto_id:view.pid,alumno_id:view.aid,fecha:d.fecha||hoy(),texto:d.texto.trim(),prof_id:YO?YO.id:null})){render()}},
   importar:async d=>{const ya=new Set(DB.alumnos.filter(a=>a.proyecto_id===view.pid).map(a=>nomDe(a).toLowerCase()));const rows=[];String(d.lista||'').split(/\r?\n/).forEach(l=>{const r=parseAl(l);if(r.nombre&&!ya.has(r.nombre.toLowerCase())){ya.add(r.nombre.toLowerCase());rows.push({proyecto_id:view.pid,...r,grupo_id:d.gid||GID()})}});if(!rows.length)return toast('No hay alumnos nuevos.');if(await ins('alumnos',rows)){toast(rows.length+' alumno(s) importados');render()}},
-  rol:async d=>{const v=num(d.valor),rs=rolesDe(P());if(await ins('roles',{proyecto_id:view.pid,nombre:d.nombre,bloque:d.bloque||'',v1:v,v2:v,v3:v,es_libre:true,orden:rs.length})){render()}},
+  rol:async d=>{const rs=rolesDe(P()),t=v=>Math.max(0,Math.min(10,num(v)));if(await ins('roles',{proyecto_id:view.pid,nombre:d.nombre,bloque:d.bloque||'',tope_dia:t(d.tope_dia),tope_rol:t(d.tope_rol),es_libre:true,orden:rs.length})){render()}},
   manual:async d=>{if(await upd('alumnos',view.aid,{nota_manual:d.nota_manual===''?null:num(d.nota_manual),comentario_manual:d.comentario_manual,notas_privadas:d.notas_privadas})){toast('Guardado');render()}},
   reglas:async d=>{const p=P(),r=reglas(p);const rub={},bon={};COLORES.forEach(c=>{rub[c]=num(d['rub_'+c]);bon[c]=num(d['bon_'+c])});
     const esc2=[...r.escala_just];[3,4,5,6,7].forEach(i=>esc2[i]=num(d['j'+i]));
@@ -40,13 +40,14 @@ export const F={
     set_verVal(!!d.ver);localStorage.setItem('pe_ver',verVal?'1':'0');
     if(await upd('proyectos',p.id,{reglas:{...(p.reglas||{}),...nr}})){toast('Reglas guardadas');render()}},
   sim:(d,f)=>{const p=P(),r=reglas(p),ev=+d.ev,ids=[...f.querySelectorAll('input[name=rol]:checked')].map(x=>x.value);
-    const media=Number(r.rubrica[d.col]),m10=media/10,pd=r.peso_diaria/100,pr=1-pd,base=ids.reduce((t,id)=>t+Number((DB.roles.find(q=>q.id===id)||{})['v'+ev]||0),0);
-    const fr=d.vr?(pd*m10+pr*Number(r.rubrica[d.vr])/10):m10,pen=num(d.sj)*r.falta_sj_resta+penalJust(num(d.j),r),real=Math.max(0,base*fr-pen),clase=Math.min(10,real);
+    const media=Number(r.rubrica[d.col]),pd=r.peso_diaria/100,pr=1-pd,rl=ids.map(id=>DB.roles.find(q=>q.id===id)||{});
+    const D=Math.min(10,rl.reduce((t,x)=>t+media*topesDe(x).dia/10,0)),Rv=d.vr?Math.min(10,rl.reduce((t,x)=>t+Number(r.rubrica[d.vr])*topesDe(x).rol/10,0)):null,base=Math.min(10,rl.reduce((t,x)=>t+topesDe(x).dia,0));
+    const pen=num(d.sj)*r.falta_sj_resta+penalJust(num(d.j),r),real=Rv===null?Math.max(0,D-pen):Math.max(0,pd*D-pen)+pr*Rv,clase=Math.min(10,real);
     let act=null;if(d.ac==='falta')act=0;else if(d.ac==='falta_j')act=(d.avj===''||d.avj===undefined)?null:num(d.avj);else if(d.ac)act=Number(r.rubrica[d.ac]);
     const wA=r.peso_actuacion/100,nota=act===null?clase:Math.min(10,(1-wA)*clase+wA*act);
-    $('#simres').innerHTML=`<div class="card"><div class="muted">Valor de los roles: ${fmt(base)} · media diaria ${media} · valoración del rol ${d.vr?r.rubrica[d.vr]:'sin valorar'} · resta por faltas ${fmt(pen)}</div><div class="muted" style="margin-top:6px">Clase: <b>${fmt(clase)}</b>${real>10?' (trabajo real '+fmt(real)+')':''}${act!==null?` · Actuación: <b>${fmt(act)}</b> (${r.peso_actuacion} %)`:''}</div><div class="big">${fmt(nota)}</div><div class="muted">${act!==null?'Nota de la evaluación ya cerrada.':'Sin actuación: la nota es solo de clase.'}</div></div>`},
+    $('#simres').innerHTML=`<div class="card"><div class="muted">Máximo de sus roles en el día: ${fmt(base)} · nota del día ${fmt(D)} · media diaria ${media} · valoración del rol ${d.vr?r.rubrica[d.vr]:'sin valorar'} · resta por faltas ${fmt(pen)}</div><div class="muted" style="margin-top:6px">Clase: <b>${fmt(clase)}</b>${real>10?' (trabajo real '+fmt(real)+')':''}${act!==null?` · Actuación: <b>${fmt(act)}</b> (${r.peso_actuacion} %)`:''}</div><div class="big">${fmt(nota)}</div><div class="muted">${act!==null?'Nota de la evaluación ya cerrada.':'Sin actuación: la nota es solo de clase.'}</div></div>`},
   derivar:async(d,f)=>{const p=P(),ids=[...f.querySelectorAll('input[name=al]:checked')].map(x=>x.value);const r=await ins('proyectos',{nombre:d.nombre,curso:'1BACH',optativa:'Música, espectáculo y comunicación',estado:'activo',reglas:p.reglas||{},origen_id:p.id});if(!r)return;const np=r[0];
-    await ins('roles',rolesDe(p).map(x=>({proyecto_id:np.id,nombre:x.nombre,bloque:x.bloque,v1:x.v1,v2:x.v2,v3:x.v3,es_libre:x.es_libre,orden:x.orden})));
+    await ins('roles',rolesDe(p).map(x=>({proyecto_id:np.id,nombre:x.nombre,bloque:x.bloque,tope_dia:x.tope_dia,tope_rol:x.tope_rol,es_libre:x.es_libre,orden:x.orden})));
     const ens=DB.enlaces.filter(x=>x.proyecto_id===p.id);if(ens.length)await ins('enlaces',ens.map(e=>({proyecto_id:np.id,categoria:e.categoria,nombre:e.nombre,url:e.url,importante:e.importante,visible:e.visible,orden:e.orden||0})));
     const pmap={},gmap={};
     const pfs=DB.profesores.filter(x=>x.proyecto_id===p.id);if(pfs.length)await ins('profesores',pfs.map(x=>{const id=uid();pmap[x.id]=id;return {id,proyecto_id:np.id,nombre:x.nombre,tipo:x.tipo,es_jefe:x.es_jefe,activo:true}}));

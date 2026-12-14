@@ -66,7 +66,9 @@ export async function traeDatos(){
     return {datos:data,yo:data.yo};
   }
   const keys=Object.keys(TBL);
-  const res=await Promise.all(keys.map(k=>sb.from(TBL[k]).select('*').then(r=>r,e=>({error:e}))));
+  /* Supabase entrega como mucho 1000 filas por petición: se lee por bloques hasta que no quede nada, para no perder datos en silencio */
+  const lee=async t=>{const out=[];for(let i=0;;i+=1000){let r=await sb.from(t).select('*').order('id').range(i,i+999).then(r=>r,e=>({error:e}));if(r.error&&!RED.esRed(r.error)&&i===0)r=await sb.from(t).select('*').range(0,999).then(r=>r,e=>({error:e}));if(r.error)return {data:null,error:r.error};const d=r.data||[];out.push(...d);if(d.length<1000)break}return {data:out,error:null}};
+  const res=await Promise.all(keys.map(k=>lee(TBL[k])));
   if(res.some(r=>r.error&&RED.esRed(r.error)))return {sinRed:true};
   const OPC=['apMarcas','apValoraciones','enlaces','cuentas','tramites','escenas','personajes','tecnicos','elenco','items','archivo','guiones','diario','numeros','objetos','pases','tareas'];let faltaE=false;const falt=[];
   res.forEach((r,i)=>{if(r.error&&OPC.includes(keys[i])){r.data=[];r.error=null;faltaE=true;falt.push(TBL[keys[i]])}});

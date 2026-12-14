@@ -43,8 +43,9 @@ export const C={
   comval:async el=>{const kd=MK[el.dataset.k||'val'],v=kd.arr().find(q=>q.id===el.dataset.id);if(v)await upd(kd.t,v.id,{comentario:el.value})},
   adapt:async el=>{await upd('asignaciones',el.dataset.id,{valor_adaptado:el.value===''?null:num(el.value)});render()},
   vman:async el=>{await upd('vico',el.dataset.id,{valor_manual:el.value===''?null:num(el.value)});render()},
-  rolf:async el=>{await upd('roles',el.dataset.id,{[el.dataset.f]:el.dataset.f==='nombre'?el.value:num(el.value)})},
-  factor:async el=>{await upd('asignaciones',el.dataset.id,{factor:num(el.value)});render()},
+  rolf:async el=>{const f=el.dataset.f,txt=f==='nombre'||f==='bloque';await upd('roles',el.dataset.id,{[f]:txt?el.value:Math.max(0,Math.min(10,num(el.value)))});render()},
+  nivel:async el=>{await upd('asignaciones',el.dataset.id,{nivel:el.value||null});render()},
+  genero:async el=>{await upd('alumnos',el.dataset.id,{genero:el.value||null});render()},
   addrol:async el=>{if(!el.value)return;await ins('asignaciones',{proyecto_id:view.pid,alumno_id:el.dataset.a,rol_id:el.value,factor:1,evals:evsDesde(P())});render()},
   evasg:async el=>{const x=DB.asignaciones.find(q=>q.id===el.dataset.id);if(!x)return;const e=+el.dataset.e,cur=asgEvs(x),nuevo=el.checked?[...new Set([...cur,e])].sort():cur.filter(v=>v!==e);await upd('asignaciones',x.id,{evals:nuevo});render()}
 };

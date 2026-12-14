@@ -23,6 +23,29 @@ export let DB={proyectos:[],alumnos:[],roles:[],asignaciones:[],sesiones:[],marc
 export function reglas(p){const r=(p&&p.reglas)||{};return {...REGLAS_DEF,...r,rubrica:{...REGLAS_DEF.rubrica,...(r.rubrica||{})},bonus:{...REGLAS_DEF.bonus,...(r.bonus||{})},hoja:{...HOJA_DEF,...(r.hoja||{})}}}
 export function penalJust(n,r){if(n<=2)return 0;const e=r.escala_just;return n<e.length?e[n]:e[e.length-1]+r.mas_just_resta*(n-(e.length-1))}
 export const asgEvs=x=>Array.isArray(x.evals)?x.evals.map(Number):[1,2,3];
+/* Los dos topes de un rol para un alumno: día a día y valoración del rol. Una nota adaptada sustituye a los dos. */
+export const topesDe=(ro,x)=>{const ad=!!x&&x.valor_adaptado!==null&&x.valor_adaptado!==undefined&&x.valor_adaptado!=='';if(ad){const v=Number(x.valor_adaptado);return {dia:v,rol:v,ad:true}}const d=ro&&ro.tope_dia!==null&&ro.tope_dia!==undefined?Number(ro.tope_dia):10,r=ro&&ro.tope_rol!==null&&ro.tope_rol!==undefined?Number(ro.tope_rol):10;return {dia:d,rol:r,ad:false}};
+export const fmtTopes=(ro,x)=>{const t=topesDe(ro,x),f=v=>String(Math.round(v*10)/10).replace('.',',');return (t.dia===t.rol?f(t.dia):f(t.dia)+' · '+f(t.rol))+(t.ad?' · adaptado':'')};
+/* Qué hace cada rol, en palabras de clase (se enseña al asignarlo) */
+const DESC={'actor/actriz':'Sale en escena. Elige si es principal o secundario.','narrador/a':'Sale en escena y ensaya las escenas.','bailarin/a':'Sale en escena bailando.','coreografo/a':'Monta y dirige un baile; también sale en escena.','interprete en directo':'Toca o canta en directo durante la función.','escenografo/a':'Piensa y diseña los decorados y además trabaja como técnico. Es el arquitecto que dirige a los albañiles; el día de la función vigila a los técnicos y a los actores.','tecnico de decorados':'Construye los decorados trabajando en clase (cortar, pegar, pintar). El día de la función apenas actúa.','regidor/a':'Controla los ensayos en clase. En la función no tiene un papel fijo.','presentador/a':'Solo habla al principio y al final; no se ensaya.','extra':'Aparece en escena sin un papel principal.','vestuario':'Prepara el vestuario.','tecnico de sonido y luces':'Pone las canciones y las luces.','prensa, carteleria y redes':'Cartel, prensa y redes sociales.'};
+const sinT=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+export const descRol=(ro,x)=>{if(!ro)return '';const t=topesDe(ro,x),f=v=>String(Math.round(v*10)/10).replace('.',','),base=DESC[sinT(ro.nombre)]||'';
+  const tp=esSuple(ro)&&!t.ad?'Es un suplemento: suma como máximo '+f(Math.max(t.dia,t.rol))+' puntos y sirve para subir nota.':t.dia===t.rol?'Suma hasta '+f(t.dia)+' puntos.':'El día a día suma hasta '+f(t.dia)+' puntos y su valoración final, hasta '+f(t.rol)+'.';
+  return (base?base+' ':'')+tp+(t.ad?' (Nota adaptada.)':'')};
+/* Suplemento: un rol que solo suma (máx. 5) para subir nota, no sustituye a los de escena */
+export const esSuple=ro=>!!ro&&Number(ro.tope_dia??10)<=5&&Number(ro.tope_rol??10)<=5;
+/* Chico o chica por el nombre de pila (se puede corregir en la ficha del alumno: pe_alumnos.genero) */
+const NM=new Set(('alex alejandro alberto alfonso alonso andres angel antonio bilal carlos cesar cristian cristobal daniel david diego eduardo elvin emilio enrique fernando francisco gabriel gonzalo guillermo hugo ismael ivan izan jaime javier jesus joaquin jorge jose juan julian lucas luis manuel marcos mario martin mateo miguel mohammed mohamed mohamad nicolas oscar pablo pedro rafael raul ricardo roberto rodrigo ruben samuel santiago saul sergio sylvester victor vicente yassine youssef adam amin omar ayoub hamza ilyas karim rayan sofiane aitor adrian aaron borja dario esteban fabian felix ian iker jon leo marc moises noel oliver pascual patricio salvador tomas unai xavier cheis maykel kevin brian dylan nelson hector yariel'.split(' ')));
+const FM=new Set(('aya wissal wisal hanane hanan ikhlas ines irene isabel julia laura lidia lola lucia luisa luna maria marina marta mireia monica nadia natalia noelia nuria olga paula pilar raquel rebeca rocio rosa sandra sara silvia sofia sonia teresa vanesa vera victoria yolanda alba alicia ana anais andrea angela angeles carmen carolina catalina celia claudia cristina daniela elena eva emma estefania fatima gema ines jessica joana lorena mar marisol miriam naiara nerea noa patricia sheila africa abril aida aitana ainhoa alma amparo ariadna beatriz berta blanca candela carla clara dolores eugenia fiona gloria guadalupe helena irina jana jenifer judith kenza leire lina lourdes lucia manuela maite mercedes nayara nuria paloma rita sabrina salma samira soraya susana tania triana valeria veronica yasmin zoe ximena elsa diana julieth emily alejandra mary agyapomaa adelia reina michelle erika luzmila amira lisbeth pamela jazmin alexandra christabel elisa myriam anahi jaycee jovia gyasewaa'.split(' ')));
+const sinTilde=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+export function generoDe(a){
+  if(!a)return 'm';if(a.genero==='m'||a.genero==='f')return a.genero;
+  const nom=String(a.nombre||''),pila=sinTilde(nom.includes(',')?nom.split(',').slice(1).join(' '):nom).replace(/[^a-z ]/g,' ').trim().split(/\s+/).filter(Boolean);
+  for(const w of pila){if(FM.has(w))return 'f';if(NM.has(w))return 'm'}
+  const w=pila[0]||'';return /a$/.test(w)?'f':'m';
+}
+/* Nombre de un rol para un alumno: «Actor/Actriz» se muestra como Actor o Actriz, con su nivel */
+export const rolNom=(ro,x,a)=>{const n=String((ro&&ro.nombre)||'?');if(!/^actor\/actriz$/i.test(n))return n;const f=generoDe(a)==='f',niv=x&&x.nivel;return (f?'Actriz':'Actor')+(niv==='principal'?' principal':niv==='secundario'?(f?' secundaria':' secundario'):'')};
 export const rolesAsig=(aid,ev)=>DB.asignaciones.filter(x=>x.alumno_id===aid&&asgEvs(x).includes(ev)).map(x=>x.rol_id);
 export function rolesPorDefecto(aid,ev,fecha){
   const asig=rolesAsig(aid,ev);if(!asig.length)return [];
@@ -62,29 +85,35 @@ export function calcEval(p,a,ev){
   const r=reglas(p);
   const ses=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.evaluacion===ev&&cerrDia(s,a.grupo_id)&&!s.sin_clase&&!s.no_eval);
   const pd=Math.max(0,Math.min(100,Number(r.peso_diaria)))/100,pr=1-pd;
-  const roles=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(ev)).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{};const ad=x.valor_adaptado!==null&&x.valor_adaptado!==undefined;const va=valEf(a.id,x.rol_id,ev);return {nombre:ro.nombre||'(rol borrado)',rolId:x.rol_id,valor:Number(ad?x.valor_adaptado:(ro['v'+ev]||0))*Number(x.factor??1),adaptado:ad,val:va?va.color:null,vn:va?notaDe(p,va):null,dias:0}});
-  let sum=0,n=0,fsj=0,fsjW=0,fj=0;const Dr={};roles.forEach(x=>Dr[x.rolId]=0);
+  /* Cada rol tiene dos topes: lo máximo que suma el día a día y lo máximo que suma su valoración final.
+     La nota de un día es la suma de (carita × tope/10) de los roles que ha hecho, cortada en 10; la valoración de los roles, igual. */
+  const roles=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(ev)).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{};const t=topesDe(ro,x);const va=valEf(a.id,x.rol_id,ev);return {nombre:ro.nombre?rolNom(ro,x,a):'(rol borrado)',rolId:x.rol_id,tDia:t.dia,tRol:t.rol,valor:t.dia,adaptado:t.ad,val:va?va.color:null,vn:va?notaDe(p,va):null,dias:0}});
+  let sum=0,n=0,fsj=0,fsjW=0,fj=0,dSumW=0;
   ses.forEach(s=>{
     const w=Number(s.peso??1);
     const m=marcaDe(s.id,a.id);const c=m?m.color:'verde';
     if(c==='falta_j'){fj++;return}
     if(c==='falta'){fsj++;fsjW+=w;if(r.falta_sj_cuenta_cero)n+=w;return}
     const cv=Number(r.rubrica[c]);sum+=cv*w;n+=w;
-    rolesActivos(m,roles).forEach(x=>{const cr=m&&m.colores_rol&&m.colores_rol[x.rolId],cvx=cr?Number(r.rubrica[cr]):cv;Dr[x.rolId]+=x.valor*cvx/10*w;x.dias++});
+    let ds=0;rolesActivos(m,roles).forEach(x=>{const cr=m&&m.colores_rol&&m.colores_rol[x.rolId],cvx=cr?Number(r.rubrica[cr]):cv;ds+=cvx*x.tDia/10;x.dias++});
+    dSumW+=Math.min(10,ds)*w;
   });
   const media=n?sum/n:10;
-  const base=roles.reduce((t,x)=>t+x.valor,0);
+  const maxDia=Math.min(10,roles.reduce((t,x)=>t+x.tDia,0)),maxRol=Math.min(10,roles.reduce((t,x)=>t+x.tRol,0));
+  const base=maxDia;
+  const D=n?dSumW/n:maxDia;
+  const pendV=roles.filter(x=>!x.val).length,todoVal=roles.length>0&&!pendV;
+  const R=todoVal?Math.min(10,roles.reduce((t,x)=>t+x.tRol*x.vn/10,0)):null;
   /* Las faltas y la actitud del día solo bajan la parte del día a día; la nota de rol es independiente de ellas */
-  let dayP=0,rolP=0;roles.forEach(x=>{const d=n?Dr[x.rolId]/n:x.valor;if(x.val){dayP+=pd*d;rolP+=pr*x.valor*x.vn/10}else dayP+=d});
+  const dayP=todoVal?pd*D:D,rolP=todoVal?pr*R:0;
   const bruto=dayP+rolP;
   const pen=fsjW*r.falta_sj_resta+penalJust(fj,r);
   const real=Math.max(0,dayP-pen)+rolP;
-  const dSum=roles.reduce((t,x)=>t+(n?Dr[x.rolId]/n:x.valor),0),rSum=roles.reduce((t,x)=>t+(x.val?x.valor*x.vn/10:0),0),pendV=roles.filter(x=>!x.val).length;
-  const diaScore=ses.length?Math.min(10,Math.max(0,pendV?Math.max(0,dayP-pen)+rolP:dSum-(pd>0?pen/pd:pen))):null,rolScore=roles.length&&!pendV?Math.min(10,rSum):null;
+  const diaScore=ses.length?Math.min(10,Math.max(0,todoVal?D-(pd>0?pen/pd:pen):Math.max(0,D-pen))):null,rolScore=todoVal?R:null;
   const clase=ses.length?Math.min(10,real):null;
   const ac=calcActuacion(p,a,ev),cerrada=evCerrada(p,ev,a.grupo_id),wA=Math.max(0,Math.min(100,Number(r.peso_actuacion)))/100;
   let nota=clase;if(clase!==null&&cerrada&&ac.nota!==null)nota=Math.min(10,(1-wA)*clase+wA*ac.nota);
-  return {diaScore,rolScore,ses:ses.length,media,base,bruto,pen,real,clase,act:ac.nota,actItems:ac.items,wA,cerrada,pendVal:roles.filter(x=>!x.val).length,nota,fsj,fj,roles};
+  return {diaScore,rolScore,ses:ses.length,media,base,bruto,pen,real,clase,act:ac.nota,actItems:ac.items,wA,cerrada,pendVal:pendV,nota,fsj,fj,roles,maxDia,maxRol};
 }
 export function calcVico(p,a){
   const r=reglas(p),W=r.vico_w||[1,2],fs=p.curso==='1BACH'?[2]:[1,2];let vals=[],ws=[],pend=false,sinJust=false,bon=[0,0];
@@ -116,7 +145,7 @@ export function calcFinal(p,a){
 
 /* clase de color de un rol: por bloque (escena, danza, música…) y por categoría (principal, secundario, extra) */
 const BLQ={'Escena':'esc','Danza':'dan','Música':'mus','Diseño y construcción':'dis','Función':'fun','Producción':'pro','Comunicación':'com','Libre':'lib'};
-export const rolClase=ro=>{if(!ro)return '';const n=String(ro.nombre||''),t=/principal/i.test(n)?'t1':/secundari/i.test(n)?'t2':/extra/i.test(n)?'t3':'';return 'rc b-'+(BLQ[ro.bloque]||'lib')+(t?' '+t:'')};
+export const rolClase=ro=>{if(!ro)return '';const t=(esSuple(ro)||/extra/i.test(String(ro.nombre||'')))?'t3':'';return 'rc b-'+(BLQ[ro.bloque]||'lib')+(t?' '+t:'')};
 
 /* teatro (lo que valora el apoyo de lengua): bloque Escena, sin los extras (no hablan) */
 export const esTeatro=ro=>!!ro&&ro.bloque==='Escena'&&!/extra/i.test(String(ro.nombre||''));
