@@ -2,6 +2,7 @@ import { DB } from './calculo.js';
 import { P, YO, esc, view, alumnosDe, alumnosVis, hoy } from './datos.js';
 import { render, head, subtabs, TI, esBach } from './marco.js';
 import { fd } from './hoy.js';
+import { gruposT } from './diario.js';
 import { escenasDe, numerosDe, personajesDe, nomEsc, etq, corto, comoDe, comoTxt, microsOn, microsCfg, extrasDe, nExtras, pctTxt, tipoPj, TIPO_PJ, simple } from './escaleta.js';
 import { pesoPj } from './guion.js';
 import { objetosDe } from './escenografia.js';
@@ -47,6 +48,14 @@ function pasesCard(p,pases){
   return sec('Pases y ensayo general',`${pases.map(x=>YO?`<div class="erow"><div class="enom"><b>${esc(x.nombre)}</b><small>${x.minutos?x.minutos+' min':'sin cronometrar'}${x.notas?' · '+esc(x.notas):''}</small></div>${chipEns(plan(p).els.find(e=>e.k==='p:'+x.id).est)}</div>`:`<div class="card" style="margin:0 0 8px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><input class="itx" value="${esc(x.nombre)}" data-chg="pasef" data-id="${x.id}" data-f="nombre" aria-label="Nombre"><label class="mut">Minutos <input class="mic" type="number" min="0" value="${x.minutos??''}" data-chg="pasef" data-id="${x.id}" data-f="minutos" aria-label="Minutos"></label><button type="button" class="ib" data-act="pasedel" data-id="${x.id}" aria-label="Quitar" title="Quitar">×</button></div>${ctlEns(p,'pases',x)}<input class="itx" style="margin-top:6px" value="${esc(x.notas||'')}" data-chg="pasef" data-id="${x.id}" data-f="notas" placeholder="Cambios de escena que fallan, cosas que mejorar…" aria-label="Notas"></div>`).join('')}
   ${min?`<div class="muted">Duración aproximada del musical según los pases: <b>${min} min</b> (sin descanso).</div>`:''}`);
 }
+function tareasCard(p){
+  const T=DB.tareas.filter(t=>t.proyecto_id===p.id);if(!T.length)return '';
+  const cnt=new Map(),dias=DB.diario.filter(d=>d.proyecto_id===p.id&&d.fecha<=hoy());
+  dias.forEach(d=>(d.items||[]).forEach(k=>{if(k[0]==='t')cnt.set(k.slice(2),(cnt.get(k.slice(2))||0)+1)}));
+  const gs=gruposT(p),mx=Math.max(1,...T.map(t=>cnt.get(t.id)||0));
+  const html=gs.map((g,i)=>{const l=T.filter(t=>(t.grupo||'')===g).map(t=>({t,n:cnt.get(t.id)||0})).sort((a,b)=>b.n-a.n),tot=l.reduce((a,x)=>a+x.n,0);return `<div class="sec-l"><span>${g?esc(g):'Tareas de clase'}</span><small>${pl(tot,'vez','veces')}</small></div>`+l.map(x=>bar(esc(x.t.nombre),x.n,mx,`color-mix(in srgb,var(--tk${i%6}) 70%,var(--card))`,x.n===1?' día':' días')).join('')}).join('');
+  return sec('Tareas de clase',`<div class="muted" style="margin-bottom:6px;font-size:12.5px">Cuántos días se ha trabajado cada tarea según el diario.</div>${html}`,'var(--tk0)');
+}
 function musical(p){
   const ss=escenasDe(p).filter(e=>e.tipo!=='descanso'),L=numerosDe(p),pjs=personajesDe(p),al=alumnosDe(p);
   const cn=k=>L.filter(x=>comoDe(x)===k).length,cr=cambiosRapidos(p).length;
@@ -54,12 +63,12 @@ function musical(p){
   const top=pjs.map(x=>({x,w:pesoPj(p,x.nombre)})).filter(o=>o.w!==null).slice(0,10),mx=Math.max(1,...top.map(o=>o.w));
   const obj=objetosDe(p).filter(o=>DB.items.some(i=>i.objeto_id===o.id)),tengo=obj.filter(o=>o.tengo).length;
   const kp=`<div class="grid3" style="margin-bottom:12px">${kpi(ss.filter(e=>e.cuenta!==false).length,'escenas','var(--escena)')}${kpi(L.length,'canciones y números','var(--vocal)')}${kpi(pjs.length,'personajes','var(--s-mus)')}${kpi(al.length,'alumnos','var(--s-al)')}${kpi(ex||'—','extras','var(--tec)')}${kpi(cr||'—','cambios rápidos','var(--s-dia)')}</div>`;
-  const reparto=top.length?sec('Quién habla más',top.map(o=>{const t=tipoPj(p,o.x),c=t==='prota'?'var(--s-mus)':t==='secundario'?'var(--s-dia)':'var(--tec)';return `<div style="margin:9px 0"><div class="row" style="justify-content:space-between;font-size:14px;align-items:center"><span><b>${esc(o.x.nombre)}</b> <span class="chip pj-${t}" style="font-size:11px">${TIPO_PJ[t]||''}</span></span><b style="color:${c}">${pctTxt(o.w)}</b></div><div class="bar"><i style="width:${Math.max(2,Math.min(100,o.w*100/mx))}%;background:${c}"></i></div></div>`}).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">La barra completa es el personaje que más habla; los demás, en proporción. El porcentaje es de las palabras del guion.</div>`):'';
+  const reparto=top.length?sec('Quién habla más',top.map(o=>{const t=tipoPj(p,o.x),c=t==='prota'?'var(--s-mus)':t==='secundario'?'var(--s-dia)':'var(--tec)';return `<div style="margin:12px 0"><div class="row" style="justify-content:space-between;font-size:14px;align-items:center;margin-bottom:7px"><span><b>${esc(o.x.nombre)}</b> <span class="chip pj-${t}" style="font-size:11px">${TIPO_PJ[t]||''}</span></span><b style="color:${c}">${pctTxt(o.w)}</b></div><div class="bar"><i style="width:${Math.max(2,Math.min(100,o.w*100/mx))}%;background:color-mix(in srgb,${c} 60%,var(--card))"></i></div></div>`}).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">La barra completa es el personaje que más habla; los demás, en proporción. El porcentaje es de las palabras del guion.</div>`):'';
   const musica=L.length?sec('Cómo suena la música',[['playback','Playback'],['karaoke','Karaoke'],['coro_karaoke','Coro con karaoke'],['coro_orquesta','Coro con orquesta'],['orquesta','Orquesta'],['acapella','A cappella']].filter(([k])=>cn(k)).map(([k,l],i)=>bar(l,cn(k),L.length,['var(--baile)','var(--vocal)','var(--s-al)','var(--escena)','var(--tec)','var(--s-est)'][i%6])).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">${L.filter(x=>x.tipo==='baile').length} de baile y ${L.filter(x=>x.tipo==='vocal').length} vocales.</div>`):'';
   const prod=obj.length?sec('Escenografía y atrezo',bar('Objetos conseguidos',tengo,obj.length,'var(--taller)',' de '+obj.length)+`<div class="muted" style="font-size:12px">${pl(obj.filter(o=>o.tipo==='atrezo').length,'objeto')} de atrezo y ${pl(obj.filter(o=>o.tipo!=='atrezo').length,'elemento')} de escenografía.</div>`):'';
   let mic='';if(microsOn(p)&&!simple(p)){try{const R=microsReales(p),cfg=microsCfg(p);mic=sec('Micros',`<div>Como mucho ${R.max} diademas a la vez, de ${cfg.dia} disponibles · ${pl(R.relevos.length,'relevo')} de micro</div>`)}catch{}}
   const extras=ex?sec('Extras',`${pl(ex,'extra')} en total en ${pl(ss.filter(e=>nExtras(e)).length,'escena')} · ${pl(exAl,'alumno')} con nombre.`):'';
-  return kp+planCard(p)+reparto+musica+prod+mic+extras;
+  return kp+planCard(p)+tareasCard(p)+reparto+musica+prod+mic+extras;
 }
 export const vEstadCuerpo=p=>musical(p);
 export function vEstad(p){

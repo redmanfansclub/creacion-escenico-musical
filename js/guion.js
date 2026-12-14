@@ -149,6 +149,8 @@ export function pesoPj(p,nombre){
   partes.forEach(n=>{if(_memo.m.has(n)){t+=_memo.m.get(n);hay=true}});
   return hay?t:null;
 }
+export const colPeso=t=>`color-mix(in srgb,#3a9d6a ${Math.round(Math.max(0,Math.min(1,t))*100)}%,#ecdc94)`;
+export function pesoMax(p){let m=0;personajesDe(p).forEach(x=>{const w=pesoPj(p,x.nombre);if(w>m)m=w});return m||1}
 export const faltan=(p,datos)=>{const ya=new Set(personajesDe(p).map(x=>norm(x.nombre)));return pesoGuion(datos).lista.filter(r=>!NO_PJ.test(norm(r.nombre))&&!ya.has(norm(r.nombre)))};
 /* ---------- PDF limpio del guion ---------- */
 const CSS_GUI=`.gu h2{font-family:'Playfair Display',serif;font-size:19px;margin:20px 0 2px;color:#7a1f3d;break-after:avoid}.gu .meta{font-size:10.5px;color:#666;margin:0 0 8px}
@@ -196,7 +198,8 @@ export function vGuion(p){
   if(!d)return `<div class="muted" style="margin-bottom:12px">Pega el guion como texto (los dos actos seguidos). La app lo analiza, saca las escenas, los personajes y cuánto habla cada uno, y lo guarda para tenerlo de cursos anteriores. No hace falta convertirlo a nada.</div>`+caja('Guion','Analizar y guardar');
   const w=pesoGuion(d),nInt=d.escenas.reduce((t,e)=>t+e.bloques.filter(b=>b.t==='h').length,0),fa=faltan(p,d),pjs=personajesDe(p);
   const ya=new Set(pjs.map(x=>norm(x.nombre)));
-  const fila=r=>`<div class="lrow gui-r"><span class="gn">${esc(r.nombre)}${ya.has(norm(r.nombre))?'':' <small class="muted">sin personaje</small>'}</span><span class="gb"><i style="width:${Math.min(100,r.pct*3.2).toFixed(1)}%"></i></span><span class="gv"><b>${r.pct.toFixed(1)} %</b> <small>${r.pal} palabras · ${r.int} int. · ${r.esc} esc.</small></span></div>`;
+  const mxp=Math.max(1,...w.lista.filter(r=>!NO_PJ.test(norm(r.nombre))).map(r=>r.pct));
+  const fila=r=>`<div class="lrow gui-r"><span class="gn">${esc(r.nombre)}${ya.has(norm(r.nombre))?'':' <small class="muted">sin personaje</small>'}</span><span class="gb"><i style="width:${Math.max(2,Math.min(100,r.pct*100/mxp)).toFixed(1)}%;--pwc:${colPeso(r.pct/mxp)}"></i></span><span class="gv"><b>${r.pct.toFixed(1)} %</b> <small>${r.pal} palabras · ${r.int} int. · ${r.esc} esc.</small></span></div>`;
   return `<div class="muted" style="margin-bottom:12px">Guion guardado: <b>${d.escenas.length}</b> escenas · <b>${nInt}</b> intervenciones · <b>${w.tot}</b> palabras. El peso de cada personaje se calcula con sus palabras; es una guía para decidir quién es principal o secundario.</div>
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn gold" data-act="guionpdf">PDF del guion</button><button class="btn" data-act="guionjson">Descargar JSON</button><button class="btn" data-act="guionsync">${escenasDe(p).length?'Actualizar la escaleta desde el guion':'Crear las escenas y canciones en la escaleta'}</button>${fa.length?`<button class="btn" data-act="guionpjs">Crear los ${fa.length} personajes que faltan</button>`:''}</div>
   <div class="sec-l"><span>Peso de cada personaje</span><small>${w.lista.length}</small></div><div class="lista">${w.lista.map(fila).join('')}</div>

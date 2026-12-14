@@ -60,7 +60,7 @@ export const A={
     if(!confirm(n?`Ese día tiene ${n} marca(s) que se borrarán. ¿Marcarlo como festivo / sin clase?`:'¿Marcar ese día como festivo / sin clase? No contará para la nota.'))return;
     if(s){if(n){const {error}=await sb.from('pe_marcas').delete().eq('sesion_id',s.id);if(error)return fail(error);DB.marcas=DB.marcas.filter(m=>m.sesion_id!==s.id)}await upd('sesiones',s.id,{sin_clase:true,cerrada:true,motivo:el.dataset.m||''})}
     else await ins('sesiones',{proyecto_id:p.id,fecha:f,clave:k,tipo:'clase',nombre:'',peso:1,evaluacion:evDeSeguro(p,f),cerrada:true,sin_clase:true,motivo:el.dataset.m||''});
-    view.sel=null;render()},
+    view.sel={fecha:f,clave:k};render()},
   convertir:async el=>{const s=sesDe(P(),el.dataset.f,el.dataset.k||'clase');if(s&&await del('sesiones',s.id)){view.sel={fecha:el.dataset.f,clave:el.dataset.k||'clase'};render()}},
   delextra:async el=>{if(!confirm('¿Borrar este día extra y sus marcas?'))return;const s=sesDe(P(),el.dataset.f,el.dataset.k);if(s&&await del('sesiones',s.id)){DB.marcas=DB.marcas.filter(m=>m.sesion_id!==s.id);view.sel=null;render()}},
   fjust:async el=>{const m=DB.marcas.find(x=>x.id===el.dataset.id);if(!m)return;await upd('marcas',m.id,{color:m.color==='falta'?'falta_j':'falta'});render()},
@@ -72,7 +72,7 @@ export const A={
   cerrar:async()=>{const p=P(),d=selActual(p,agenda(p));if(!d)return;const s=await sesionSel(p);if(!s)return;
     const mm=DB.marcas.filter(m=>m.sesion_id===s.id),gA=alumnosDe(p,GID()),idsG=new Set(gA.map(a=>a.id)),n=gA.filter(a=>!mm.some(m=>m.alumno_id===a.id)&&!apDe(s.id,a.id)).length,nm=mm.filter(m=>idsG.has(m.alumno_id)&&(pendMotivo(m)||pendMotivoRol(m))).length,nr=mm.filter(m=>idsG.has(m.alumno_id)&&pendRol(m,s.evaluacion)).length;
     if(n||nm||nr){view.cerrando=true;toast(`${n?`Faltan ${n} alumno(s) por marcar. `:''}${nm?`Falta el motivo en ${nm} marca(s). `:''}${nr?`Falta elegir el rol de ${nr} alumno(s). `:''}El día no se cierra hasta completarlo.`,6500);render();return}
-    if(confirm(`Todo completo. ¿Cerrar el ${fd(d.fecha)}?`)){await setCierreDia(s.id,GID(),true);view.cerrando=false;view.sel=null;view.evTab=null;toast('Día cerrado');render()}},
+    if(confirm(`Todo completo. ¿Cerrar el ${fd(d.fecha)}?`)){await setCierreDia(s.id,GID(),true);view.cerrando=false;view.sel={fecha:d.fecha,clave:d.clave};toast('Día cerrado');render()}},
   vertodos:()=>{view.cerrando=false;render()},
   reabrir:async()=>{const p=P(),d=selActual(p,agenda(p));if(d&&d.ses){if(evCerrada(p,d.ses.evaluacion,GID()))return toast('La evaluación está cerrada: no se pueden cambiar sus días.');await setCierreDia(d.ses.id,GID(),false);render()}},
   gsel:el=>{view.gid=el.dataset.id;view.sel=null;render()},

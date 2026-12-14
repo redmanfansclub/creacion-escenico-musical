@@ -3,7 +3,7 @@ import { esc, view, P, puedeFicha, ordAl, hoy, PUEDE_MUS, YO } from './datos.js'
 import { pdfDoc, pdfHdr, cursoTxt } from './pdf.js';
 import { head, subtabs } from './marco.js';
 import { simple, escenasDe, etq, nomEsc, corto, nomLargo, elencoDe, personajesDe, microDe, actorDe, microsCfg, numerosDe, micChip, micEtq, esMano, pistaHtml, CSS_ESC, itemsDe, comoTxt, cantaTxt, necesitaMic, pctTxt, TIPO_PJ, tipoPj, extrasDe, exTxt, nExtras } from './escaleta.js';
-import { pesoPj } from './guion.js';
+import { pesoPj, colPeso, pesoMax } from './guion.js';
 import { objetosDe, objDe, segObj, eqObj } from './escenografia.js';
 import { microsReales } from './canciones.js';
 import { vProd } from './produccion.js';
@@ -78,7 +78,7 @@ const filasRep=p=>personajesDe(p).map(x=>({x,a:alu(x.alumno_id),s:alu(x.sustitut
 function lRep(p){
   const l=filasRep(p);if(!l.length)return '<div class="card muted">Todavía no hay reparto.</div>';
   const ex=extrasPorAlumno(p);
-  return imp('rep')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Micro</th><th>Personaje</th><th>Rol</th><th>Peso</th><th>Interpreta</th><th>Sustituto/a</th></tr></thead><tbody>${l.map(({x,a,s})=>{const w=pesoPj(p,x.nombre);return `<tr><td style="width:60px">${micChip(x.micro)}</td><td><b>${esc(x.nombre)}</b></td><td><span class="chip pj-${tipoPj(p,x)}">${esc(TIPO_PJ[tipoPj(p,x)]||'')}</span></td><td class="mut">${w===null?'':pctTxt(w)}</td><td>${esc(nombreAl(a)||'—')}</td><td class="mut">${esc(nombreAl(s))}</td></tr>`}).join('')}</tbody></table></div>`+
+  return imp('rep')+`<div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Micro</th><th>Personaje</th><th>Rol</th><th>Peso</th><th>Interpreta</th><th>Sustituto/a</th></tr></thead><tbody>${l.map(({x,a,s})=>{const w=pesoPj(p,x.nombre);return `<tr><td style="width:60px">${micChip(x.micro)}</td><td><b>${esc(x.nombre)}</b></td><td><span class="chip pj-${tipoPj(p,x)}">${esc(TIPO_PJ[tipoPj(p,x)]||'')}</span></td><td>${w===null?'':`<span class="pw" style="--pwc:${colPeso(w/pesoMax(p))}">${pctTxt(w)}</span>`}</td><td>${esc(nombreAl(a)||'—')}</td><td class="mut">${esc(nombreAl(s))}</td></tr>`}).join('')}</tbody></table></div>`+
   (ex.length?`<h3 style="margin:18px 0 6px">Extras</h3><div class="card" style="overflow:auto"><table class="rt"><thead><tr><th>Escena</th><th>Extras</th></tr></thead><tbody>${escenasDe(p).filter(e=>nExtras(e)).map(e=>`<tr><td style="width:30%"><b>${esc(nomEsc(e))}</b> <span class="mut">· ${nExtras(e)}</span></td><td>${exTxt(e,true)}</td></tr>`).join('')}</tbody></table></div>`:'');
 }
 const extrasPorAlumno=p=>escenasDe(p).filter(e=>nExtras(e));

@@ -1,5 +1,5 @@
 import { DB } from './calculo.js';
-import { P, YO, del, esc, hoy, ins, toast, upd, view } from './datos.js';
+import { P, TBL, YO, del, esc, fail, hoy, ins, sb, toast, uid, upd, view } from './datos.js';
 import { render, subtabs } from './marco.js';
 import { escenasDe, numerosDe, etq, nomEsc } from './escaleta.js';
 import { DOWL, evDeSeguro, fd } from './hoy.js';
@@ -19,8 +19,13 @@ export function trabajables(p){
   const ult=Math.max(1,...ss.map(e=>e.acto||1));
   DB.objetos.filter(o=>o.proyecto_id===p.id&&o.taller).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es')).forEach(o=>out.push({k:'o:'+o.id,t:'o',acto:0,txt:o.nombre}));
   DB.pases.filter(q=>q.proyecto_id===p.id).sort((a,b)=>(a.orden||0)-(b.orden||0)).forEach(q=>out.push({k:'p:'+q.id,t:'p',acto:q.acto||ult,txt:q.nombre||'Pase'}));
+  DB.tareas.filter(t=>t.proyecto_id===p.id).sort(ordenT).forEach(t=>out.push({k:'t:'+t.id,t:'t',acto:'T',txt:t.nombre,grupo:t.grupo||'',tid:t.id,gi:grupoIdx(p,t.grupo||'')}));
   return out;
 }
+const ordenT=(a,b)=>(a.orden||0)-(b.orden||0)||String(a.nombre).localeCompare(String(b.nombre),'es');
+export const gruposT=p=>[...new Set(DB.tareas.filter(t=>t.proyecto_id===p.id).sort(ordenT).map(t=>t.grupo||''))];
+const grupoIdx=(p,g)=>Math.max(0,gruposT(p).indexOf(g))%6;
+export const puedeT=t=>!YO||t.prof_id===YO.id;
 /* Resumen de lo trabajado en una evaluación (para el Resumen de Evaluación; solo lectura) */
 export function vTrabajado(p,e){
   const evD=f=>{const s=DB.sesiones.find(x=>x.proyecto_id===p.id&&x.fecha===f);return s?Number(s.evaluacion):evDeSeguro(p,f)};
@@ -34,20 +39,27 @@ export const diaDe=(p,f)=>DB.diario.find(d=>d.proyecto_id===p.id&&d.fecha===f);
 const chipsDe=(p,d)=>{const m=new Map(trabajables(p).map(x=>[x.k,x]));return (d&&d.items||[]).map(k=>m.get(k)).filter(Boolean)};
 const fechaTxt=f=>DOWL[new Date(f+'T12:00:00').getDay()]+' '+fd(f);
 const pre=x=>x.t==='b'?'♪ ':x.t==='o'?'🔨 ':'';
-const chip=x=>`<span class="tw ${x.t}">${pre(x)}${esc(x.txt)}</span>`;
+const tcl=x=>x.t==='t'?' tk'+x.gi:'';
+const chip=x=>`<span class="tw ${x.t}${tcl(x)}">${pre(x)}${esc(x.txt)}</span>`;
 /* ---------- panel para marcar lo trabajado en una fecha ---------- */
-function panel(p,f,sinNota){
-  const L=trabajables(p),d=diaDe(p,f),on=new Set(d&&d.items||[]);
-  if(!L.length)return `<div class="muted">Todavía no hay escenas. Créalas en <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="esc">Musical → Escaleta</a> o, si ya pegaste el guion, con el botón «Crear las escenas en la escaleta» de <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="guion">Musical → Guion</a>.</div>`;
-  const actos=[...new Set(L.map(x=>x.acto))].sort((a,b)=>(a||99)-(b||99));
-  return actos.map(a=>`<div class="tw-ac">${actos.length>1?`<small>${a===0?'Escenografía (taller)':'Acto '+(a===1?'I':a===2?'II':a)}</small>`:''}<div class="tw-l">${L.filter(x=>x.acto===a).map(x=>`<button type="button" class="tw ${x.t} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${pre(x)}${esc(x.txt)}</button>`).join('')}</div></div>`).join('')+`${YO||sinNota?'':`<label style="display:block;margin-top:10px">Nota del día<textarea rows="2" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></label>`}`;
+function bloqueTareas(p,f,L,on){
+  const T=L.filter(x=>x.t==='t'),gs=[...new Set(T.map(x=>x.grupo))],ed=view.tareaEd,tEd=ed&&ed!=='new'?DB.tareas.find(t=>t.id===ed):null;
+  const chipT=x=>{const t=DB.tareas.find(q=>q.id===x.tid);return `<span class="tw-w"><button type="button" class="tw t tk${x.gi} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${esc(x.txt)}</button>${t&&puedeT(t)?`<button type="button" class="tw-ed" data-act="tareaed" data-id="${x.tid}" aria-label="Editar la tarea ${esc(x.txt)}" title="Editar o borrar">✎</button>`:''}</span>`};
+  const form=ed?`<form data-form="tareasave" class="tarea-f"><input type="hidden" name="id" value="${tEd?tEd.id:''}"><input type="hidden" name="f" value="${f}"><input name="nombre" required maxlength="60" placeholder="Qué habéis hecho (leer el guion, grabar voces…)" value="${esc(tEd?tEd.nombre:'')}" aria-label="Nombre de la tarea"><input name="grupo" list="tgrupos" maxlength="30" placeholder="Grupo (Guion, Acto I, Voces…)" value="${esc(tEd?tEd.grupo:(view.tareaGrupo||''))}" aria-label="Grupo de la tarea"><datalist id="tgrupos">${[...new Set(['Guion','Acto I','Acto II','Voces','Casting','Otras',...gs.filter(Boolean)])].map(g=>`<option value="${esc(g)}">`).join('')}</datalist><span class="row" style="gap:6px"><button class="btn sm gold" type="submit">${tEd?'Guardar':'Crear y marcar hoy'}</button><button type="button" class="btn sm" data-act="tareaed" data-id="">Cancelar</button>${tEd?'<button type="button" class="btn sm bad" data-act="tareadel" data-id="'+tEd.id+'">Borrar</button>':''}</span></form>`:'';
+  return `<div class="tw-ac tw-tareas">${gs.length?gs.map(g=>`<small>${g?'Tareas · '+esc(g):'Tareas de clase'}</small><div class="tw-l">${T.filter(x=>x.grupo===g).map(chipT).join('')}</div>`).join(''):'<small>Tareas de clase</small><div class="muted" style="font-size:12.5px">Crea aquí lo que hacéis en clase además de las escenas (leer el guion, grabar voces, casting…).</div>'}<div class="tw-l" style="margin-top:6px">${ed?'':'<button type="button" class="tw add" data-act="tareaed" data-id="new">+ tarea</button>'}</div>${form}</div>`;
+}
+function panel(p,f,sinNota,soloT){
+  const L=trabajables(p),d=diaDe(p,f),on=new Set(d&&d.items||[]),E=L.filter(x=>x.t!=='t');
+  const sin=!E.length?`<div class="muted">Todavía no hay escenas. Créalas en <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="esc">Musical → Escaleta</a> o, si ya pegaste el guion, con el botón «Crear las escenas en la escaleta» de <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="guion">Musical → Guion</a>.</div>`:'';
+  const actos=[...new Set(E.map(x=>x.acto))].sort((a,b)=>(a||99)-(b||99));
+  const esc_=soloT?'':sin+actos.map(a=>`<div class="tw-ac">${actos.length>1?`<small>${a===0?'Escenografía (taller)':'Acto '+(a===1?'I':a===2?'II':a)}</small>`:''}<div class="tw-l">${E.filter(x=>x.acto===a).map(x=>`<button type="button" class="tw ${x.t} ${on.has(x.k)?'on':''}" data-act="trabajotog" data-f="${f}" data-k="${x.k}" aria-pressed="${on.has(x.k)}">${pre(x)}${esc(x.txt)}</button>`).join('')}</div></div>`).join('');
+  return esc_+bloqueTareas(p,f,L,on)+`${YO||sinNota?'':`<label style="display:block;margin-top:10px">Nota del día<textarea rows="2" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></label>`}`;
 }
 /* ---------- tarjeta en «Día a día» ---------- */
 export function vTrabajo(p,f){
   if(!p||!f)return '';
-  if(YO&&YO.tipo!=='musica'){const d=diaDe(p,f),ch=chipsDe(p,d);return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b></div>${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Todavía no se ha apuntado lo trabajado este día.</div>'}</div>`}
-  const d=diaDe(p,f),ch=chipsDe(p,d),abierto=view.trabajo===f;
-  const izq=abierto?panel(p,f,true):ch.length?`<div class="tw-l">${ch.map(chip).join('')}</div>`:'<div class="muted">Escenas y bailes que has trabajado en esta clase.</div>';
+  const apoyo=!!YO&&YO.tipo!=='musica',d=diaDe(p,f),ch=chipsDe(p,d),abierto=view.trabajo===f;
+  const izq=abierto?panel(p,f,true,apoyo):ch.length?`<div class="tw-l">${ch.map(chip).join('')}</div>`:`<div class="muted">${apoyo?'Todavía no se ha apuntado lo trabajado este día.':'Escenas, bailes y tareas que has trabajado en esta clase.'}</div>`;
   const nota=YO?'':`<div class="trab-n"><small>Nota del día</small><textarea rows="3" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></div>`;
   return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b><button type="button" class="btn sm ${ch.length?'':'gold'}" data-act="trabajoabre" data-f="${f}">${abierto?'Listo':ch.length?'Cambiar':'Apuntar'}</button></div><div class="trab-g ${nota?'dos':''}"><div class="trab-l">${izq}</div>${nota}</div></div>`;
 }
@@ -65,18 +77,33 @@ export function vDiario(p){
   const abiertoNuevo=!ro&&view.trabajo&&!dias.some(d=>d.fecha===view.trabajo)?`<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(view.trabajo))}</b><button type="button" class="btn" data-act="trabajoabre" data-f="${view.trabajo}">Listo</button></div><div style="margin-top:10px">${panel(p,view.trabajo)}</div></div>`:'';
   return `<div class="muted" style="margin-bottom:12px">${ro?'Diario de clase (solo lectura): qué escenas, bailes y trabajos de escenografía se han trabajado cada día.':'Tu diario de clase: qué escenas, bailes y trabajos de escenografía has trabajado cada día. Sirve para saber qué falta por ensayar y qué se trabajó en cada momento.'}</div>${add}${cob}<div class="sec-l"><span>Días apuntados</span><small>${dias.length}</small></div>${abiertoNuevo}${dias.map(fila).join('')||(abiertoNuevo?'':'<div class="vacia" style="padding:18px;text-align:center">Todavía no se ha apuntado ningún día.</div>')}${sc}`;
 }
-const asegura=async(p,f)=>{let d=diaDe(p,f);if(d)return d;const r=await ins('diario',{proyecto_id:p.id,fecha:f,items:[],nota:''});return r?r[0]:null};
+/* Se anota al instante en pantalla y se guarda en segundo plano (en orden por día), así lo escrito se ve enseguida */
+const cola=new Map();
+const enc=(id,fn)=>{const q=(cola.get(id)||Promise.resolve()).then(fn).catch(e=>fail(e));cola.set(id,q);return q};
+function guardaDia(p,f,patch){
+  const d=diaDe(p,f);
+  if(d){Object.assign(d,patch);const id=d.id;return enc(id,async()=>{const {error}=await sb.from(TBL.diario).update(patch).eq('id',id);if(error)fail(error)})}
+  const n={id:uid(),proyecto_id:p.id,fecha:f,items:[],nota:'',...patch};DB.diario.push(n);
+  return enc(n.id,async()=>{const {error}=await sb.from(TBL.diario).insert([n]);if(error){fail(error);DB.diario=DB.diario.filter(x=>x.id!==n.id)}});
+}
+const itemsDe=(p,f)=>new Set((diaDe(p,f)||{}).items||[]);
 export const A_DIA={
-  trabajoabre:el=>{const f=el.dataset.f;view.trabajo=view.trabajo===f?null:f;render()},
-  trabajotog:async el=>{const p=P(),f=el.dataset.f,k=el.dataset.k,d=await asegura(p,f);if(!d)return;const s=new Set(d.items||[]);s.has(k)?s.delete(k):s.add(k);await upd('diario',d.id,{items:[...s]});render()},
+  trabajoabre:el=>{const f=el.dataset.f;view.trabajo=view.trabajo===f?null:f;view.tareaEd=null;render()},
+  trabajotog:el=>{const p=P(),f=el.dataset.f,k=el.dataset.k,s=itemsDe(p,f);s.has(k)?s.delete(k):s.add(k);guardaDia(p,f,{items:[...s]});render()},
+  tareaed:el=>{view.tareaEd=el.dataset.id||null;render()},
+  tareadel:async el=>{const t=DB.tareas.find(x=>x.id===el.dataset.id);if(!t||!puedeT(t))return;if(!confirm('¿Borrar la tarea «'+t.nombre+'»? Dejará de salir en los días en que la marcaste.'))return;view.tareaEd=null;if(await del('tareas',t.id))render()},
   trabajodel:async el=>{const p=P(),d=diaDe(p,el.dataset.f);if(!d)return;if(!confirm('¿Borrar lo apuntado de ese día?'))return;view.trabajo=null;if(await del('diario',d.id))render()},
   tam:()=>{const n=tamAct()==='p'?'m':'p';localStorage.setItem('cem_tam',n);aplicaTam();toast(n==='p'?'Letra pequeña: se ve más en pantalla':'Letra normal')}
 };
 export const C_DIA={
-  trabajonota:async el=>{const p=P(),d=await asegura(p,el.dataset.f);if(d)await upd('diario',d.id,{nota:el.value.trim()})}
+  trabajonota:el=>{guardaDia(P(),el.dataset.f,{nota:el.value.trim()})}
 };
 export const F_DIA={
-  diaadd:async d=>{if(!d.fecha)return;view.trabajo=d.fecha;render()}
+  diaadd:async d=>{if(!d.fecha)return;view.trabajo=d.fecha;render()},
+  tareasave:async d=>{const p=P(),nombre=(d.nombre||'').trim(),grupo=(d.grupo||'').trim();if(!nombre)return;
+    if(d.id){const t=DB.tareas.find(x=>x.id===d.id);if(!t||!puedeT(t))return;if(await upd('tareas',t.id,{nombre,grupo})){view.tareaEd=null;render()}return}
+    const r=await ins('tareas',{proyecto_id:p.id,nombre,grupo,orden:Math.floor(Date.now()/1000),...(YO?{prof_id:YO.id}:{})});if(!r)return;
+    const s=itemsDe(p,d.f);s.add('t:'+r[0].id);guardaDia(p,d.f,{items:[...s]});view.tareaEd=null;view.tareaGrupo=grupo;render()}
 };
 /* ---------- tamaño de la letra (pequeña, normal, grande) ---------- */
 export const tamInicial=()=>window.innerWidth<=560?'p':'m';
