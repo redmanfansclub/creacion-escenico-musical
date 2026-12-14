@@ -85,8 +85,7 @@ export function vDocumentos(p){return driveCard(p)+vDocs(p)+`<h3 style="font-siz
 export function vMus(p){
   if(YO)return vLectura(p);
   const sub=view.sub,B=esBach(p);
-  const wrap=h=>`<div class="colp">${h}</div>`;
-  const cuerpo=sub==='esc'?wrap(statsLink('musical')+vEscaleta(p)):sub==='pj'?wrap(statsLink('musical')+vPersonajes(p)):sub==='guion'?wrap(statsLink('musical')+vGuion(p)):sub==='tec'?wrap(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?wrap(statsLink('dinero')+vCuentas(p)):sub==='patro'&&B?wrap(vPatro(p)):sub==='tram'&&B?wrap(vTram(p)):sub==='act'?wrap(vEventos(p)):sub==='doc'?wrap(vDocumentos(p)):vPortada(p);
+  const cuerpo=sub==='esc'?(statsLink('musical')+vEscaleta(p)):sub==='pj'?(statsLink('musical')+vPersonajes(p)):sub==='guion'?(statsLink('musical')+vGuion(p)):sub==='tec'?(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?(statsLink('dinero')+vCuentas(p)):sub==='patro'&&B?(vPatro(p)):sub==='tram'&&B?(vTram(p)):sub==='act'?(vEventos(p)):sub==='doc'?(vDocumentos(p)):vPortada(p);
   return head(p)+subtabs(subsDe('mus',p),sub,'sub')+cuerpo;
 }
 /* ---------- archivo de cursos anteriores (solo consulta) ---------- */

@@ -119,6 +119,7 @@ body:not(.light) .mg-c.sel{background:var(--goldbg)}
 .al.fila .al-main{display:inline-block;font-size:14px;font-weight:700;padding:3px 12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:999px;background:var(--chip);color:var(--ink);font-style:italic}
 .cards .al.fila>.al-n{overflow:visible!important}
 .cards .al.fila .al-b:empty{display:none}
+@media (min-width:900px){.cards .al.fila .al-b:empty{display:block}}
 
 /* ---------- presentaciones ---------- */
 .mg-p{grid-template-columns:1fr!important}.mg-p>.mg-e{grid-column:1/-1}

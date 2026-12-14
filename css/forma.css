@@ -151,8 +151,6 @@ input[type=checkbox].redonda:checked::after{content:"";position:absolute;left:7.
 details.qd{padding:12px 16px;margin-bottom:12px}
 details.qd .qa{margin:12px 0 2px}
 
-.colp{max-width:900px}
-
 /* ---------- Tablas anchas en móvil y iPad: la primera columna se queda fija al deslizar ---------- */
 .scroll{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 @media (max-width:820px){

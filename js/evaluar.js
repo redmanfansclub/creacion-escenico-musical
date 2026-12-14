@@ -159,19 +159,11 @@ export function vFicha(p){
 }
 export function rolesDeAl(a,ev){return DB.asignaciones.filter(x=>x.alumno_id===a.id&&(!ev||asgEvs(x).includes(ev))).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{},t=topesDe(ro,x);return {id:ro.id,pj:x.personaje||'',n:rolNom(ro,x,a),cl:rolClase(ro),v:t.dia+t.rol/100+(x.nivel==='principal'?0.001:0),tp:fmtTopes(ro,x),ad:t.ad}}).sort((x,y)=>y.v-x.v)}
 export const segRoles=er=>`<div class="seg noprint" style="max-width:520px">${[1,2,3].map(e=>`<button class="${er===e?'on':''}" data-act="evroles" data-v="${e}">Roles de la ${e}ª</button>`).join('')}</div>`;
-/* Qué hace cada alumno en el musical: sus personajes; si no tiene, de quién es sustituto; si no, su papel más importante (o el de extra) */
-function quienEs(p,a,rs){
-  const mios=DB.personajes.filter(x=>x.proyecto_id===p.id&&x.alumno_id===a.id).sort((x,y)=>(pesoPj(p,y.nombre)||0)-(pesoPj(p,x.nombre)||0)).map(x=>x.nombre);
-  if(mios.length)return mios;
-  const sus=DB.personajes.filter(x=>x.proyecto_id===p.id&&x.sustituto_id===a.id).map(x=>x.nombre);
-  if(sus.length)return ['Sustituto/a de '+sus.join(', ')];
-  const ex=[...new Set(DB.elenco.filter(x=>x.proyecto_id===p.id&&x.tipo==='extra'&&x.alumno_id===a.id).map(x=>String(x.nota||'').trim()).filter(Boolean))];
-  if(!rs.length)return ex.length?ex:[];
-  return [/extra/i.test(rs[0].n)?(ex.length?ex.join(', '):'Extra'):rs[0].n];
-}
+/* Personajes de cada alumno (solo los que actúan y tienen personaje asignado; el rol ya se ve a la derecha) */
+const quienEs=(p,a)=>DB.personajes.filter(x=>x.proyecto_id===p.id&&x.alumno_id===a.id).sort((x,y)=>(pesoPj(p,y.nombre)||0)-(pesoPj(p,x.nombre)||0)).map(x=>x.nombre);
 export function vAlumnos(p){
   const als=alumnosVis(p),er=evR(p),sc=v=>v===null||v===undefined?'—':fmt(v);
-  return segRoles(er)+`<div class="muted" style="margin-bottom:12px">Roles de la ${er}ª evaluación, de mayor a menor valor. Pulsa un alumno para abrir su ficha${PUEDE_ROLES()?' o el lápiz para cambiar sus roles':''}. A la derecha, la nota del día a día, la de sus roles y la nota total.</div><div class="cards">`+(als.map(a=>{const f=calcFinal(p,a),ce=calcEval(p,a,er),rs=rolesDeAl(a,er),q=quienEs(p,a,rs);
+  return segRoles(er)+`<div class="muted" style="margin-bottom:12px">Roles de la ${er}ª evaluación, de mayor a menor valor. Pulsa un alumno para abrir su ficha${PUEDE_ROLES()?' o el lápiz para cambiar sus roles':''}. A la derecha, la nota del día a día, la de sus roles y la nota total.</div><div class="cards">`+(als.map(a=>{const f=calcFinal(p,a),ce=calcEval(p,a,er),rs=rolesDeAl(a,er),q=quienEs(p,a);
     return `<div class="al fila al-click" data-act="ficha" data-id="${a.id}" role="button" tabindex="0"><div class="al-a"><b style="font-size:16px">${nAl(a)}${esAdaptado(a)?' <span class="chip y">Nota adaptada</span>':''}</b></div><div class="al-b">${q.length?`<span class="al-main" title="Su papel en el musical">${q.map(x=>'“'+esc(x)+'”').join(', ')}</span>`:''}</div><div class="al-r">${rs.length?rs.map(x=>`<a href="#" class="rol lnk ${x.cl||''}" data-act="verrol" data-id="${x.id}">${esc(x.n)} <small>${x.tp}</small></a>`).join(''):`<span class="chip r" ${PUEDE_ROLES()?`data-act="rolespanel" data-id="${a.id}" style="cursor:pointer"`:''}>Sin rol en la ${er}ª${PUEDE_ROLES()?' · añadir':''}</span>`}</div><div class="al-n"><span class="dr"><small>Día</small><b>${sc(ce.diaScore)}</b></span><span class="dr"><small>Rol</small><b>${sc(ce.rolScore)}</b></span><span class="nota" style="color:${f.final===null?'var(--mut)':f.final>=8?'var(--ok)':f.final>=5?'var(--mid)':'var(--bad)'}">${fmt(f.final)}</span>${PUEDE_ROLES()?`<button class="ib" data-act="rolespanel" data-id="${a.id}" aria-label="Cambiar roles" title="Cambiar roles">${IC.edit}</button>`:''}</div></div>`}).join('')||'<div class="card muted">Añade alumnos en Configuración.</div>')+'</div>';
 }
 /* Tarjetas de roles: actores y actrices (principales y secundarios) aparte, los roles con 3 o más personas con tarjeta propia
