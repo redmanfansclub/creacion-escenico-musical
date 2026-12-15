@@ -23,13 +23,25 @@ table{width:100%;border-collapse:collapse;font-size:9pt}th{background:#f1e6d6;te
 .ev{break-inside:avoid;margin-bottom:10px}.evh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;font-weight:600}
 .big2{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:15pt}
 footer{margin-top:16px;text-align:center;font-size:7.5pt;color:#8a7a78;border-top:1px solid #dcb45f;padding-top:5px}h3{break-after:avoid}thead{display:table-header-group}.sec{break-inside:avoid}`;
+/* Vista previa en pantalla de cualquier PDF de la app. El PDF real se genera al pulsar «Imprimir / Guardar PDF»
+   (el navegador abre su diálogo, desde el que también se guarda como archivo). */
 export function pdfDoc(titulo,cuerpo,horizontal){
-  const css=PDF_CSS+(horizontal?'@page{size:A4 landscape;margin:11mm 11mm 15mm}':'');
-  const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';document.body.appendChild(f);
+  const css=PDF_CSS+(horizontal?'@page{size:A4 landscape;margin:11mm 11mm 15mm}':'')+'@media screen{body{padding:11mm 11mm 6mm;background:#fff}}';
+  const ancho=horizontal?1123:794;
+  document.querySelector('.pv')?.remove();
+  const ov=document.createElement('div');ov.className='pv noprint';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Vista previa: '+titulo);
+  ov.innerHTML=`<div class="pv-bar"><button type="button" class="pv-x" data-pv="x">← Cerrar</button><span class="pv-t">${esc(titulo)}</span><button type="button" class="pv-p" data-pv="p">Imprimir / Guardar PDF</button></div><div class="pv-nota">Vista previa. La paginación real se ve al imprimir: Safari y otros navegadores muestran la suya.</div><div class="pv-w"><div class="pv-s"><iframe class="pv-f" title="Vista previa del documento"></iframe></div></div>`;
+  document.body.appendChild(ov);document.body.classList.add('pv-on');
+  const f=ov.querySelector('iframe'),w=ov.querySelector('.pv-w'),sc=ov.querySelector('.pv-s');
   const d=f.contentWindow.document;d.open();d.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}</style></head><body>${cuerpo}<footer>CEM · Creación Escénico-Musical · IES Infanta Elena · Departamento de Música · by Manuel Esteve · ${fd(hoy())}</footer></body></html>`);d.close();
-  let hecho=false;const old=document.title;
-  const go=()=>{if(hecho)return;hecho=true;try{document.title=titulo;f.contentWindow.focus();f.contentWindow.print()}catch(e){fail(e)}setTimeout(()=>{document.title=old;f.remove()},4000)};
-  const t=setTimeout(go,2000),rd=f.contentWindow.document.fonts&&f.contentWindow.document.fonts.ready;if(rd)rd.then(()=>{clearTimeout(t);setTimeout(go,300)});
+  /* Se ajusta al ancho de la pantalla (sin zoom raro en el móvil) y al alto del contenido */
+  const ajusta=()=>{try{const k=Math.min(1,(w.clientWidth-16)/ancho),h=f.contentWindow.document.documentElement.scrollHeight;f.style.cssText=`width:${ancho}px;height:${h}px;transform:scale(${k});transform-origin:0 0`;sc.style.cssText=`width:${ancho*k}px;height:${h*k}px`}catch(e){}};
+  ajusta();setTimeout(ajusta,400);const rd=d.fonts&&d.fonts.ready;if(rd)rd.then(ajusta);addEventListener('resize',ajusta);
+  const cierra=()=>{removeEventListener('resize',ajusta);removeEventListener('keydown',tecla);document.body.classList.remove('pv-on');ov.remove()};
+  const tecla=e=>{if(e.key==='Escape')cierra()};addEventListener('keydown',tecla);
+  ov.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;
+    if(b.dataset.pv==='x')return cierra();
+    const old=document.title;try{document.title=titulo;f.contentWindow.focus();f.contentWindow.print()}catch(err){fail(err)}setTimeout(()=>{document.title=old},4000)});
 }
 export const pdfHdr=(titulo,sub)=>`<div class="hdr">${EMB()}<div><div class="kicker">CEM · Creación Escénico-Musical</div><h1>${esc(titulo)}</h1><div class="sub">${sub}</div></div><div class="fecha">Generado el<br><b>${fd(hoy())}</b></div></div>`;
 export const cursoTxt=p=>p.curso==='4ESO'?'4º ESO · Creaciones escénico-musicales':'1º Bachillerato · Música, espectáculo y comunicación';

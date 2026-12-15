@@ -290,3 +290,16 @@ body.fn .fn-sel{background:#0a0407;color:#fff;border-color:#8c5a6c}
 :root{--line:#6b4253}
 /* Barra de botones de Alumnos: alineada a la derecha, sin saltos raros */
 .row.noprint:has(>[data-act="vernotas"]){justify-content:flex-end;align-items:center}
+
+/* ---- Vista previa de PDF (8.0.1) ---- */
+body.pv-on{overflow:hidden}
+.pv{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:#3a2a31}
+.pv-bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:#1b1015;border-bottom:1px solid #6b4253}
+.pv-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f8eee6;font-weight:600;font-size:14px}
+.pv-x,.pv-p{min-height:42px;border-radius:10px;padding:0 14px;font:700 14px Inter,sans-serif;cursor:pointer;border:1px solid #6b4253;background:transparent;color:#f8eee6}
+.pv-p{background:#e4ba68;border-color:#e4ba68;color:#241a22}
+.pv-nota{padding:6px max(12px,env(safe-area-inset-left));background:#2a1921;color:#cfb6bd;font-size:12px;line-height:1.35}
+.pv-w{flex:1;overflow:auto;padding:12px 8px calc(env(safe-area-inset-bottom,0px) + 16px);-webkit-overflow-scrolling:touch}
+.pv-s{margin:0 auto;box-shadow:0 4px 22px rgba(0,0,0,.5);background:#fff}
+.pv-f{border:0;background:#fff;display:block}
+@media print{.pv{display:none!important}}
