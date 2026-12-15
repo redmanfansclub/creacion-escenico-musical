@@ -259,3 +259,34 @@ body{--v1-bg:color-mix(in srgb,var(--amb) 8%,var(--card));--v1-br:color-mix(in s
 .alu{font-style:italic;font-weight:400;color:var(--mut);margin-left:8px}
 .sinnotas .dr,.sinnotas .nota{display:none!important}
 .nota.prov{opacity:.6}.nprov{font-size:10px;color:var(--mut);display:block;text-align:right;line-height:1}
+
+/* ---- Notas del día de cada profesor (8.0.0) ---- */
+.trab-nc{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.trab-nc .nc{font-size:12.5px;line-height:1.4;border-left:2px solid var(--gold);padding-left:8px}
+.trab-n .trab-nc small,.trab-nc small{display:block;font:700 10.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:0 0 1px}
+.trab-nc .nc div{white-space:pre-wrap;color:var(--ink)}
+.regi-tut{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.regi-tut summary{cursor:pointer;font-weight:600;color:var(--gold)}
+.regi-tut p,.regi-tut li{font-size:13.5px;line-height:1.5}.regi-tut pre{background:var(--inp);border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;margin:6px 0}
+
+/* ---- Modo función (8.0.0): siempre oscuro y con más contraste, también si la app está en modo claro ---- */
+body.fn,body.fn.light{--s-mus:#ff7aa0;--escena:#ffb454;--tec:#5cd0e6;--baile:#ff7aa8;--bg:#000;--card:#140a0f;--line:#8c5a6c;--ink:#fff;--mut:#f0dde2;--gold:#ffd27a;--goldbg:#f5c96c;--inp:#0a0407;--chip:#2e1b24;--ok:#7aeba8;--mid:#ffcf5a;--bad:#ff8a8a;background:#000;color:#fff;color-scheme:dark}
+body.fn .fn{background:#000}
+body.fn .fn-b{border-color:#8c5a6c;background:color-mix(in srgb,var(--escena) 14%,#0d0509)}
+body.fn .fn-b.fn-pie{background:color-mix(in srgb,var(--tec) 16%,#0d0509)}
+body.fn .fn-t{font-size:12.5px;color:#fff;opacity:.92}
+body.fn .fn-h h1{color:#fff}
+body.fn .fn-bar,body.fn .fn-nav{background:#0d0509;border-color:#8c5a6c}
+body.fn .fn-sig{border-color:#8c5a6c;background:#0d0509}
+body.fn .fn-m{color:#f0dde2}
+body.fn .fn-n{background:#f5c96c;color:#120609}
+body.fn .fn-sel{background:#0a0407;color:#fff;border-color:#8c5a6c}
+
+/* ---- Retoque visual 8.0.0 ---- */
+/* Títulos de pantalla: sin caja ni sombra, con una barra del color de la sección (menos ruido, más sitio) */
+.titulo,.titrow.dos .titulo{border:0;border-left:5px solid var(--k);border-radius:2px;background:transparent;box-shadow:none;padding:1px 0 1px 11px}
+.titulo h1{letter-spacing:-.005em}
+/* Bordes algo más visibles en oscuro */
+:root{--line:#6b4253}
+/* Barra de botones de Alumnos: alineada a la derecha, sin saltos raros */
+.row.noprint:has(>[data-act="vernotas"]){justify-content:flex-end;align-items:center}

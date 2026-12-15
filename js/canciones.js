@@ -138,7 +138,7 @@ export function htmlDossier(p){
     const mics=cfg.on?elencoDe(e,'actua').map(x=>({m:String(microDe(x)).trim(),pj:x.personaje_id?nPj(x.personaje_id):corto(alu(x.alumno_id))})).filter(x=>x.m).sort((a,b)=>(esMano(a.m)-esMano(b.m))||((+a.m.replace(/\D/g,'')||99)-(+b.m.replace(/\D/g,'')||99))).map(x=>`${micChip(x.m)}${esc(x.pj)}`).join(' '):'';
     const cs=L.filter(x=>x.escena_id===e.id).map(x=>pistaHtml(x,x.n)).join('');
     const f=(k,v)=>v?`<tr><td class="lb">${k}</td><td>${v}</td></tr>`:'';
-    return h+`<div class="ev"><div class="evh"><span><span class="chip y">${esc(etq(e)||'·')}</span> ${esc(e.nombre)}</span><span class="mut">${esc(e.lugar||'')}</span></div><table class="esct"><tbody>${f('Entra con',lineas(e.pie_entrada))}${f('Pistas',cs)}${f('Audio',esc(e.audio))}${f('Luces',esc(e.luces))}${f('Efectos',esc(e.efectos))}${f('Micros',mics)}${f('Mano (nota)',esc(e.mic_mano))}${f('Ambiente',esc(e.ambiente))}${f('Oscuro tras',lineas(e.pie_salida))}</tbody></table></div>`}).join('');
+    return h+`<div class="ev"><div class="evh"><span><span class="chip y">${esc(etq(e)||'·')}</span> ${esc(e.nombre)}</span><span class="mut">${esc(e.lugar||'')}</span></div><table class="esct"><tbody>${f('Entra con',lineas(e.pie_entrada))}${f('Pistas',cs)}${f('Audio',esc(e.audio))}${f('Luces',esc(e.luces).replace(/\n/g,'<br>'))}${f('Efectos',esc(e.efectos).replace(/\n/g,'<br>'))}${f('Micros',mics)}${f('Mano (nota)',esc(e.mic_mano))}${f('Ambiente',esc(e.ambiente))}${f('Oscuro tras',lineas(e.pie_salida))}</tbody></table></div>`}).join('');
   let pm='';
   if(cfg.on&&R.filas.some(f=>f.m.size)){
     const cols=[];for(let i=1;i<=cfg.dia;i++)cols.push(String(i));for(let i=1;i<=cfg.mano;i++)cols.push('M'+i);

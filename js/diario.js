@@ -42,6 +42,17 @@ export function vTrabajado(p,e){
 }
 export const diaDe=(p,f)=>DB.diario.find(d=>d.proyecto_id===p.id&&d.fecha===f);
 const chipsDe=(p,d)=>{const m=new Map(trabajables(p).map(x=>[x.k,x]));return (d&&d.items||[]).map(k=>m.get(k)).filter(Boolean)};
+/* Notas del día: la del profesor jefe (pe_diario.nota) y la de cada profesor (pe_diario_notas, con su nombre) */
+const nomProf=id=>(DB.profesores.find(x=>x.id===id)||{}).nombre||'Profesor';
+const nomJefe=()=>String((DB.profesores.find(x=>x.es_jefe)||{}).nombre||'Manuel').split(/\s+/)[0];
+export const miNota=(p,f)=>YO?DB.diarioNotas.find(n=>n.proyecto_id===p.id&&n.fecha===f&&n.prof_id===YO.id):null;
+export function notasDia(p,f){
+  const d=diaDe(p,f),out=[];
+  if(d&&d.nota)out.push({q:YO?nomJefe():'Tú',t:d.nota});
+  DB.diarioNotas.filter(n=>n.proyecto_id===p.id&&n.fecha===f&&n.texto&&!(YO&&n.prof_id===YO.id)).sort((a,b)=>nomProf(a.prof_id).localeCompare(nomProf(b.prof_id),'es')).forEach(n=>out.push({q:nomProf(n.prof_id),t:n.texto}));
+  return out;
+}
+const notasHtml=(p,f,sinJefe)=>{const L=notasDia(p,f).filter(x=>!(sinJefe&&x.q==='Tú'));return L.length?`<div class="trab-nc">${L.map(x=>`<div class="nc"><small>${esc(x.q)}</small><div>${esc(x.t)}</div></div>`).join('')}</div>`:''};
 const fechaTxt=f=>DOWL[new Date(f+'T12:00:00').getDay()]+' '+fd(f);
 const pre=x=>x.t==='b'?'♪ ':x.t==='o'?'🔨 ':x.t==='r'?'🎤 ':'';
 const chip=x=>`<span class="qc ${x.t}">${pre(x)}${esc(x.txt)}</span>`;
@@ -67,7 +78,9 @@ export function vTrabajo(p,f){
   if(!p||!f)return '';
   const apoyo=!!YO&&YO.tipo!=='musica',d=diaDe(p,f),ch=chipsDe(p,d),abierto=view.trabajo===f;
   const izq=abierto?panel(p,f,true,apoyo):ch.length?`<div class="tw-l">${ch.map(chip).join('')}</div>`:`<div class="muted">${apoyo?'Todavía no se ha apuntado lo trabajado este día.':'Escenas, bailes y tareas que has trabajado en esta clase.'}</div>`;
-  const nota=YO?'':`<div class="trab-n"><small>Nota del día</small><textarea rows="3" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea></div>`;
+  const mi=miNota(p,f),nota=YO
+    ?`<div class="trab-n"><small>Mi nota del día</small><textarea rows="3" data-chg="trabajonotacia" data-f="${f}" placeholder="Cómo ha ido la clase, qué has visto…">${esc(mi&&mi.texto||'')}</textarea>${notasHtml(p,f)}</div>`
+    :`<div class="trab-n"><small>Nota del día</small><textarea rows="3" data-chg="trabajonota" data-f="${f}" placeholder="Qué tal fue, qué queda pendiente…">${esc(d&&d.nota||'')}</textarea>${notasHtml(p,f,true)}</div>`;
   return `<div class="card trab noprint"><div class="trab-h"><b>Trabajado hoy</b><button type="button" class="btn sm ${ch.length?'':'gold'}" data-act="trabajoabre" data-f="${f}">${abierto?'Listo':ch.length?'Cambiar':'Apuntar'}</button></div><div class="trab-g ${nota?'dos':''}"><div class="trab-l">${izq}</div>${nota}</div></div>`;
 }
 /* ---------- pantalla «Diario» ---------- */
@@ -84,7 +97,7 @@ export function vDiario(p){
   const extraBox=otros.length||tareas.length?`<div class="mg-extra">${otros.length?`<h4>Escenografía de taller, pases y presentaciones de actuaciones</h4><div class="tw-l">${otros.map(cOtro).join('')}</div>`:''}${tareas.length?`<h4>Tareas de clase</h4><div class="tw-l">${tareas.map(x=>`<span class="mg-c" title="${tit(x.k)}"><span class="mg-txt">${esc(x.txt)}</span>${cnt(x.k)}</span>`).join('')}</div>`:''}</div>`:'';
   const leyenda='<div class="mg-leyenda"><span><i></i>Sin trabajar</span><span><i class="v1"></i>Vista</span><span><i class="med"></i>A medias</span><span><i class="ok"></i>Pulida</span><span><i class="ok2"></i>Repasada</span></div>';
   const cob=Lc.length?`<div class="sec-l"><span>Lo que has trabajado</span><small>${Lc.length-sin.length} de ${Lc.length}</small></div>${leyenda}${mapaHtml(p,cobE,cobB,null,cobR)}${extraBox}`:'';
-  const fila=d=>{const ch=chipsDe(p,d),ab=view.trabajo===d.fecha;return `<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(d.fecha))}</b><span class="row" style="gap:6px">${ro?'':`<button type="button" class="btn" data-act="trabajoabre" data-f="${d.fecha}">${ab?'Listo':'Editar'}</button>`}${ab&&!ro?`<button type="button" class="btn bad" data-act="trabajodel" data-f="${d.fecha}">Borrar</button>`:''}</span></div>${ab&&!ro?`<div style="margin-top:10px">${panel(p,d.fecha)}</div>`:`${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Sin escenas marcadas.</div>'}${d.nota&&!ro?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}`}</div>`};
+  const fila=d=>{const ch=chipsDe(p,d),ab=view.trabajo===d.fecha;return `<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(d.fecha))}</b><span class="row" style="gap:6px">${ro?'':`<button type="button" class="btn" data-act="trabajoabre" data-f="${d.fecha}">${ab?'Listo':'Editar'}</button>`}${ab&&!ro?`<button type="button" class="btn bad" data-act="trabajodel" data-f="${d.fecha}">Borrar</button>`:''}</span></div>${ab&&!ro?`<div style="margin-top:10px">${panel(p,d.fecha)}</div>`:`${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Sin escenas marcadas.</div>'}${notasHtml(p,d.fecha)}`}</div>`};
   const sinClase=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.sin_clase).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   const sc=sinClase.length?`<div class="sec-l"><span>Días sin clase</span><small>${sinClase.length}</small></div><div class="card">${sinClase.map(s=>`<div class="erow"><div class="enom"><b>${esc(fechaTxt(s.fecha))}</b><small>${esc(s.motivo||'Sin clase')}</small></div></div>`).join('')}</div>`:'';
   const abiertoNuevo=!ro&&view.trabajo&&!dias.some(d=>d.fecha===view.trabajo)?`<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(view.trabajo))}</b><button type="button" class="btn" data-act="trabajoabre" data-f="${view.trabajo}">Listo</button></div><div style="margin-top:10px">${panel(p,view.trabajo)}</div></div>`:'';
@@ -109,7 +122,15 @@ export const A_DIA={
   tam:()=>{const n=tamAct()==='p'?'m':'p';localStorage.setItem('cem_tam',n);aplicaTam();toast(n==='p'?'Letra pequeña: se ve más en pantalla':'Letra normal')}
 };
 export const C_DIA={
-  trabajonota:el=>{guardaDia(P(),el.dataset.f,{nota:el.value.trim()})}
+  trabajonota:el=>{guardaDia(P(),el.dataset.f,{nota:el.value.trim()})},
+  trabajonotacia:async el=>{
+    const p=P(),f=el.dataset.f,texto=el.value.trim(),m=miNota(p,f);
+    if(m){await upd('diarioNotas',m.id,{texto});return}
+    if(!texto)return;
+    if(!diaDe(p,f))guardaDia(p,f,{});   // el día queda apuntado en el diario para que salga en la lista
+    await ins('diarioNotas',{proyecto_id:p.id,fecha:f,prof_id:YO.id,texto});
+    render();
+  }
 };
 export const F_DIA={
   diaadd:async d=>{if(!d.fecha)return;view.trabajo=d.fecha;render()},

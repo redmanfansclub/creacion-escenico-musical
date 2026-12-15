@@ -67,7 +67,7 @@ function vPortada(p){
   const big=`<div class="pg-big">${grande('esc-c','Escenas pulidas',R.gEsc.pul,R.gEsc.tot,pl(cont,'numerada')+(breves?' + '+pl(breves,'breve'):'')+(R.viejas.length?' · '+R.viejas.length+' por repasar':''),'data-act="irsub" data-v="esc"')}${grande('bai-c','Bailes y números pulidos',R.gBai.pul,R.gBai.tot,nb?pl(numerosDe(p).filter(x=>x.tipo==='baile').length,'baile')+' · '+pl(numerosDe(p).filter(x=>x.tipo!=='baile').length,'número vocal','números vocales'):'sin canciones todavía','data-act="irsub" data-v="can"')}</div>`;
   const cards=[];
   cards.push(tarjeta({t:'Guion',big:guionDe(p)?(guionDe(p).datos.escenas||[]).length:'—',sub:guionDe(p)?'escenas guardadas · peso de cada personaje':'sin pegar todavía',lvl:guionDe(p)?'':'aviso',s:'guion'}));
-  cards.push(tarjeta({t:'Reparto',big:pjs.length,sub:pjs.length?(sinA?pl(sinA,'personaje')+' sin actor':'todos con actor')+(nSus?' · '+nSus+' con sustituto':''):'sin personajes',lvl:sinA?'aviso':'',s:'pj'}));
+  cards.push(tarjeta({t:'Reparto artístico',big:pjs.length,sub:pjs.length?(sinA?pl(sinA,'personaje')+' sin actor':'todos con actor')+(nSus?' · '+nSus+' con sustituto':''):'sin personajes',lvl:sinA?'aviso':'',s:'pj'}));
   if(esBach(p)){
     const ts=tecnicosDe(p),cs=cuentasDe(p),ti=sumaC(cs.filter(c=>c.tipo==='ingreso')),tg=sumaC(cs.filter(c=>c.tipo==='gasto')),saldo=ti-tg,pats=patrocinadores(p),tr=DB.tramites.filter(x=>x.proyecto_id===p.id),h=tr.filter(x=>x.hecho).length,venc=tr.filter(x=>!x.hecho&&x.fecha&&x.fecha<hoy()).length;
     cards.push(tarjeta({t:'Técnicos',big:'A '+ts.filter(x=>x.equipo==='A').length+' · B '+ts.filter(x=>x.equipo==='B').length,sub:ts.length?'dos equipos que se alternan':'sin técnicos todavía',s:'tec'}));
