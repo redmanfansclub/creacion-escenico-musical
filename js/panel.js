@@ -34,22 +34,18 @@ function estado(p,extra){
 }
 /* ---------- 2 · Cómo se trabaja ---------- */
 function calor(p){
-  const hy=hoy(),dias=agenda(p).filter(d=>d.tipo==='clase'&&d.fecha<=hy&&!(d.ses&&d.ses.sin_clase));
+  const hy=hoy(),dias=agenda(p).filter(d=>d.tipo==='clase'&&d.fecha<=hy&&!(d.ses&&d.ses.sin_clase)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   if(!dias.length)return card('Mapa de las clases','<div class="muted">Aún no hay clases dadas.</div>');
-  const al=new Set(alumnosSel(p).map(a=>a.id));
-  const por=new Map();DB.diario.filter(d=>d.proyecto_id===p.id).forEach(d=>{const o=por.get(d.fecha)||{e:0,b:0,o:0};(d.items||[]).forEach(k=>{if(k[0]==='e')o.e++;else if(k[0]==='b')o.b++;else o.o++});por.set(d.fecha,o)});
+  const al=new Set(alumnosSel(p).map(a=>a.id)),txt=new Map(trabajables(p).map(x=>[x.k,x]));
+  const por=new Map();DB.diario.filter(d=>d.proyecto_id===p.id).forEach(d=>por.set(d.fecha,d.items||[]));
   const falt=d=>d.ses?DB.marcas.filter(x=>x.sesion_id===d.ses.id&&al.has(x.alumno_id)&&(x.color==='falta'||x.color==='falta_j')).length:0;
-  const tot=o=>o?o.e+o.b+o.o:0,mx=Math.max(1,...dias.map(d=>tot(por.get(d.fecha)))),mf=Math.max(1,...dias.map(falt));
-  const wd=d=>(new Date(d.fecha+'T12:00:00').getDay()+6)%7,cols=[0,1,2,3,4].filter(i=>dias.some(d=>wd(d)===i));
-  const lunes=f=>{const x=new Date(f+'T12:00:00'),w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x.toISOString().slice(0,10)};
-  const sem=new Map();dias.forEach(d=>{const l=lunes(d.fecha);if(!sem.has(l))sem.set(l,[]);sem.get(l).push(d)});
-  const NOM=['Lunes','Martes','Miércoles','Jueves','Viernes'];
-  const filas=[...sem.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([l,ds])=>{
-    const cel=cols.map(i=>{const d=ds.find(x=>wd(x)===i);if(!d)return '<div class="hc2 x"></div>';const o=por.get(d.fecha)||{e:0,b:0,o:0},t=tot(o),f=falt(d);
-      return `<div class="hc2 ${t?'':'v0'}" title="${fd(d.fecha)}: ${o.e} escenas, ${o.b} bailes, ${o.o} otras cosas, ${f} faltas"><b>${fd(d.fecha).slice(0,5)}</b>${t?`<span class="hb2" style="width:${Math.max(18,t*100/mx)}%"><i class="e" style="flex:${o.e}"></i><i class="b" style="flex:${o.b}"></i><i class="o" style="flex:${o.o}"></i></span><small>${o.e?o.e+' esc.':''}${o.e&&o.b?' · ':''}${o.b?o.b+' bailes':''}${o.o?(o.e||o.b?' · ':'')+o.o+' otras':''}</small>`:'<small>sin apuntar</small>'}${f?`<span class="hf" style="--f:${Math.max(25,f*100/mf)}%">${f} falta${f>1?'s':''}</span>`:''}</div>`}).join('');
-    return `<div class="hrow2" style="--nc:${cols.length}">${cel}</div>`}).join('');
-  const sinA=dias.filter(d=>!tot(por.get(d.fecha))).length,T=dias.reduce((t,d)=>t+tot(por.get(d.fecha)),0),F=dias.reduce((t,d)=>t+falt(d),0);
-  return card('Mapa de las clases',`<div class="muted" style="font-size:12.5px;margin-bottom:8px">Una fila por semana. En cada clase: cuánto se trabajó (<i class="lg e"></i>escenas, <i class="lg b"></i>bailes, <i class="lg o"></i>otras cosas) y cuántas faltas hubo.</div><div class="heat2" style="--n:${cols.length}"><div class="hrow2 hh" style="--nc:${cols.length}">${cols.map(i=>`<i>${NOM[i]}</i>`).join('')}</div>${filas}</div><div class="pn-sum"><span><b>${dias.length}</b> clases dadas</span><span><b>${(T/dias.length).toFixed(1).replace('.',',')}</b> cosas por clase</span><span><b>${sinA}</b> sin apuntar</span><span><b>${(F/dias.length).toFixed(1).replace('.',',')}</b> faltas por clase</span></div>`);
+  const DIA=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const fila=d=>{const it=por.get(d.fecha)||[],f=falt(d);
+    const ch=it.map(k=>{const x=txt.get(k);if(!x)return '';const c=k[0]==='e'?'e':k[0]==='b'?'b':'o';return `<span class="hmc ${c}">${k[0]==='b'?'♪ ':''}${esc(x.txt)}</span>`}).join('');
+    return `<div class="hm-r"><b>${DIA[new Date(d.fecha+'T12:00:00').getDay()]} ${fd(d.fecha).slice(0,5)}</b><span class="hm-c">${ch||'<span class="muted">sin apuntar</span>'}</span>${f?`<span class="hf">${f} falta${f>1?'s':''}</span>`:'<span></span>'}</div>`};
+  const T=dias.reduce((t,d)=>t+(por.get(d.fecha)||[]).length,0),F=dias.reduce((t,d)=>t+falt(d),0),sinA=dias.filter(d=>!(por.get(d.fecha)||[]).length).length;
+  const abierto=!matchMedia('(max-width:700px)').matches;
+  return `<details class="card st-sec pn-c hm" ${abierto?'open':''}><summary><h3 style="display:inline">Mapa de las clases</h3> <span class="muted" style="font-size:12.5px">· ${dias.length} clases, ${(T/dias.length).toFixed(1).replace('.',',')} cosas por clase, ${(F/dias.length).toFixed(1).replace('.',',')} faltas por clase${sinA?', '+sinA+' sin apuntar':''}</span></summary><div class="hm-l"><span class="muted" style="font-size:12px;display:block;margin:6px 0">Cada clase, con lo que se trabajó (<i class="lg e"></i>escenas, <i class="lg b"></i>bailes, <i class="lg o"></i>otras cosas) y sus faltas. La más reciente, arriba.</span>${dias.map(fila).join('')}</div></details>`;
 }
 function masMenos(p){
   const L=trabajables(p).filter(x=>x.t==='e'||x.t==='b'),cnt=new Map();
@@ -74,7 +70,7 @@ function notas(p){
   /* día a día: ritmo de trabajo de cada alumno */
   const D=als.map(a=>{const l=[1,2,3].map(e=>calcEval(p,a,e)).filter(x=>x.ses>0&&x.diaScore!==null&&x.diaScore!==undefined);return {a,d:l.length?l.reduce((t,x)=>t+x.diaScore,0)/l.length:null}}).filter(o=>o.d!==null).sort((x,y)=>y.d-x.d);
   const fila=(o,c)=>`<div class="mm"><span class="mm-t">${esc(nomDe(o.a))}</span><span class="mm-b"><i style="width:${Math.max(3,o.d*10)}%;background:${c}"></i></span><b>${fmt(o.d)}</b></div>`;
-  const dia=D.length>=2?card('Día a día: quién más y quién menos',`<div class="pn-2"><div><div class="sec-l"><span>Más constantes</span></div>${D.slice(0,5).map(o=>fila(o,'var(--ok)')).join('')}</div><div><div class="sec-l"><span>Les cuesta más</span></div>${D.slice(-5).reverse().map(o=>fila(o,'var(--mid)')).join('')}</div></div>`):'';
+  const dia=D.length>=2?card('Día a día: quién más y quién menos',`<div class="pn-2"><div><div class="sec-l"><span>Más constantes</span></div>${D.slice(0,5).map(o=>fila(o,'var(--ok)')).join('')}</div><div><div class="sec-l"><span>Menos implicados</span></div>${D.slice(-5).reverse().map(o=>fila(o,'var(--mid)')).join('')}</div></div>`):'';
   /* faltas */
   const FL=F.map(o=>({a:o.a,sj:o.f.ev.reduce((t,x)=>t+x.fsj,0),j:o.f.ev.reduce((t,x)=>t+x.fj,0)})),tsj=FL.reduce((t,x)=>t+x.sj,0),tj=FL.reduce((t,x)=>t+x.j,0),mxf=Math.max(1,...FL.map(x=>x.sj+x.j));
   const fal=card('Faltas',`<div class="pn-sum"><span><b>${tsj}</b> sin justificar</span><span><b>${tj}</b> justificadas</span><span><b>${FL.filter(x=>!x.sj&&!x.j).length}</b> alumnos sin ninguna</span></div>${FL.filter(x=>x.sj||x.j).sort((a,b)=>b.sj+b.j-a.sj-a.j).slice(0,6).map(x=>`<div class="mm"><span class="mm-t">${esc(nomDe(x.a))}</span><span class="mm-b"><i style="width:${x.sj*100/mxf}%;background:var(--bad)"></i><i style="width:${x.j*100/mxf}%;background:var(--mut)"></i></span><b>${x.sj}${x.j?' + '+x.j:''}</b></div>`).join('')}`);
