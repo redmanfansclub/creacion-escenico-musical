@@ -112,8 +112,13 @@ export function calcEval(p,a,ev){
   const diaScore=ses.length?Math.min(10,Math.max(0,todoVal?D-(pd>0?pen/pd:pen):Math.max(0,D-pen))):null,rolScore=todoVal?R:null;
   const clase=ses.length?Math.min(10,real):null;
   const ac=calcActuacion(p,a,ev),cerrada=evCerrada(p,ev,a.grupo_id),wA=Math.max(0,Math.min(100,Number(r.peso_actuacion)))/100;
-  let nota=clase;if(clase!==null&&cerrada&&ac.nota!==null)nota=Math.min(10,(1-wA)*clase+wA*ac.nota);
-  return {diaScore,rolScore,ses:ses.length,media,base,bruto,pen,real,clase,act:ac.nota,actItems:ac.items,wA,cerrada,pendVal:pendV,nota,fsj,fj,roles,maxDia,maxRol};
+  /* La nota de la evaluación es la suma de lo que ya está puesto, cada parte con su porcentaje real:
+     día a día × (1-act)·pd + roles × (1-act)·pr + actuación × act. Si la evaluación tiene actuación y aún no tiene nota,
+     ese hueco vale 0 (nunca puede llegar a la nota completa) y la nota sale como provisional. Toda evaluación reserva su porcentaje para la actuación (un ensayo general o una clase en la que se actúe), tenga o no actuación creada. */
+  const hasAct=ac.items.length>0,wAe=wA,dd=ses.length?Math.max(0,D-(pd>0?pen/pd:pen)):null;
+  let nota=null;if(ses.length){nota=Math.min(10,(1-wAe)*(pd*dd+(todoVal?pr*R:0))+(ac.nota!==null?wAe*ac.nota:0))}
+  const completa=ses.length>0&&todoVal&&ac.nota!==null;
+  return {hasAct,completa,diaScore,rolScore,ses:ses.length,media,base,bruto,pen,real,clase,act:ac.nota,actItems:ac.items,wA,cerrada,pendVal:pendV,nota,fsj,fj,roles,maxDia,maxRol};
 }
 export function calcVico(p,a){
   const r=reglas(p),W=r.vico_w||[1,2],fs=p.curso==='1BACH'?[2]:[1,2];let vals=[],ws=[],pend=false,sinJust=false,bon=[0,0];

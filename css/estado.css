@@ -340,3 +340,22 @@ body.fn .volver-fl,body.pv-on .volver-fl{display:none!important}
 [id^="esc-"],[id^="num-"],[id^="rol-"],[id^="st-"]{scroll-margin-top:84px}
 .oc.sinresp select,.oc select{max-width:100%;min-width:0}
 @media (max-width:560px){.og{grid-template-columns:minmax(0,1fr)}.og>.oc{min-width:0}.or-h{min-width:0}.or-h .resp{max-width:42%;flex:none}.or-h .nm,.or-h b{min-width:0;overflow:hidden;text-overflow:ellipsis}}
+/* ♪ de la escaleta aún más grande (8.0.2) */
+.esc-h .chip.lnk{font-size:19px;padding:5px 15px;min-height:36px;line-height:1.2;display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.esc-h .chip.lnk svg{width:20px;height:20px}
+/* Alumnos: hueco de la actuación aún sin nota (8.0.2) */
+.al-n .dr.hueco b{display:block;min-width:34px;border:1px dashed var(--line);border-radius:6px;color:var(--mut);font-weight:400}
+
+/* ---- Añadir decorado / atrezo / vestuario (8.0.2) ---- */
+.add-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;justify-content:flex-end}
+.add-t{font-size:12px;color:var(--mut);margin-right:2px}
+.add-b{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:4px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer}
+.add-b.ab-escenografia{border-color:var(--escena,var(--gold))}.add-b.ab-atrezo{border-color:var(--baile,var(--gold))}.add-b.ab-vestuario{border-color:var(--taller,var(--gold))}
+.add-b.on{background:var(--goldbg);color:#241a22}
+.add-f{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.add-f.ab-escenografia{border-left-color:var(--escena,var(--gold))}.add-f.ab-atrezo{border-left-color:var(--baile,var(--gold))}.add-f.ab-vestuario{border-left-color:var(--taller,var(--gold))}
+.add-r{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.add-r label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);min-width:0}
+.add-r .add-n{color:var(--ink);font-weight:600;font-size:13px}
+@media (max-width:700px){.add-r{grid-template-columns:1fr}.add-bar{justify-content:flex-start}}
+@media (min-width:900px){.al-n .nota{font-size:28px!important;min-width:56px}}

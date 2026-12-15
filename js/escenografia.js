@@ -12,7 +12,7 @@ import { escenoDe, escenoCompleta } from './estado.js';
    ===================================================================== */
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim();
 const alu=id=>DB.alumnos.find(a=>a.id===id);
-const TIPO_N={escenografia:'Escenografía',atrezo:'Atrezo',vestuario:'Vestuario'};
+const TIPO_N={escenografia:'Decorado',atrezo:'Atrezo',vestuario:'Vestuario'};
 export const TIPOS_OBJ=['escenografia','atrezo','vestuario'];
 const ES_PROFE='@profe';
 /* Responsable de un objeto: un alumno, el profesor (resp_profe) o nadie. En el Taller, el equipo de alumnos. */
@@ -59,7 +59,12 @@ const tallerChk=o=>`<label class="chk" title="Lleva trabajo (cartón, pintura…
 const sinEnlazar=p=>DB.items.some(i=>i.proyecto_id===p.id&&!i.objeto_id&&String(i.texto||'').trim());
 const selResp=(o,al)=>{const cur=o.resp_profe?ES_PROFE:(o.alumno_id||'');return `<select class="itc" data-chg="objresp" data-id="${o.id}" aria-label="Responsable"><option value="">Sin responsable</option><option value="${ES_PROFE}" ${cur===ES_PROFE?'selected':''}>Profesor/a</option>${al.map(a=>`<option value="${a.id}" ${a.id===cur?'selected':''}>${esc(nomLargo(a))}</option>`).join('')}</select>`};
 const MODOS_OBJ=['gen','taller','resp'];
-export const segObj=m=>`<div class="seg noprint" style="margin:0 0 12px;max-width:640px"><button type="button" class="${m==='esc'?'on':''}" data-act="objmodo" data-v="esc">Por escenas</button><button type="button" class="${m==='gen'?'on':''}" data-act="objmodo" data-v="gen">Lista general</button><button type="button" class="${m==='taller'?'on':''}" data-act="objmodo" data-v="taller">Taller</button><button type="button" class="${m==='resp'?'on':''}" data-act="objmodo" data-v="resp">Responsables</button></div>`;
+const TIPOS_ADD=[['escenografia','Decorado','cubo, silla, mesa, espejo de pie…'],['atrezo','Atrezo','espada, vaso, bandeja…'],['vestuario','Vestuario','vestido de la reina, capa…']];
+const barraAdd=()=>{const t=view.objAdd,p=P(),al=DB.alumnos.filter(a=>a.proyecto_id===p.id).sort(ordAl),T=TIPOS_ADD.find(x=>x[0]===t);
+  const btns=`<div class="add-bar noprint"><span class="add-t">Añadir</span>${TIPOS_ADD.map(([k,n])=>`<button type="button" class="add-b ${t===k?'on':''} ab-${k}" data-act="objadd" data-v="${k}">＋ ${n}</button>`).join('')}</div>`;
+  if(!T)return btns;
+  return btns+`<form data-form="objnuevo" class="add-f noprint ab-${t}"><input type="hidden" name="tipo" value="${t}"><div class="add-r"><label class="add-n">${T[1]}<input class="itx" name="nombre" placeholder="${T[2]}" autocomplete="off" required></label><label>Responsable<select class="itc" name="resp"><option value="">Sin responsable</option><option value="${ES_PROFE}">Profesor/a</option>${al.map(a=>`<option value="${a.id}">${esc(nomLargo(a))}</option>`).join('')}</select></label><label>Escena (opcional)<select class="itc" name="escena"><option value="">Todavía en ninguna</option>${escenasDe(p).map(e=>`<option value="${e.id}">${esc(etq(e)?etq(e)+' · ':'')}${esc(e.nombre)}</option>`).join('')}</select></label></div><div class="row" style="gap:8px"><button class="btn gold">Añadir</button><button type="button" class="btn" data-act="objadd" data-v="">Cerrar</button></div></form>`};
+export const segObj=m=>barraAdd()+`<div class="seg noprint" style="margin:0 0 12px;max-width:640px"><button type="button" class="${m==='esc'?'on':''}" data-act="objmodo" data-v="esc">Por escenas</button><button type="button" class="${m==='gen'?'on':''}" data-act="objmodo" data-v="gen">Lista general</button><button type="button" class="${m==='taller'?'on':''}" data-act="objmodo" data-v="taller">Taller</button><button type="button" class="${m==='resp'?'on':''}" data-act="objmodo" data-v="resp">Responsables</button></div>`;
 export function vEscenografia(p){
   const modo=MODOS_OBJ.includes(view.objModo)?view.objModo:'esc';
   const ss=escenasDe(p);
@@ -89,7 +94,7 @@ export function vEscenografia(p){
 }
 /* ---------- PDF ---------- */
 /* ---------- Responsables: quién trae qué (y qué falta por asignar) ---------- */
-const objsUsados=p=>objetosDe(p).filter(o=>usosDe(o).length);
+const objsUsados=p=>objetosDe(p);   // todos: un disfraz sin escena también tiene responsable
 function gruposResp(p){
   const objs=objsUsados(p),prof=objs.filter(o=>o.resp_profe),sin=objs.filter(o=>!o.resp_profe&&!idsResp(o).length),por=new Map();
   objs.filter(o=>!o.resp_profe).forEach(o=>idsResp(o).forEach(id=>(por.get(id)||por.set(id,[]).get(id)).push(o)));
@@ -127,6 +132,7 @@ export function htmlObj(p,modo){
 /* ---------- acciones ---------- */
 const guardaSel=s=>{view.objSel=s;render()};
 export const A_OBJ={
+  objadd:el=>{view.objAdd=el.dataset.v&&view.objAdd!==el.dataset.v?el.dataset.v:'';render();if(view.objAdd)setTimeout(()=>{const i=document.querySelector('.add-f input[name=nombre]');if(i)i.focus()},30)},
   objabre:el=>{view.objOpen=view.objOpen===el.dataset.k?null:el.dataset.k;render()},
   objtaller:async el=>{if(await upd('objetos',el.dataset.id,{taller:false}))render()},
   objeqdel:async el=>{const o=DB.objetos.find(q=>q.id===el.dataset.id);if(!o)return;const e=(Array.isArray(o.equipo)?o.equipo:[]).filter(x=>x!==el.dataset.a);const ch={equipo:e};if(o.alumno_id===el.dataset.a)ch.alumno_id=null;if(await conUndo('objeq',['objetos'],()=>upd('objetos',o.id,ch)))render()},
@@ -173,6 +179,11 @@ async function A_OBJ_unir(o,t){
   await del('objetos',o.id);render();
 }
 export const F_OBJ={
+  objnuevo:async d=>{const p=P(),n=String(d.nombre||'').trim(),tipo=TIPOS_OBJ.includes(d.tipo)?d.tipo:'escenografia';if(!n)return;
+    const ex=objetosDe(p).find(o=>norm(o.nombre)===norm(n)&&o.tipo===tipo);if(ex){toast('«'+ex.nombre+'» ya está en la lista.');return}
+    const prof=d.resp===ES_PROFE,r=await ins('objetos',{proyecto_id:p.id,nombre:n,tipo,tengo:false,alumno_id:prof||!d.resp?null:d.resp,resp_profe:prof,notas:'',orden:0,equipo:[]});
+    if(!r)return;const o=r[0],e=d.escena&&escDe(d.escena);if(e&&o)await vincula(e,tipo,o);
+    toast('«'+n+'» añadido');render();setTimeout(()=>{const i=document.querySelector('.add-f input[name=nombre]');if(i)i.focus()},30)},
   objtaller:async d=>{const p=P(),n=String(d.nombre||'').trim();if(!n)return;const ex=objetosDe(p).find(o=>norm(o.nombre)===norm(n));
     if(ex){if(await upd('objetos',ex.id,{taller:true}))render();return}
     const r=await ins('objetos',{proyecto_id:p.id,nombre:n,tipo:'escenografia',tengo:false,alumno_id:null,notas:'',orden:0,taller:true,equipo:[]});if(r)render()},
