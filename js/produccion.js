@@ -25,14 +25,16 @@ export const TRAM_INI=[
 ['Después de las funciones',['Cerrar las cuentas y agradecer a patrocinadores y colaboradores','Devolver el material y dejar el teatro en orden']]];
 export function driveCard(p){const u=reglas(p).drive||'';return `<div class="drive noprint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v8A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/></svg><input value="${esc(u)}" data-chg="driveurl" placeholder="Carpeta de Drive del musical (logos, tickets, cartel…)" aria-label="Carpeta de Drive del musical">${u?`<a class="btn gold sm" href="${esc(urlSegura(u))}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>`:''}</div>`}
 /** Próximas actuaciones con lo que falta por tramitar; desaparece cuando la actuación ya ha pasado */
-export function proximas(p){
+export function proximas(p,fija){
   const hy=hoy(),l=DB.eventos.filter(e=>e.proyecto_id===p.id&&e.fecha&&e.fecha>=hy).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   if(!l.length)return '';
   const dias=f=>{const n=Math.round((new Date(f+'T12:00:00')-new Date(hy+'T12:00:00'))/864e5);return n===0?'hoy':n===1?'mañana':'dentro de '+n+' días'};
-  return `<div class="card prox noprint"><h3>Próximas actuaciones</h3>${l.slice(0,4).map(e=>{const ts=(Array.isArray(e.tareas)?e.tareas:[]),pend=e.sin_tramites?[]:ts.filter(t=>!t.ok);
+  const ab=fija||!!view.proxAb,f0=l[0];
+  const cab=fija?'<h3>Próximas actuaciones</h3>':`<button type="button" class="prox-h" data-act="proxab" aria-expanded="${ab}"><h3>Próximas actuaciones <small>${l.length}</small></h3><span class="prox-r">${esc(f0.nombre)} · ${fd(f0.fecha)} · ${dias(f0.fecha)}</span><span class="prox-c" aria-hidden="true">${ab?'▲':'▼'}</span></button>`;
+  return `<div class="card prox noprint">${cab}${!ab?'':l.slice(0,4).map(e=>{const ts=(Array.isArray(e.tareas)?e.tareas:[]),pend=e.sin_tramites?[]:ts.filter(t=>!t.ok);
     return `<div class="prox-f"><div><b>${esc(e.nombre)}</b><small>${fd(e.fecha)} · ${dias(e.fecha)}${e.sede?' · '+esc(e.sede):''}</small></div>${e.sin_tramites?'<span class="chip g">sin trámites</span>':pend.length?`<span class="chip y lnk" role="button" tabindex="0" data-act="evtram" data-id="${e.id}" title="Ver qué falta">${pend.length} trámite${pend.length>1?'s':''} pendiente${pend.length>1?'s':''}</span>`:ts.length?'<span class="chip g">trámites hechos</span>':'<span class="chip">sin lista de trámites</span>'}<button type="button" class="btn sm" data-act="ir" data-tab="mus" data-sub="act">Ver</button></div>`}).join('')}</div>`;
 }
-export const vTram=p=>proximas(p)+vTramBase(p);
+export const vTram=p=>proximas(p,true)+vTramBase(p);
 function vTramBase(p){
   const l=DB.tramites.filter(t=>t.proyecto_id===p.id).sort((a,b)=>(a.orden||0)-(b.orden||0)),h=l.filter(t=>t.hecho).length,secs=[...new Set(l.map(t=>t.seccion))],hy=hoy(),ed=!!view.tramEd;
   const form=`<details class="card noprint" ${l.length?'':'open'}><summary>Añadir una tarea</summary><form data-form="tram" style="margin-top:12px"><div class="fg"><label>Tarea<input name="texto" required></label><label>Sección<input name="seccion" list="tsecs" placeholder="Teatro y permisos"><datalist id="tsecs">${secs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label><label>Fecha límite (opcional)<input type="date" name="fecha"></label></div><div><button class="btn gold">Añadir</button></div></form></details>`;

@@ -55,6 +55,7 @@ export function listadoAlumnos(){
   return ps.map(p=>({p,al:DB.alumnos.filter(a=>a.proyecto_id===p.id).sort((x,y)=>nomDe(x).localeCompare(nomDe(y),'es'))})).filter(g=>g.al.length);
 }
 export const A_REP={
+  proxab:(el,e)=>{e&&e.preventDefault&&e.preventDefault();view.proxAb=!view.proxAb;render()},
   irsub:el=>{view.tab='mus';view.sub='esc';view.escSub=el.dataset.v;view.mas=false;window.scrollTo(0,0);render()},
   evtram:el=>{const e=DB.eventos.find(q=>q.id===el.dataset.id);if(!e)return;const l=(Array.isArray(e.tareas)?e.tareas:[]).filter(t=>!t.ok).map(t=>t.t);toast('Trámites pendientes de «'+(e.nombre||'la actuación')+'»: '+l.join(' · ')+'.',8000)},
   evabre:el=>{view.evOpen=view.evOpen===el.dataset.id?null:el.dataset.id;render()},

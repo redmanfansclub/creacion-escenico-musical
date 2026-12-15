@@ -22,9 +22,9 @@ export const clsFila=(EM,k)=>{const c=clsK(EM,k);return c==='ok2'?'ok ok2':c};
 export const clsK=(EM,k)=>(EM.niv&&EM.niv.get(k))||clsEst(EM.get(k));
 /** Clase de color para un estado: ok (verde), med (ámbar) o '' */
 export const clsEst=est=>est==='pulida'?'ok':est==='medias'||est==='repasar'?'med':'';
-/** Escenografía y atrezo de una escena: cuántos objetos lleva y cuántos están conseguidos */
+/** Escenografía, atrezo y vestuario de una escena: cuántos objetos lleva y cuántos están conseguidos */
 export function escenoDe(e){
-  const l=DB.items.filter(i=>i.escena_id===e.id&&(i.tipo==='escenografia'||i.tipo==='atrezo'));
+  const l=DB.items.filter(i=>i.escena_id===e.id&&(i.tipo==='escenografia'||i.tipo==='atrezo'||i.tipo==='vestuario'));
   return {tot:l.length,ok:l.filter(i=>{const o=objDe(i);return o&&o.tengo}).length};
 }
 /** Escenografía de la escena toda conseguida (y con algo que conseguir) */

@@ -257,7 +257,7 @@ body{--v1-bg:color-mix(in srgb,var(--amb) 8%,var(--card));--v1-br:color-mix(in s
 .hmc.o{color:var(--mut)}
 @media (min-width:1100px){.hm-l{columns:2;column-gap:28px}.hm-r{break-inside:avoid}}
 .alu{font-style:italic;font-weight:400;color:var(--mut);margin-left:8px}
-.sinnotas .dr,.sinnotas .nota{display:none!important}
+.sinnotas .dr,.sinnotas .nota,.sinnotas .big,.sinnotas .chip.g[title*="real"]{display:none!important}
 .nota.prov{opacity:.6}.nprov{font-size:10px;color:var(--mut);display:block;text-align:right;line-height:1}
 
 /* ---- Notas del día de cada profesor (8.0.0) ---- */
@@ -303,3 +303,40 @@ body.pv-on{overflow:hidden}
 .pv-s{margin:0 auto;box-shadow:0 4px 22px rgba(0,0,0,.5);background:#fff}
 .pv-f{border:0;background:#fff;display:block}
 @media print{.pv{display:none!important}}
+
+/* ---- Responsables de escenografía (8.0.2) ---- */
+.resp{margin-left:auto;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:99px;padding:2px 10px;font:600 12px Inter,sans-serif;cursor:pointer;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.resp.sin{background:transparent;border-style:dashed;color:var(--mut);font-weight:500}
+.or-h .resp+small{margin-left:6px}
+.rs-n{font-weight:600;min-width:0;flex:1}
+.oc.sinresp{border-color:var(--gold)}
+.oc.sinresp .oc-h b{color:var(--gold)}
+.oc.sinresp .or-h{flex-wrap:wrap}
+.oc.sinresp .or-h .itc{flex:1 1 100%;margin-top:4px}
+
+/* ---- Escaleta: barra de estado al doble de gruesa, número y ♪ más grandes (8.0.2) ---- */
+.esc.ok:not(.open),.esc.ok2:not(.open){box-shadow:inset 8px 0 0 var(--cub)}
+.esc.v1:not(.open){box-shadow:inset 8px 0 0 var(--v1-br)}
+.esc.med:not(.open){box-shadow:inset 8px 0 0 var(--amb)}
+.esc-h .nb{min-width:46px;height:34px;border-radius:17px;font-size:16px;line-height:34px;padding:0 11px}
+.esc.pres .nb{font-size:18px}
+.esc-h .chip.lnk{font-size:15px;padding:3px 11px;line-height:1.25}
+
+/* ---- Portada: próximas actuaciones plegadas (8.0.2) ---- */
+.prox-h{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:var(--ink);padding:0;text-align:left;cursor:pointer;font:inherit}
+.prox-h h3{font-size:17px;white-space:nowrap}.prox-h h3 small{font:700 12px Inter,sans-serif;color:var(--gold);margin-left:4px}
+.prox-r{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:13px}
+.prox-c{color:var(--gold);font-size:12px}
+.card.prox>.prox-f:first-of-type,.prox-h+.prox-f{margin-top:10px}
+
+/* ---- Flecha de volver siempre a mano (8.0.2) ---- */
+.volver-fl{display:none;position:fixed;z-index:55;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;width:46px;height:46px;padding:0;border-radius:50%;border:1px solid var(--gold);background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--gold);box-shadow:0 3px 12px rgba(0,0,0,.35);align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.volver-fl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.hasback.scr .volver-fl{display:inline-flex}
+@media (min-width:900px){body.sb .volver-fl{left:calc(212px + 14px)}}
+body.fn .volver-fl,body.pv-on .volver-fl{display:none!important}
+@media print{.volver-fl{display:none!important}}
+/* al saltar a una tarjeta, que no quede pegada al borde de arriba */
+[id^="esc-"],[id^="num-"],[id^="rol-"],[id^="st-"]{scroll-margin-top:84px}
+.oc.sinresp select,.oc select{max-width:100%;min-width:0}
+@media (max-width:560px){.og{grid-template-columns:minmax(0,1fr)}.og>.oc{min-width:0}.or-h{min-width:0}.or-h .resp{max-width:42%;flex:none}.or-h .nm,.or-h b{min-width:0;overflow:hidden;text-overflow:ellipsis}}

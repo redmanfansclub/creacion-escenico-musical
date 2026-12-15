@@ -31,7 +31,7 @@ export function vFuncion(p){
   ${bloque('Luces y sonido',[e.luces?'<div><span class="mut">Luces:</span> '+txt(e.luces)+'</div>':'',e.efectos?'<div><span class="mut">Efectos:</span> '+txt(e.efectos)+'</div>':'',e.audio?'<div><span class="mut">Audio:</span> '+txt(e.audio)+'</div>':'',e.ambiente?'<div><span class="mut">Ambiente:</span> '+txt(e.ambiente)+'</div>':''].join(''))}
   ${bloque('Micros',mic.map(x=>`<div>${micChip(x.m)}${esc(x.n)}${x.a&&x.a!==x.n?` <small>(${esc(x.a)})</small>`:''}</div>`).join('')+(e.mic_mano?`<div class="mut">Mano: ${esc(e.mic_mano)}</div>`:''))}
   ${bloque('En escena',act)}${bloque('Extras',nExtras(e)?exTxt(e):'')}
-  ${bloque('Escenografía',it('escenografia'))}${bloque('Atrezo',it('atrezo'))}
+  ${bloque('Escenografía',it('escenografia'))}${bloque('Atrezo',it('atrezo'))}${bloque('Vestuario',it('vestuario'))}
   ${bloque('Cambios rápidos',cr.map(c=>`<div>${esc(corto(c.alumno))}: ${esc(c.desde)} → ${esc(c.hacia)}</div>`).join(''),'fn-aviso')}
   ${bloque('Sale',e.pie_salida?txt(e.pie_salida):'','fn-pie')}${nx}</div>
   <div class="fn-nav"><button class="btn fn-b1" data-act="funmueve" data-d="-1" ${i===0?'disabled':''}>◀ Anterior</button><button class="btn gold fn-b2" data-act="funmueve" data-d="1" ${i===ss.length-1?'disabled':''}>Siguiente ▶</button></div></div>`;
