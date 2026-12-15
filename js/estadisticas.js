@@ -3,7 +3,7 @@ import { P, YO, esc, view, alumnosDe, alumnosVis, hoy } from './datos.js';
 import { render, head, subtabs, TI, esBach, grupoVisSel } from './marco.js';
 import { fd } from './hoy.js';
 import { gruposT } from './diario.js';
-import { escenasDe, numerosDe, personajesDe, nomEsc, etq, corto, comoDe, comoTxt, microsOn, microsCfg, extrasDe, nExtras, pctTxt, tipoPj, TIPO_PJ, simple } from './escaleta.js';
+import { escenasDe, numerosDe, personajesDe, nomEsc, etq, corto, comoDe, comoTxt, microsOn, microsCfg, nomLargo, extrasDe, nExtras, pctTxt, tipoPj, TIPO_PJ, simple } from './escaleta.js';
 import { pesoPj } from './guion.js';
 import { objetosDe } from './escenografia.js';
 import { microsReales } from './canciones.js';
@@ -12,6 +12,7 @@ import { plan, planTxt, EST, chipEns, ctlEns, pasesDe, objetivo, tallerCuenta } 
 import { vStatsClase } from './fichas.js';
 import { vDinero } from './produccion.js';
 import { panelMusical } from './panel.js';
+import { durCard } from './duraciones.js';
 /* =====================================================================
    Pantalla «Estadísticas»: Musical · Evaluación · Dinero (el dinero solo lo ve el titular).
    ===================================================================== */
@@ -71,13 +72,13 @@ function musical(p){
   const ex=ss.reduce((t,e)=>t+nExtras(e),0),exAl=new Set(DB.elenco.filter(x=>x.proyecto_id===p.id&&x.tipo==='extra'&&x.alumno_id).map(x=>x.alumno_id)).size;
   const top=pjs.map(x=>({x,w:pesoPj(p,x.nombre)})).filter(o=>o.w!==null).slice(0,10),mx=Math.max(1,...top.map(o=>o.w));
   const obj=objetosDe(p).filter(o=>DB.items.some(i=>i.objeto_id===o.id)),tengo=obj.filter(o=>o.tengo).length;
-  const kp=`<div class="grid3" style="margin-bottom:12px">${kpi(ss.filter(e=>e.cuenta!==false).length,'escenas','var(--escena)')}${kpi(L.length,'canciones y números','var(--vocal)')}${kpi(pjs.length,'personajes','var(--s-mus)')}${kpi(al.length,'alumnos','var(--s-al)')}${kpi(ex||'—','extras','var(--tec)')}${kpi(cr||'—','cambios rápidos','var(--s-dia)')}</div>`;
-  const reparto=top.length?sec('Quién habla más',top.map(o=>{const t=tipoPj(p,o.x),c=t==='prota'?'var(--s-mus)':t==='secundario'?'var(--s-dia)':'var(--tec)';return `<div style="margin:12px 0"><div class="row" style="justify-content:space-between;font-size:14px;align-items:center;margin-bottom:7px"><span><b>${esc(o.x.nombre)}</b> <span class="chip pj-${t}" style="font-size:11px">${TIPO_PJ[t]||''}</span></span><b style="color:${c}">${pctTxt(o.w)}</b></div><div class="bar"><i style="width:${Math.max(2,Math.min(100,o.w*100/mx))}%;background:color-mix(in srgb,${c} 60%,var(--card))"></i></div></div>`}).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">La barra completa es el personaje que más habla; los demás, en proporción. El porcentaje es de las palabras del guion.</div>`):'';
+  const kp=`<div class="grid3" style="margin-bottom:12px">${kpi(ss.length,ss.length>ss.filter(e=>e.cuenta!==false).length?'escenas ('+ss.filter(e=>e.cuenta!==false).length+' numeradas)':'escenas','var(--escena)')}${kpi(L.length,'canciones y números','var(--vocal)')}${kpi(pjs.length,'personajes','var(--s-mus)')}${kpi(al.length,'alumnos','var(--s-al)')}${kpi(ex||'—','extras','var(--tec)')}${kpi(cr||'—','cambios rápidos','var(--s-dia)')}</div>`;
+  const reparto=top.length?sec('Quién habla más',top.map(o=>{const t=tipoPj(p,o.x),c=t==='prota'?'var(--s-mus)':t==='secundario'?'var(--s-dia)':'var(--tec)';return `<div style="margin:12px 0"><div class="row" style="justify-content:space-between;font-size:14px;align-items:center;margin-bottom:7px"><span><b>${esc(o.x.nombre)}</b>${(()=>{const a=o.x.alumno_id&&DB.alumnos.find(q=>q.id===o.x.alumno_id);return a?` <span class="muted">(${esc(nomLargo(a))})</span>`:''})()} <span class="chip pj-${t}" style="font-size:11px">${TIPO_PJ[t]||''}</span></span><b style="color:${c}">${pctTxt(o.w)}</b></div><div class="bar"><i style="width:${Math.max(2,Math.min(100,o.w*100/mx))}%;background:color-mix(in srgb,${c} 60%,var(--card))"></i></div></div>`}).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">La barra completa es el personaje que más habla; los demás, en proporción. El porcentaje es de las palabras del guion.</div>`):'';
   const musica=L.length?sec('Cómo suena la música',[['playback','Playback'],['karaoke','Karaoke'],['coro_karaoke','Coro con karaoke'],['coro_orquesta','Coro con orquesta'],['orquesta','Orquesta'],['acapella','A cappella']].filter(([k])=>cn(k)).map(([k,l],i)=>bar(l,cn(k),L.length,['var(--baile)','var(--vocal)','var(--s-al)','var(--escena)','var(--tec)','var(--s-est)'][i%6])).join('')+`<div class="muted" style="font-size:12px;margin-top:6px">${L.filter(x=>x.tipo==='baile').length} de baile y ${L.filter(x=>x.tipo==='vocal').length} vocales.</div>`):'';
   const prod=obj.length?sec('Escenografía y atrezo',bar('Objetos conseguidos',tengo,obj.length,'var(--taller)',' de '+obj.length)+`<div class="muted" style="font-size:12px">${pl(obj.filter(o=>o.tipo==='atrezo').length,'objeto')} de atrezo y ${pl(obj.filter(o=>o.tipo!=='atrezo').length,'elemento')} de escenografía.</div>`):'';
   let mic='';if(microsOn(p)&&!simple(p)){try{const R=microsReales(p),cfg=microsCfg(p);mic=sec('Micros',`<div>Como mucho ${R.max} diademas a la vez, de ${cfg.dia} disponibles · ${pl(R.relevos.length,'relevo')} de micro</div>`)}catch{}}
   const extras=ex?sec('Extras',`${pl(ex,'extra')} en total en ${pl(ss.filter(e=>nExtras(e)).length,'escena')} · ${pl(exAl,'alumno')} con nombre.`):'';
-  return panelMusical(p,{estado:kp+musica+prod+mic+extras,como:pulidoCard(p)+pasesCard(p,pasesDe(p))+tareasCard(p),quien:reparto});
+  return panelMusical(p,{estado:durCard(p)+kp+musica+prod+mic+extras,como:pulidoCard(p)+tareasCard(p)+pasesCard(p,pasesDe(p)),quien:reparto});
 }
 export const vEstadCuerpo=p=>musical(p);
 export function vEstad(p){

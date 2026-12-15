@@ -3,12 +3,13 @@ import { DB, calcFinal, reglas } from './calculo.js';
 import { P, YO, alumnosDe, del, esc, fmt, hoy, ins, nAl, nomDe, num, numDe, toast, uid, upd, view } from './datos.js';
 import { head, plegable, render, subsDe, subtabs, esBach, volver } from './marco.js';
 import { cambiosDe, escenasDe, numerosDe, personajesDe, simple, tecnicosDe, vDocs, vEscaleta, vPersonajes, vTecVico, vTecnicos } from './escaleta.js';
-import { driveCard, eur2, patrocinadores, sumaC, cuentasDe, urlSegura, vCuentas, vDinero, vEnlaces, vPatro, vProd, vTram } from './produccion.js';
+import { driveCard, eur2, patrocinadores, sumaC, cuentasDe, urlSegura, vCuentas, vDinero, vEnlaces, vPatro, vProd, vTram, proximas } from './produccion.js';
 import { evActual, fd, pendientes } from './hoy.js';
 import { pendTareas, tareasDe, vEventos } from './evaluar.js';
 import { bajar, nombreArchivo } from './utiles.js';
 import { guionDe, vGuion } from './guion.js';
 import { statsLink, planCard } from './estadisticas.js';
+import { durMusical, fmtTot } from './duraciones.js';
 import { repHtml } from './repertorio.js';
 import { plan, planTxt } from './planifica.js';
 /* =====================================================================
@@ -25,6 +26,7 @@ export function alertas(p){
   if(!personajesDe(p).length)L.push({lvl:'y',txt:'Sin personajes: crea el reparto',tab:'mus',sub:'pj'});
   if(!guionDe(p))L.push({lvl:'y',txt:'Falta pegar el guion',tab:'mus',sub:'guion'});
   const pjs=personajesDe(p),sa=pjs.filter(x=>!x.alumno_id).length;if(pjs.length&&sa)L.push({lvl:'y',txt:pl(sa,'personaje')+' sin actor',tab:'mus',sub:'pj'});
+  {const d=durMusical(p);if(d.falta)L.push({lvl:'y',txt:(d.total?'Duración estimada ≈ '+fmtTot(d.total)+'. ':'')+'Faltan '+d.falta+' escenas, canciones o presentaciones por cronometrar',tab:'mus',sub:'esc'})}
   {const R=plan(p);if(R.lvl==='r'||R.lvl==='y')L.push({lvl:R.lvl,txt:'Tiempo: '+planTxt(R),tab:'stats',sub:'musical'});if(R.viejas.length)L.push({lvl:'y',txt:pl(R.viejas.length,'escena o baile pulido','escenas o bailes pulidos')+' sin repasar desde hace 3 semanas: ¿repasar?',tab:'stats',sub:'musical'})}
   if(esBach(p)){
     if(!tecnicosDe(p).length)L.push({lvl:'y',txt:'Sin técnicos: reparte los equipos A y B',tab:'mus',sub:'tec'});
@@ -85,7 +87,7 @@ export function vDocumentos(p){return driveCard(p)+vDocs(p)+`<h3 style="font-siz
 export function vMus(p){
   if(YO)return vLectura(p);
   const sub=view.sub,B=esBach(p);
-  const cuerpo=sub==='esc'?(statsLink('musical')+vEscaleta(p)):sub==='pj'?(statsLink('musical')+vPersonajes(p)):sub==='guion'?(statsLink('musical')+vGuion(p)):sub==='tec'?(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?(statsLink('dinero')+vCuentas(p)):sub==='patro'&&B?(vPatro(p)):sub==='tram'&&B?(vTram(p)):sub==='act'?(vEventos(p)):sub==='doc'?(vDocumentos(p)):vPortada(p);
+  const cuerpo=sub==='esc'?(statsLink('musical')+vEscaleta(p)):sub==='pj'?(statsLink('musical')+vPersonajes(p)):sub==='guion'?(statsLink('musical')+vGuion(p)):sub==='tec'?(B?vTecnicos(p):vTecVico(p)):sub==='cuentas'&&B?(statsLink('dinero')+vCuentas(p)):sub==='patro'&&B?(vPatro(p)):sub==='tram'&&B?(vTram(p)):sub==='act'?(vEventos(p)):sub==='doc'?(vDocumentos(p)):(proximas(p)+vPortada(p));
   return head(p)+subtabs(subsDe('mus',p),sub,'sub')+cuerpo;
 }
 /* ---------- archivo de cursos anteriores (solo consulta) ---------- */

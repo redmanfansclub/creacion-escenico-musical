@@ -1,5 +1,5 @@
 import { DB } from './calculo.js';
-import { elementos, estadoEl, sesionesHechas, fechasTrabajo, estTaller } from './planifica.js';
+import { elementos, estadoEl, sesionesHechas, fechasTrabajo, estTaller, medDe } from './planifica.js';
 import { numerosDe } from './escaleta.js';
 import { objDe } from './escenografia.js';
 /* =====================================================================
@@ -10,10 +10,16 @@ import { objDe } from './escenografia.js';
    ===================================================================== */
 /** Estado de cada escena, baile, pase y presentación por clave («e:…», «b:…», «p:…», «r:…»): sin | medias | pulida | repasar | no */
 export function estMapa(p){
-  const h=sesionesHechas(p),f=fechasTrabajo(p),m=new Map();
-  elementos(p).forEach(el=>m.set(el.k,estadoEl(el,h,f).est));
-  return m;
+  const h=sesionesHechas(p),f=fechasTrabajo(p),m=new Map(),niv=new Map();
+  elementos(p).forEach(el=>{const r=estadoEl(el,h,f);m.set(el.k,r.est);niv.set(el.k,nivDe(r))});
+  m.niv=niv;return m;
 }
+/** Tono de color: v1 (ámbar clarito: vista pocas veces) · med (ámbar fuerte: bastante trabajada) · ok (pulida) · ok2 (pulida y repasada) */
+export const nivDe=r=>r.est==='pulida'?(r.repasos>0?'ok2':'ok'):r.est==='repasar'?'med':r.est==='medias'?(r.done>=medDe(r.prev)?'med':'v1'):'';
+/** Clase de una fila de lista (escaleta, canciones): ok2 también lleva ok */
+export const clsFila=(EM,k)=>{const c=clsK(EM,k);return c==='ok2'?'ok ok2':c};
+/** Clase de color de una clave del mapa de estados */
+export const clsK=(EM,k)=>(EM.niv&&EM.niv.get(k))||clsEst(EM.get(k));
 /** Clase de color para un estado: ok (verde), med (ámbar) o '' */
 export const clsEst=est=>est==='pulida'?'ok':est==='medias'||est==='repasar'?'med':'';
 /** Escenografía y atrezo de una escena: cuántos objetos lleva y cuántos están conseguidos */

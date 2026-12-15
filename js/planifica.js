@@ -14,7 +14,7 @@ import { presDe, nombrePres, PRES_SES, aseguraPres } from './presentaciones.js';
 export const EST={sin:'Sin ver',medias:'A medias',pulida:'Pulida',repasar:'A repasar',no:'No se hace'};
 export const pasesDe=p=>DB.pases.filter(x=>x.proyecto_id===p.id).sort((a,b)=>(a.orden||0)-(b.orden||0));
 export function elementos(p){
-  const out=[];
+  cfgSes(p);const out=[];
   escenasDe(p).filter(e=>e.tipo!=='descanso').forEach(e=>out.push({k:'e:'+e.id,kind:'e',t:'escenas',x:e,nombre:nomEsc(e)}));
   numerosDe(p).forEach(n=>out.push({k:'b:'+n.id,kind:'b',t:'numeros',x:n,nombre:n.n+' · '+(n.titulo||'Canción')}));
   pasesDe(p).forEach(q=>out.push({k:'p:'+q.id,kind:'p',t:'pases',x:q,nombre:q.nombre||'Pase'}));
@@ -32,8 +32,12 @@ export function fechasTrabajo(p){
   DB.diario.filter(d=>d.proyecto_id===p.id&&d.fecha<=h).sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(d=>(d.items||[]).forEach(k=>{if(!m.has(k))m.set(k,[]);m.get(k).push(d.fecha)}));
   return m;
 }
-export const SES_DEF=5;                                   // sesiones previstas hasta pulir, si no se cambia en cada escena o baile
-const PREV={e:SES_DEF,b:SES_DEF,p:1,r:PRES_SES};
+export const SES_DEF=5,MED_DEF=3;                         // por defecto: se pregunta «¿pulido?» a las 5 sesiones y se tiñe de «a medias» desde la 3.ª (se cambian en Configuración → Reglas)
+let CFG={pulir:SES_DEF,medias:MED_DEF};
+export const cfgSes=p=>{const r=(p&&p.reglas)||{};CFG={pulir:Math.max(1,Math.round(+r.ses_pulir)||SES_DEF),medias:Math.max(1,Math.round(+r.ses_medias)||MED_DEF)};return CFG};
+const PREV={get e(){return CFG.pulir},get b(){return CFG.pulir},p:1,r:PRES_SES};
+/** Desde qué sesión se tiñe fuerte de «a medias» (nunca después de la previa a pulir) */
+export const medDe=prev=>Math.max(1,Math.min(CFG.medias,prev-1));
 const sumaDias=(f,n)=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 export function estadoEl(el,hechas,fechas){
   const x=el.x,done=hechas.get(el.k)||0,prev=Math.max(1,Math.round(+x.sesiones)||PREV[el.kind]),man=x.ensayo||'';

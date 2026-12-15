@@ -35,18 +35,21 @@ function estado(p,extra){
 /* ---------- 2 · Cómo se trabaja ---------- */
 function calor(p){
   const hy=hoy(),dias=agenda(p).filter(d=>d.tipo==='clase'&&d.fecha<=hy&&!(d.ses&&d.ses.sin_clase));
-  if(!dias.length)return card('Mapa de calor de las clases','<div class="muted">Aún no hay clases dadas.</div>');
-  const n=new Map();DB.diario.filter(d=>d.proyecto_id===p.id).forEach(d=>n.set(d.fecha,(n.get(d.fecha)||0)+(d.items||[]).length));
-  const mx=Math.max(1,...dias.map(d=>n.get(d.fecha)||0));
-  const lunes=f=>{const x=new Date(f+'T12:00:00'),w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x.toISOString().slice(0,10)};
+  if(!dias.length)return card('Mapa de las clases','<div class="muted">Aún no hay clases dadas.</div>');
+  const al=new Set(alumnosSel(p).map(a=>a.id));
+  const por=new Map();DB.diario.filter(d=>d.proyecto_id===p.id).forEach(d=>{const o=por.get(d.fecha)||{e:0,b:0,o:0};(d.items||[]).forEach(k=>{if(k[0]==='e')o.e++;else if(k[0]==='b')o.b++;else o.o++});por.set(d.fecha,o)});
+  const falt=d=>d.ses?DB.marcas.filter(x=>x.sesion_id===d.ses.id&&al.has(x.alumno_id)&&(x.color==='falta'||x.color==='falta_j')).length:0;
+  const tot=o=>o?o.e+o.b+o.o:0,mx=Math.max(1,...dias.map(d=>tot(por.get(d.fecha)))),mf=Math.max(1,...dias.map(falt));
   const wd=d=>(new Date(d.fecha+'T12:00:00').getDay()+6)%7,cols=[0,1,2,3,4].filter(i=>dias.some(d=>wd(d)===i));
+  const lunes=f=>{const x=new Date(f+'T12:00:00'),w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x.toISOString().slice(0,10)};
   const sem=new Map();dias.forEach(d=>{const l=lunes(d.fecha);if(!sem.has(l))sem.set(l,[]);sem.get(l).push(d)});
+  const NOM=['Lunes','Martes','Miércoles','Jueves','Viernes'];
   const filas=[...sem.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([l,ds])=>{
-    const tot=ds.reduce((t,d)=>t+(n.get(d.fecha)||0),0);
-    const cel=cols.map(i=>{const d=ds.find(x=>wd(x)===i);if(!d)return '<i class="hc x"></i>';const v=n.get(d.fecha)||0;return `<i class="hc ${v?'':'v0'}" style="${v?`--h:${Math.round(25+75*v/mx)}%`:''}" title="${fd(d.fecha)}: ${v?pl(v,'cosa trabajada','cosas trabajadas'):'clase sin apuntar'}"></i>`}).join('');
-    return `<div class="hrow"><span class="hl">${fd(l).slice(0,5)}</span>${cel}<span class="ht">${tot||''}</span></div>`}).join('');
-  const sinA=dias.filter(d=>!n.get(d.fecha)).length,tot=[...n.values()].reduce((a,b)=>a+b,0);
-  return card('Mapa de calor de las clases',`<div class="muted" style="font-size:12.5px;margin-bottom:8px">Una fila por semana (L a V). Cuanto más oscuro, más cosas trabajadas ese día; hueco = clase sin apuntar.</div><div class="heat" style="--nc:${cols.length}"><div class="hrow hh"><span class="hl"></span>${cols.map(i=>`<i>${'LMXJV'[i]}</i>`).join('')}<span class="ht"></span></div>${filas}</div><div class="pn-sum"><span><b>${dias.length}</b> clases dadas</span><span><b>${(tot/dias.length).toFixed(1).replace('.',',')}</b> cosas por clase</span><span><b>${sinA}</b> sin apuntar</span></div>`);
+    const cel=cols.map(i=>{const d=ds.find(x=>wd(x)===i);if(!d)return '<div class="hc2 x"></div>';const o=por.get(d.fecha)||{e:0,b:0,o:0},t=tot(o),f=falt(d);
+      return `<div class="hc2 ${t?'':'v0'}" title="${fd(d.fecha)}: ${o.e} escenas, ${o.b} bailes, ${o.o} otras cosas, ${f} faltas"><b>${fd(d.fecha).slice(0,5)}</b>${t?`<span class="hb2" style="width:${Math.max(18,t*100/mx)}%"><i class="e" style="flex:${o.e}"></i><i class="b" style="flex:${o.b}"></i><i class="o" style="flex:${o.o}"></i></span><small>${o.e?o.e+' esc.':''}${o.e&&o.b?' · ':''}${o.b?o.b+' bailes':''}${o.o?(o.e||o.b?' · ':'')+o.o+' otras':''}</small>`:'<small>sin apuntar</small>'}${f?`<span class="hf" style="--f:${Math.max(25,f*100/mf)}%">${f} falta${f>1?'s':''}</span>`:''}</div>`}).join('');
+    return `<div class="hrow2" style="--nc:${cols.length}">${cel}</div>`}).join('');
+  const sinA=dias.filter(d=>!tot(por.get(d.fecha))).length,T=dias.reduce((t,d)=>t+tot(por.get(d.fecha)),0),F=dias.reduce((t,d)=>t+falt(d),0);
+  return card('Mapa de las clases',`<div class="muted" style="font-size:12.5px;margin-bottom:8px">Una fila por semana. En cada clase: cuánto se trabajó (<i class="lg e"></i>escenas, <i class="lg b"></i>bailes, <i class="lg o"></i>otras cosas) y cuántas faltas hubo.</div><div class="heat2" style="--n:${cols.length}"><div class="hrow2 hh" style="--nc:${cols.length}">${cols.map(i=>`<i>${NOM[i]}</i>`).join('')}</div>${filas}</div><div class="pn-sum"><span><b>${dias.length}</b> clases dadas</span><span><b>${(T/dias.length).toFixed(1).replace('.',',')}</b> cosas por clase</span><span><b>${sinA}</b> sin apuntar</span><span><b>${(F/dias.length).toFixed(1).replace('.',',')}</b> faltas por clase</span></div>`);
 }
 function masMenos(p){
   const L=trabajables(p).filter(x=>x.t==='e'||x.t==='b'),cnt=new Map();

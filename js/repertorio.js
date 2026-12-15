@@ -4,7 +4,7 @@ import { render } from './marco.js';
 import { elencoDe, actorDe, corto, cantaTxt, CSS_ESC, etq } from './escaleta.js';
 import { elementos, repDe, pasesDe, plan } from './planifica.js';
 import { presEvento, nombrePres } from './presentaciones.js';
-import { estMapa, clsEst, marcaEsc, escenoDe } from './estado.js';
+import { estMapa, clsEst, clsK, marcaEsc, escenoDe } from './estado.js';
 import { mapaHtml, celR } from './mapa.js';
 import { pdfDoc, pdfHdr } from './pdf.js';
 /* =====================================================================
@@ -39,14 +39,14 @@ export function semaforo(p,ev){
 /** Resumen para una actuación: semáforo + texto + mapa de lo que se hace */
 export function repHtml(p,ev,{completoMapa=false}={}){
   const rep=repDe(ev),EM=estMapa(p),els=elementos(p),nE=els.filter(x=>x.kind==='e').length,nB=els.filter(x=>x.kind==='b').length,sem=semaforo(p,ev);
-  const cE=(e)=>{const inc=!rep||rep.includes('e:'+e.id),h=inc?quienEscena(e):'',mk=inc?marcaEsc(p,e,EM):'',c=escenoDe(e);return `<span class="mg-c ${clsEst(EM.get('e:'+e.id))} ${mk} ${inc?'':'off'}"${mk==='pend'?` title="Faltan ${c.tot-c.ok} de ${c.tot} objetos de escenografía"`:''}><span class="mg-n">${esc(etq_(e))}</span><span class="mg-txt">${esc(e.nombre||'')}${q(h)}</span></span>`},
-    cB=b=>{if(rep&&!rep.includes('b:'+b.id))return '';return `<span class="mg-c b ${clsEst(EM.get('b:'+b.id))}"><span class="mg-n">♪${b.n}</span><span class="mg-txt">${esc(b.titulo||'Canción')}${b.version?` <em style="opacity:.7;font-style:normal">(${esc(b.version)})</em>`:''}${q(quienNumero(b))}</span></span>`};
+  const cE=(e)=>{const inc=!rep||rep.includes('e:'+e.id),h=inc?quienEscena(e):'',mk=inc?marcaEsc(p,e,EM):'',c=escenoDe(e);return `<span class="mg-c ${clsK(EM,'e:'+e.id)} ${mk} ${inc?'':'off'}"${mk==='pend'?` title="Faltan ${c.tot-c.ok} de ${c.tot} objetos de escenografía"`:''}><span class="mg-n">${esc(etq_(e))}</span><span class="mg-txt">${esc(e.nombre||'')}${q(h)}</span></span>`},
+    cB=b=>{if(rep&&!rep.includes('b:'+b.id))return '';return `<span class="mg-c b ${clsK(EM,'b:'+b.id)}"><span class="mg-n">♪${b.n}</span><span class="mg-txt">${esc(b.titulo||'Canción')}${b.version?` <em style="opacity:.7;font-style:normal">(${esc(b.version)})</em>`:''}${q(quienNumero(b))}</span></span>`};
   if(!rep&&!completoMapa)return sem+`<div class="se-hace"><b>Se interpreta:</b> el musical completo · ${nE} escenas · ${nB} bailes</div>`;
   const filtro=rep?((e,bs)=>rep.includes('e:'+e.id)||bs.some(b=>rep.includes('b:'+b.id))):null;
   const pases=rep?pasesDe(p).filter(x=>rep.includes('p:'+x.id)):[];
   const nel=rep?rep.filter(k=>k[0]!=='p').length:nE+nB;
-  const PE=rep?presEvento(p,ev):[],cr=x=>`<span class="mg-c r ${clsEst(EM.get('r:'+x.id))}"><span class="mg-n">🎤</span><span class="mg-txt">${esc(nombrePres(x))}</span></span>`,pIni=PE.filter(x=>x.clave==='pres').map(cr).join(''),pFin=PE.filter(x=>x.clave==='desp').map(cr).join('');
-  return sem+`<div class="se-hace"><b>Se interpreta:</b> ${rep?nel+' cosa'+(nel===1?'':'s')+' elegida'+(nel===1?'':'s'):'el musical completo'}</div>`+(pIni?`<div class="tw-l" style="margin-bottom:6px">${pIni}</div>`:'')+mapaHtml(p,cE,cB,filtro,x=>celR(x,clsEst(EM.get('r:'+x.id))))+(pFin?`<div class="tw-l" style="margin-top:6px">${pFin}</div>`:'')+(pases.length?`<div class="tw-l" style="margin-top:6px">${pases.map(x=>`<span class="mg-c">${esc(x.nombre)}</span>`).join('')}</div>`:'');
+  const PE=rep?presEvento(p,ev):[],cr=x=>`<span class="mg-c r ${clsK(EM,'r:'+x.id)}"><span class="mg-n">🎤</span><span class="mg-txt">${esc(nombrePres(x))}</span></span>`,pIni=PE.filter(x=>x.clave==='pres').map(cr).join(''),pFin=PE.filter(x=>x.clave==='desp').map(cr).join('');
+  return sem+`<div class="se-hace"><b>Se interpreta:</b> ${rep?nel+' cosa'+(nel===1?'':'s')+' elegida'+(nel===1?'':'s'):'el musical completo'}</div>`+(pIni?`<div class="tw-l" style="margin-bottom:6px">${pIni}</div>`:'')+mapaHtml(p,cE,cB,filtro,x=>celR(x,clsK(EM,'r:'+x.id)))+(pFin?`<div class="tw-l" style="margin-top:6px">${pFin}</div>`:'')+(pases.length?`<div class="tw-l" style="margin-top:6px">${pases.map(x=>`<span class="mg-c">${esc(x.nombre)}</span>`).join('')}</div>`:'');
 }
 const etq_=e=>etq(e)||'·';
 /* ---------- listado de todos los alumnos (para la actividad extraescolar) ---------- */
@@ -56,6 +56,7 @@ export function listadoAlumnos(){
 }
 export const A_REP={
   irsub:el=>{view.tab='mus';view.sub='esc';view.escSub=el.dataset.v;view.mas=false;window.scrollTo(0,0);render()},
+  evtram:el=>{const e=DB.eventos.find(q=>q.id===el.dataset.id);if(!e)return;const l=(Array.isArray(e.tareas)?e.tareas:[]).filter(t=>!t.ok).map(t=>t.t);toast('Trámites pendientes de «'+(e.nombre||'la actuación')+'»: '+l.join(' · ')+'.',8000)},
   evabre:el=>{view.evOpen=view.evOpen===el.dataset.id?null:el.dataset.id;render()},
   listapdf:el=>{
     const G=listadoAlumnos();if(!G.length)return toast('Todavía no hay alumnos');

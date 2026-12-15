@@ -144,7 +144,7 @@ body:not(.light) .mg-c.sel{background:var(--goldbg)}
 body.light .bigtick{color:#fff}
 /* ---------- escaleta a dos columnas en pantalla ancha ---------- */
 .actos{display:block}
-@media (min-width:1100px){.actos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}.actos .descanso{display:none}.actos .esc-h .chip:not(.lnk){display:none}.actos .esc-h .en b{white-space:normal}}
+@media (min-width:1100px){.actos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}.actos .descanso{display:none}.actos .esc-h .chip:not(.lnk):not(.dur){display:none}.actos .esc-h .en b{white-space:normal}}
 
 /* ---------- roles: tarjeta con asa de arrastre y bloques ---------- */
 .rolcols .rl-h .rol{flex:1;min-width:0}
@@ -202,3 +202,47 @@ body.arrastrando-ya{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .hist{display:flex;gap:8px;align-items:flex-end;height:130px;margin:14px 0 4px}.hb{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
 .hb i{display:block;width:100%;border-radius:6px 6px 0 0;min-height:2px;opacity:.85}.hb b{font-size:12px}.hb span{font-size:11.5px;color:var(--mut)}
 .cards .al.fila .al-r{flex-wrap:wrap!important;overflow:visible!important}
+
+/* ---------- 7.19 · tonos de estado: toda la fila o celda va tintada ---------- */
+body{--v1-bg:color-mix(in srgb,var(--amb) 8%,var(--card));--v1-br:color-mix(in srgb,var(--amb) 30%,transparent);--med-bg:color-mix(in srgb,var(--amb) 22%,var(--card));--med-br:color-mix(in srgb,var(--amb) 60%,transparent);--cub2-bg:color-mix(in srgb,var(--ok) 24%,var(--card));--cub2-br:color-mix(in srgb,var(--ok) 75%,transparent)}
+/* celdas del mapa */
+.mg-c.v1{background:var(--v1-bg);border-color:var(--v1-br);color:var(--ink)}
+.mg-c.ok2{background:var(--cub2-bg);border-color:var(--cub2-br);color:var(--ink)}
+.mg-leyenda i.v1{background:var(--v1-bg);border-color:var(--v1-br)}.mg-leyenda i.ok2{background:var(--cub2-bg);border-color:var(--cub2-br)}
+/* filas de escaleta y canciones */
+.esc.v1:not(.open){background:var(--v1-bg);box-shadow:inset 4px 0 0 var(--v1-br)}
+.esc.med:not(.open){background:var(--med-bg);box-shadow:inset 4px 0 0 var(--amb)}
+.esc.med .nb{background:var(--amb);color:#241a22}.esc.v1 .nb{background:color-mix(in srgb,var(--amb) 35%,var(--chip));color:var(--ink)}
+.esc.ok2:not(.open){background:var(--cub2-bg);box-shadow:inset 4px 0 0 var(--cub)}
+/* escenografía y atrezo: lo conseguido, con todo el fondo en verde */
+.or.ok{background:var(--cub-bg);border-radius:10px;padding:0 8px;border-bottom-color:transparent;margin:2px 0}
+
+/* duraciones */
+.chip.dur{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dur-card{margin:0 0 12px}.dur-card .big{font:700 30px Cinzel,Georgia,serif;color:var(--gold)}
+.dur-act{display:flex;gap:18px;flex-wrap:wrap}.dur-act span{font-size:12px;color:var(--mut)}.dur-act b{display:block;font-size:16px;color:var(--ink)}
+
+/* próximas actuaciones */
+.prox{margin:0 0 14px}.prox h3{margin:0 0 6px;font-size:17px}
+.prox-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.prox-f:first-of-type{border-top:0}
+.prox-f>div{flex:1 1 200px;min-width:0}.prox-f small{display:block;color:var(--mut);font-size:12.5px}
+
+/* mapa de las clases (2 columnas grandes) */
+.heat2{display:flex;flex-direction:column;gap:6px;max-width:760px}
+.hrow2{display:grid;grid-template-columns:repeat(var(--nc,2),1fr);gap:8px}
+.hrow2.hh i{font:700 11.5px Inter,sans-serif;color:var(--mut);text-align:center;font-style:normal;letter-spacing:.06em;text-transform:uppercase}
+.hc2{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);min-height:62px;display:flex;flex-direction:column;gap:4px;position:relative}
+.hc2.x{border:0;background:transparent}.hc2.v0{border-style:dashed;color:var(--mut)}.hc2 b{font-size:12.5px}.hc2 small{font-size:11.5px;color:var(--mut)}
+.hb2{display:flex;height:11px;border-radius:6px;overflow:hidden;min-width:18px}.hb2 i{display:block;height:100%}
+.hb2 .e,.lg.e{background:var(--escena)}.hb2 .b,.lg.b{background:var(--baile)}.hb2 .o,.lg.o{background:color-mix(in srgb,var(--mut) 55%,transparent)}
+.lg{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 3px 0 6px}
+.hf{align-self:flex-start;font-size:11px;font-weight:700;color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);border-radius:8px;padding:1px 7px}
+.oculto{display:none!important}
+.plega-h{display:flex;align-items:center;justify-content:space-between;width:100%;margin:18px 0 8px;padding:6px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;cursor:pointer;font:inherit}
+@media (max-width:700px){
+  table.comp tr{padding-top:6px!important;padding-bottom:6px!important}
+  table.comp .nbox{min-height:34px;width:52px;font-size:15px}
+  table.comp td:last-child .ntot .nota{font-size:20px}
+  table.comp .rr .peq{font-size:11.5px}
+}
+@media (max-width:560px){.esc-h .chip.dur{display:inline-block!important;font-size:11px}}

@@ -4,7 +4,7 @@ import { render, subtabs } from './marco.js';
 import { escenasDe, numerosDe, etq, nomEsc } from './escaleta.js';
 import { DOWL, evDeSeguro, fd } from './hoy.js';
 import { estTaller, sesionesHechas } from './planifica.js';
-import { clsEst, estMapa, marcaEsc } from './estado.js';
+import { clsEst, clsK, estMapa, marcaEsc } from './estado.js';
 import { presDe, nombrePres, evVivo, PRES_MUS } from './presentaciones.js';
 import { mapaHtml, celE, celB, celR } from './mapa.js';
 /* =====================================================================
@@ -55,7 +55,7 @@ function bloqueTareas(p,f,L,on){
 function panel(p,f,sinNota,soloT){
   const L=trabajables(p),d=diaDe(p,f),on=new Set(d&&d.items||[]),E=L.filter(x=>x.t!=='t');
   const sin=!E.length?`<div class="muted">Todavía no hay escenas. Créalas en <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="esc">Musical → Escaleta</a> o, si ya pegaste el guion, con el botón «Crear las escenas en la escaleta» de <a href="#" class="lnk" data-act="ir" data-tab="mus" data-sub="guion">Musical → Guion</a>.</div>`:'';
-  const EM=estMapa(p),tg=(k,cls)=>`type="button" data-act="trabajotog" data-f="${f}" data-k="${k}" aria-pressed="${on.has(k)}"`,cl=k=>(on.has(k)?'sel ':'')+clsEst(EM.get(k));
+  const EM=estMapa(p),tg=(k,cls)=>`type="button" data-act="trabajotog" data-f="${f}" data-k="${k}" aria-pressed="${on.has(k)}"`,cl=k=>(on.has(k)?'sel ':'')+clsK(EM,k);
   const X=E.filter(x=>x.t==='o'||x.t==='p'||(x.t==='r'&&x.ev&&x.vivo));
   const mapa=mapaHtml(p,e=>celE(e,cl('e:'+e.id),tg('e:'+e.id),'button'),b=>celB(b,cl('b:'+b.id),tg('b:'+b.id),'button'),null,x=>celR(x,cl('r:'+x.id),tg('r:'+x.id),'button'));
   const extra=X.length?`<div class="mg-extra"><h4>Escenografía de taller, pases y presentaciones de actuaciones</h4><div class="tw-l">${X.map(x=>`<button ${tg(x.k)} class="mg-c ${on.has(x.k)?'sel':''}">${pre(x)}${esc(x.txt)}</button>`).join('')}</div></div>`:'';
@@ -78,11 +78,11 @@ export function vDiario(p){
   const ro=!!YO&&YO.tipo!=='musica';
   const add=ro?'':`<form data-form="diaadd" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px"><label style="flex:1;min-width:150px">Apuntar un día<input type="date" name="fecha" value="${hoy()}" required></label><button class="btn gold" type="submit">Abrir ese día</button></form>`;
   const EM=estMapa(p),H=sesionesHechas(p),cnt=k=>{const c=cuenta.get(k);return c?`<small>${c.n}×</small>`:''},tit=k=>{const c=cuenta.get(k);return c?c.n+' vez/veces · última: '+fd(c.ult):'sin trabajar todavía'};
-  const cobE=e=>celE(e,(clsEst(EM.get('e:'+e.id))+' '+marcaEsc(p,e,EM)).trim(),`title="${tit('e:'+e.id)}"`,'span',cnt('e:'+e.id)),cobB=b=>celB(b,clsEst(EM.get('b:'+b.id)),`title="${tit('b:'+b.id)}"`,'span',cnt('b:'+b.id));
-  const cobR=x=>celR(x,clsEst(EM.get('r:'+x.id)),`title="${tit('r:'+x.id)}"`,'span',cnt('r:'+x.id)),otros=L.filter(x=>x.t==='o'||x.t==='p'||(x.t==='r'&&x.ev&&x.vivo)),tareas=L.filter(x=>x.t==='t');
+  const cobE=e=>celE(e,(clsK(EM,'e:'+e.id)+' '+marcaEsc(p,e,EM)).trim(),`title="${tit('e:'+e.id)}"`,'span',cnt('e:'+e.id)),cobB=b=>celB(b,clsK(EM,'b:'+b.id),`title="${tit('b:'+b.id)}"`,'span',cnt('b:'+b.id));
+  const cobR=x=>celR(x,clsK(EM,'r:'+x.id),`title="${tit('r:'+x.id)}"`,'span',cnt('r:'+x.id)),otros=L.filter(x=>x.t==='o'||x.t==='p'||(x.t==='r'&&x.ev&&x.vivo)),tareas=L.filter(x=>x.t==='t');
   const cOtro=x=>{const o=x.t==='o'?DB.objetos.find(q=>q.id===x.k.slice(2)):null,st=x.t==='o'&&o?estTaller(o,H).est:EM.get(x.k);return `<span class="mg-c ${clsEst(st)}" title="${tit(x.k)}">${pre(x)}<span class="mg-txt">${esc(x.txt)}</span>${cnt(x.k)}</span>`};
   const extraBox=otros.length||tareas.length?`<div class="mg-extra">${otros.length?`<h4>Escenografía de taller, pases y presentaciones de actuaciones</h4><div class="tw-l">${otros.map(cOtro).join('')}</div>`:''}${tareas.length?`<h4>Tareas de clase</h4><div class="tw-l">${tareas.map(x=>`<span class="mg-c" title="${tit(x.k)}"><span class="mg-txt">${esc(x.txt)}</span>${cnt(x.k)}</span>`).join('')}</div>`:''}</div>`:'';
-  const leyenda='<div class="mg-leyenda"><span><i></i>Sin trabajar</span><span><i class="med"></i>A medias</span><span><i class="ok"></i>Pulida</span></div>';
+  const leyenda='<div class="mg-leyenda"><span><i></i>Sin trabajar</span><span><i class="v1"></i>Vista</span><span><i class="med"></i>A medias</span><span><i class="ok"></i>Pulida</span><span><i class="ok2"></i>Repasada</span></div>';
   const cob=Lc.length?`<div class="sec-l"><span>Lo que has trabajado</span><small>${Lc.length-sin.length} de ${Lc.length}</small></div>${leyenda}${mapaHtml(p,cobE,cobB,null,cobR)}${extraBox}`:'';
   const fila=d=>{const ch=chipsDe(p,d),ab=view.trabajo===d.fecha;return `<div class="card trab"><div class="trab-h"><b>${esc(fechaTxt(d.fecha))}</b><span class="row" style="gap:6px">${ro?'':`<button type="button" class="btn" data-act="trabajoabre" data-f="${d.fecha}">${ab?'Listo':'Editar'}</button>`}${ab&&!ro?`<button type="button" class="btn bad" data-act="trabajodel" data-f="${d.fecha}">Borrar</button>`:''}</span></div>${ab&&!ro?`<div style="margin-top:10px">${panel(p,d.fecha)}</div>`:`${ch.length?`<div class="tw-l" style="margin-top:8px">${ch.map(chip).join('')}</div>`:'<div class="muted" style="margin-top:6px">Sin escenas marcadas.</div>'}${d.nota&&!ro?`<div class="muted" style="margin-top:6px">${esc(d.nota)}</div>`:''}`}</div>`};
   const sinClase=DB.sesiones.filter(s=>s.proyecto_id===p.id&&s.sin_clase).sort((a,b)=>b.fecha.localeCompare(a.fecha));
