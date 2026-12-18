@@ -74,6 +74,10 @@ export function colorBtns(cur,act,extra,off,motivo,sinFalta){
   const r=reglas(P()).rubrica;
   return `<div class="mk${sinFalta?' sf':''}">${motivo||COLORES.map(c=>`<button class="cb c-${c} ${cur===c?'on':''}" style="--p:${pct(P(),c)}%" data-act="${act}" data-c="${c}" ${extra||''} ${off?'disabled':''} aria-label="${c}"><i class="sh"></i>${verVal?`<small>${r[c]}</small>`:''}</button>`).join('')}${sinFalta?'':`<button class="fb ${cur==='falta'?'f':''} ${cur==='falta_j'?'j':''}" data-act="${act}" data-c="falta" ${extra||''} ${off?'disabled':''}><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${cur==='falta_j'?'M2.5 7.5l3 3 6-7':'M3 3l8 8M11 3l-8 8'}"/></svg>${cur==='falta_j'?'Justificada':'Falta'}</button>`}</div>`;
 }
+/* Icono de una marca: el mismo del Día a día (cuadrado del color con su círculo de nota, o botón de falta), para usarlo también en Mes */
+export const iconoMarca=(c,p,cls='')=>c==='falta'||c==='falta_j'
+  ?`<span class="fb ${c==='falta'?'f':'j'} ${cls}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${c==='falta_j'?'M2.5 7.5l3 3 6-7':'M3 3l8 8M11 3l-8 8'}"/></svg></span>`
+  :`<span class="cb on c-${c} ${cls}" style="--p:${pct(p,c)}%"><i class="sh"></i></span>`;
 export let stripLeft=null,stripN=0;
 export function vHoy(p){
   const als=alumnosDe(p,GID()),ag=agenda(p);

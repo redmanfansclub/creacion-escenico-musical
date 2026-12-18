@@ -1,8 +1,8 @@
-import { DB, marcaDe, rolesPorDefecto } from './calculo.js';
+import { DB, calcEval, marcaDe, rolesActivos, rolesPorDefecto } from './calculo.js';
 import { P, alumnosDe, esc, fail, fmt, nAl, nomDe, numDe, sb, toast, uid, view } from './datos.js';
 import { render } from './marco.js';
 import { detalleMes, mesesDe } from './classroom.js';
-import { fd } from './hoy.js';
+import { fd, iconoMarca } from './hoy.js';
 import { PCOL, cursoTxt, pdfDoc, pdfHdr } from './pdf.js';
 /* =====================================================================
    Mes: cómo ha ido cada alumno en cada clase del mes (solo el jefe).
@@ -34,7 +34,7 @@ export const asistEv=(p,a,ev)=>asistencia(sesMes(p,{id:a.grupo_id},ev,null),a);
 
 function datos(p,g,ev,mes){
   const ses=sesMes(p,g,ev,mes),als=alumnosDe(p,g.id);
-  return {ses,filas:als.map(a=>({a,as:asistencia(ses,a),d:detalleMes(p,a,ev,mes)}))};
+  return {ses,filas:als.map(a=>({a,as:asistencia(ses,a),d:detalleMes(p,a,ev,mes),roles:calcEval(p,a,ev).roles}))};
 }
 const cfg=p=>{
   const evs=[1,2,3].filter(e=>mesesDe(p,e).length),ev=view.mesEv&&evs.includes(view.mesEv)?view.mesEv:(evs[evs.length-1]||1),
@@ -43,8 +43,13 @@ const cfg=p=>{
   return {evs,ev,ms,mes,gs,g};
 };
 
-const celda=(s,a,sel)=>{const m=marcaDe(s.id,a.id),c=m?m.color:'verde',t=c==='falta'?'F':c==='falta_j'?'J':'';
-  return `<button type="button" class="ms-c${sel?' sel':''}" data-act="mescel" data-s="${s.id}" data-a="${a.id}" aria-label="${esc(nomDe(a))}, ${fd(s.fecha)}: ${colNom(c)}"><span class="ms-p ${c}">${t}</span><small>${s.fecha.slice(8)}</small></button>`};
+const COLR=['verde','lima','amarillo','naranja','rojo'];
+/* roles que hizo ese día; con 2 o más, cada uno puede llevar su propio color */
+const rolesDia=(m,roles)=>(m&&m.color!=='falta'&&m.color!=='falta_j')?rolesActivos(m,roles):[];
+const celda=(p,s,a,roles,sel)=>{const m=marcaDe(s.id,a.id),c=m?m.color:'verde',rd=rolesDia(m,roles),cr=(m&&m.colores_rol)||{},
+    pips=rd.length>=2&&rd.some(x=>cr[x.rolId]&&cr[x.rolId]!==c)?`<span class="ms-pips" aria-hidden="true">${rd.map(x=>`<i class="c-${cr[x.rolId]||c}"></i>`).join('')}</span>`:'<span class="ms-pips"></span>',
+    tip=rd.length>=2?' · '+rd.map(x=>x.nombre+': '+colNom(cr[x.rolId]||c)).join(', '):'';
+  return `<button type="button" class="ms-c${sel?' sel':''}" data-act="mescel" data-s="${s.id}" data-a="${a.id}" title="${esc(nomDe(a))} · ${fd(s.fecha).slice(0,5)}: ${colNom(c)}${esc(tip)}" aria-label="${esc(nomDe(a))}, ${fd(s.fecha)}: ${colNom(c)}${esc(tip)}">${iconoMarca(c,p,'ms-ic')}${pips}<small>${s.fecha.slice(8)}</small></button>`};
 
 export function vMes(p){
   if(!p)return '';
@@ -58,8 +63,8 @@ export function vMes(p){
     <span class="ms-meses" role="group" aria-label="Mes">${ms.map(m=>`<button type="button" class="btn sm ${m===mes?'gold':''}" data-act="mesk" data-m="${m}">${mesTxt(m)}</button>`).join('')}</span>
     <span class="ms-der"><button type="button" class="ms-sw ${ed?'on':''}" role="switch" aria-checked="${ed}" data-act="mesed"><i></i><span>Editar</span></button><button type="button" class="btn sm gold" data-act="mespdf">PDF del mes</button></span>
   </div>`;
-  const head=`<div class="ms-f ms-h"><span class="ms-num"></span><span></span><span class="ms-ds">${ses.map(s=>`<button type="button" class="ms-dh" data-act="irdia" data-f="${s.fecha}" data-k="${s.clave||'clase'}" title="Ir al día ${fd(s.fecha)}">${s.fecha.slice(8)}</button>`).join('')}</span><span class="ms-as-h">Asistencia</span><span class="ms-nt-h">Nota</span></div>`;
-  const rows=filas.map(({a,as,d})=>`<div class="ms-f"><span class="ms-num">${numDe(a)??''}</span><a href="#" class="lnk ms-n" data-act="ficha" data-id="${a.id}">${esc(nomDe(a))}</a><span class="ms-ds">${ses.map(s=>celda(s,a,sel&&sel.s===s.id&&sel.a===a.id)).join('')}</span><a href="#" class="ms-as ${as.cls}" data-act="ficha" data-id="${a.id}" title="${as.cls==='a6'?esc(NOTA30):'Ir a la ficha'}">${as.txt}</a><a href="#" class="ms-nt" data-act="ficha" data-id="${a.id}">${d.nota===null?'—':(Math.round(d.nota*100)/100).toFixed(2).replace('.',',')}</a></div>${sel&&sel.a===a.id?panel(p,ses):''}`).join('');
+  const head=`<div class="ms-f ms-h"><span class="ms-num"></span><span></span><span class="ms-roles-h">Roles</span><span class="ms-ds">${ses.map(s=>`<button type="button" class="ms-dh" data-act="irdia" data-f="${s.fecha}" data-k="${s.clave||'clase'}" title="Ir al día ${fd(s.fecha)}">${s.fecha.slice(8)}</button>`).join('')}</span><span class="ms-as-h">Asistencia</span><span class="ms-nt-h">Nota</span></div>`;
+  const rows=filas.map(({a,as,d,roles})=>`<div class="ms-f"><span class="ms-num">${numDe(a)??''}</span><a href="#" class="lnk ms-n" data-act="ficha" data-id="${a.id}">${esc(nomDe(a))}</a><span class="ms-roles${roles.length>2?' r4':''}" title="${esc(roles.map(x=>x.nombre).join(' · '))}">${roles.map(x=>`<span>${esc(x.nombre)}</span>`).join('')}</span><span class="ms-ds">${ses.map(s=>celda(p,s,a,roles,sel&&sel.s===s.id&&sel.a===a.id)).join('')}</span><a href="#" class="ms-as ${as.cls}" data-act="ficha" data-id="${a.id}" title="${as.cls==='a6'?esc(NOTA30):'Ir a la ficha'}">${as.txt}</a><a href="#" class="ms-nt" data-act="ficha" data-id="${a.id}">${d.nota===null?'—':(Math.round(d.nota*100)/100).toFixed(2).replace('.',',')}</a></div>${sel&&sel.a===a.id?panel(p,ses):''}`).join('');
   return `<div class="card ms noprint">
   <h3>Mes</h3>${cab}
   <div class="ms-tabla">${head}${rows}</div>
@@ -72,13 +77,17 @@ export function vMes(p){
 function panel(p,ses){
   const c=view.mesCel;if(!c)return '';
   const s=ses.find(x=>x.id===c.s),a=DB.alumnos.find(x=>x.id===c.a);if(!s||!a)return '';
-  const m=marcaDe(s.id,a.id),cur=m?m.color:'verde',pd=view.mesPend;
+  const m=marcaDe(s.id,a.id),cur=m?m.color:'verde',pd=view.mesPend,roles=calcEval(p,a,s.evaluacion).roles,rd=rolesDia(m,roles),multi=rd.length>=2,cr=(m&&m.colores_rol)||{};
   const nombre=`<b>${esc(nomDe(a))}</b> · ${fd(s.fecha).slice(0,5)}`;
   const acc=`<button type="button" class="btn sm" data-act="irdia" data-f="${s.fecha}" data-k="${s.clave||'clase'}">Abrir día</button><button type="button" class="btn sm" data-act="ficha" data-id="${a.id}">Ficha</button><button type="button" class="btn sm" data-act="mescerrar">Cerrar</button>`;
-  if(!view.mesEd)return `<div class="ms-pan"><div class="ms-pt">${nombre}: <span class="ms-p ${cur} mini"></span> ${colNom(cur)}${m&&m.motivo?' · '+esc(m.motivo):''}</div><div class="row" style="gap:6px;flex-wrap:wrap">${acc}</div></div>`;
-  return `<div class="ms-pan ed"><div class="ms-pt">${nombre}: ahora <span class="ms-p ${cur} mini"></span> ${colNom(cur)}</div>
-  <div class="ms-opts">${COL.map(([k,l])=>`<button type="button" class="ms-o ${k===cur?'act':''} ${pd&&pd.c===k?'elig':''}" data-act="mespick" data-c="${k}"><span class="ms-p ${k} mini">${k==='falta'?'F':k==='falta_j'?'J':''}</span>${l}</button>`).join('')}</div>
-  ${pd&&pd.c!==cur?`<div class="ms-conf"><span>${nombre}: ${colNom(cur).toLowerCase()} → <b>${colNom(pd.c).toLowerCase()}</b>. ¿Confirmar?</span><span class="row" style="gap:6px"><button type="button" class="btn sm gold" data-act="mesok">Confirmar</button><button type="button" class="btn sm" data-act="mesno">Cancelar</button></span></div>`:''}
+  const ico=(k)=>iconoMarca(k,p,'ms-ic mini');
+  const lista=rd.length?`<div class="ms-roles-d">${rd.map(x=>{const k=cr[x.rolId]||cur;return `<div class="ms-rr"><span class="rname">${esc(x.nombre)}</span>${view.mesEd&&m&&multi?`<span class="ms-opts sm">${COLR.map(q=>`<button type="button" class="ms-o ${q===k?'act':''} ${pd&&pd.r===x.rolId&&pd.c===q?'elig':''}" data-act="mespick" data-c="${q}" data-r="${x.rolId}" aria-label="${colNom(q)}">${ico(q)}</button>`).join('')}</span>`:`<span class="ms-rv">${ico(k)} ${colNom(k)}</span>`}</div>`}).join('')}</div>`:'';
+  if(!view.mesEd)return `<div class="ms-pan"><div class="ms-pt">${nombre}: ${ico(cur)} ${colNom(cur)}${m&&m.motivo?' · '+esc(m.motivo):''}</div>${multi?lista:''}<div class="row" style="gap:6px;flex-wrap:wrap">${acc}</div></div>`;
+  const rolPd=pd&&pd.r?rd.find(x=>x.rolId===pd.r):null,antes=rolPd?(cr[rolPd.rolId]||cur):cur,hay=pd&&pd.c!==antes;
+  return `<div class="ms-pan ed"><div class="ms-pt">${nombre}: ahora ${ico(cur)} ${colNom(cur)}</div>
+  <div class="ms-opts">${COL.map(([k,l])=>`<button type="button" class="ms-o ${k===cur?'act':''} ${pd&&!pd.r&&pd.c===k?'elig':''}" data-act="mespick" data-c="${k}">${ico(k)}${l}</button>`).join('')}</div>
+  ${multi&&m?`<div class="ms-sub">Por rol</div>${lista}`:''}
+  ${hay?`<div class="ms-conf"><span>${nombre}${rolPd?' · '+esc(rolPd.nombre):''}: ${colNom(antes).toLowerCase()} → <b>${colNom(pd.c).toLowerCase()}</b>. ¿Confirmar?</span><span class="row" style="gap:6px"><button type="button" class="btn sm gold" data-act="mesok">Confirmar</button><button type="button" class="btn sm" data-act="mesno">Cancelar</button></span></div>`:''}
   <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${acc}</div></div>`;
 }
 
@@ -110,12 +119,18 @@ export const A_MES={
   mesed:()=>{view.mesEd=!view.mesEd;view.mesPend=null;render()},
   mescel:el=>{const c=view.mesCel;view.mesCel=c&&c.s===el.dataset.s&&c.a===el.dataset.a?null:{s:el.dataset.s,a:el.dataset.a};view.mesPend=null;render()},
   mescerrar:()=>{view.mesCel=null;view.mesPend=null;render()},
-  mespick:el=>{view.mesPend={c:el.dataset.c};render()},
+  mespick:el=>{view.mesPend={c:el.dataset.c,r:el.dataset.r||null};render()},
   mesno:()=>{view.mesPend=null;render()},
   mesok:async()=>{
     const p=P(),c=view.mesCel,pd=view.mesPend;if(!c||!pd)return;
     const s=DB.sesiones.find(x=>x.id===c.s),aid=c.a;if(!s)return;
-    const m=DB.marcas.find(x=>x.sesion_id===s.id&&x.alumno_id===aid),nc=pd.c,nn=nc==='naranja'||nc==='rojo',eraNn=!!m&&(m.color==='naranja'||m.color==='rojo');
+    const m=DB.marcas.find(x=>x.sesion_id===s.id&&x.alumno_id===aid);
+    if(pd.r){if(!m||falta(m.color))return;const cr={...(m.colores_rol||{})},mr={...(m.motivos_rol||{})},cur=cr[pd.r]||m.color,nc2=pd.c;
+      if(nc2===m.color||nc2===cur){delete cr[pd.r];delete mr[pd.r]}else{cr[pd.r]=nc2;if(nc2==='naranja'||nc2==='rojo')mr[pd.r]=mr[pd.r]||[];else delete mr[pd.r]}
+      const row2={...m,colores_rol:Object.keys(cr).length?cr:null,motivos_rol:Object.keys(mr).length?mr:null};
+      DB.marcas=DB.marcas.filter(x=>x!==m);DB.marcas.push(row2);view.mesPend=null;render();toast('Cambio guardado');
+      const {error:e2}=await sb.from('pe_marcas').upsert(row2,{onConflict:'sesion_id,alumno_id'});if(e2)fail(e2);return}
+    const nc=pd.c,nn=nc==='naranja'||nc==='rojo',eraNn=!!m&&(m.color==='naranja'||m.color==='rojo');
     const rd=falta(nc)?null:((m&&Array.isArray(m.roles_dia)&&m.roles_dia.length)?m.roles_dia:rolesPorDefecto(aid,s.evaluacion,s.fecha));
     const row={id:m?m.id:uid(),proyecto_id:p.id,sesion_id:s.id,alumno_id:aid,color:nc,motivo:nc==='falta_j'&&m?(m.motivo||''):'',motivos:nn?(eraNn&&Array.isArray(m.motivos)?m.motivos:[]):null,roles_dia:rd,colores_rol:null,motivos_rol:null};
     DB.marcas=DB.marcas.filter(x=>x!==m);DB.marcas.push(row);view.mesPend=null;render();toast('Cambio guardado');
