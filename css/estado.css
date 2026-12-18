@@ -359,3 +359,13 @@ body.fn .volver-fl,body.pv-on .volver-fl{display:none!important}
 .add-r .add-n{color:var(--ink);font-weight:600;font-size:13px}
 @media (max-width:700px){.add-r{grid-template-columns:1fr}.add-bar{justify-content:flex-start}}
 @media (min-width:900px){.al-n .nota{font-size:28px!important;min-width:56px}}
+
+/* ---- Notas para Classroom (8.1.0) ---- */
+.cls-sel{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.cls-sel label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);min-width:150px}
+.cls-ctl{font-size:13px;color:var(--ink)}.cls-ctl .warn-t{color:var(--gold)}
+.cls-tabla{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cls-f{display:grid;grid-template-columns:34px minmax(150px,1.2fr) 60px 2fr;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);font-size:13px}
+.cls-f:first-child{border-top:0}.cls-i{color:var(--mut);font-size:12px}.cls-v{text-align:right;font-variant-numeric:tabular-nums}.cls-v.vac{color:var(--mut);font-weight:400}
+.cls-c{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:700px){.cls-f{grid-template-columns:28px 1fr 54px}.cls-c{display:none}}

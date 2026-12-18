@@ -4,6 +4,7 @@ import { mapaHtml, celE, celB } from './mapa.js';
 import { repHtml } from './repertorio.js';
 import { DB, generoDe, rolClase, rolNom, fmtTopes, topesDe, esTeatro, apDe, apVal, asgEvs, calcEval, calcFinal, calcVico, evCerrada, marcaDe, notaDe, pendMotivo, reglas, valEf, valEvento } from './calculo.js';
 import { P, upd, YO, GID, ES_JEFE, PUEDE_ROLES, esMio, alumnosDe, alumnosSel, alumnosVis, cerrDia, esAdaptado, esc, fmt, grupoDe, gruposDe, hoy, misGrupos, modoAlumno, nAl, ordAl, pct, profDe, puedeFicha, rolesDe, view } from './datos.js';
+import { vClassroom } from './classroom.js';
 import { grupoSel, grupoVisSel, head, plegable, render, subsDe, subtabs } from './marco.js';
 import { DOW, IC, agenda, colorBtns, diasSinCerrar, evActual, evDeSeguro, evR, fd } from './hoy.js';
 import { detalleEv, incid } from './fichas.js';
@@ -235,7 +236,7 @@ export const A_ROLES={
 /* ---------- pestañas con subpantallas: Alumnos y Evaluación ---------- */
 export function vAlumnosTab(p){
   const sub=view.sub;
-  const cuerpo=sub==='roles'?vRolesLista(p):statsLink('eval')+vAlumnos(p);
+  const cuerpo=sub==='roles'?vRolesLista(p):sub==='cls'&&!YO?vClassroom(p):statsLink('eval')+vAlumnos(p);
   return head(p)+subtabs(subsDe('alumnos',p),sub,'sub')+cuerpo;
 }
 export function vEvalTab(p){

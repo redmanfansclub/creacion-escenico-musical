@@ -57,12 +57,14 @@ import * as m_diario from './diario.js';
 import { A_HJA } from './hojaalumno.js';
 import * as m_hojaalumno from './hojaalumno.js';
 import { A_REG } from './regiduria.js';
+import { A_CLS, C_CLS } from './classroom.js';
+import * as m_classroom from './classroom.js';
 import * as m_regiduria from './regiduria.js';
 
 // La escaleta añade sus propias acciones, cambios y formularios a los generales
-Object.assign(A,A_ESC,A_MUS,A_GUI,A_DIA,A_CAN,A_OBJ,A_LEC,A_PLAN,A_ENS,A_FUN,A_EST,A_REP,A_ROLES,A_EVRES,A_NOT,A_HJA,A_REG);Object.assign(C,C_DUR,C_ESC,C_MUS,C_GUI,C_DIA,C_CAN,C_OBJ,C_PLAN,C_FUN,C_NOT);Object.assign(F,F_ESC,F_MUS,F_GUI,F_DIA,F_CAN,F_OBJ);
+Object.assign(A,A_ESC,A_MUS,A_GUI,A_DIA,A_CAN,A_OBJ,A_LEC,A_PLAN,A_ENS,A_FUN,A_EST,A_REP,A_ROLES,A_EVRES,A_NOT,A_HJA,A_REG,A_CLS);Object.assign(C,C_DUR,C_ESC,C_MUS,C_GUI,C_DIA,C_CAN,C_OBJ,C_PLAN,C_FUN,C_NOT,C_CLS);Object.assign(F,F_ESC,F_MUS,F_GUI,F_DIA,F_CAN,F_OBJ);
 
-const MODULOS=[m_arranque, m_calculo, m_red, m_datos, m_sesion, m_marco, m_hoy, m_evaluar, m_pdf, m_fichas, m_produccion, m_config, m_acciones, m_cambios, m_formularios, m_utiles, m_escaleta, m_musical, m_guion, m_diario, m_canciones, m_escenografia, m_lectura, m_notas, m_planifica, m_ensayo, m_funcion, m_estadisticas, m_eventos, m_hojaalumno, m_regiduria];
+const MODULOS=[m_arranque, m_calculo, m_red, m_datos, m_sesion, m_marco, m_hoy, m_evaluar, m_pdf, m_fichas, m_produccion, m_config, m_acciones, m_cambios, m_formularios, m_utiles, m_escaleta, m_musical, m_guion, m_diario, m_canciones, m_escenografia, m_lectura, m_notas, m_planifica, m_ensayo, m_funcion, m_estadisticas, m_eventos, m_hojaalumno, m_regiduria, m_classroom];
 
 // Ayuda para revisar y probar desde la consola del navegador: CEM.DB, CEM.view, CEM.render()…
 const duenoDe=k=>typeof k==='string'?MODULOS.find(m=>k in m):undefined;
